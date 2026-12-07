@@ -175,7 +175,7 @@ V.pick = () => {
 };
 V.mobile = () => brand('Log in · లాగిన్') + `<div class="pad"><div class="card">
   <label for="mob">Mobile number · మొబైల్ నంబర్</label><input id="mob" type="tel" inputmode="numeric" maxlength="10" placeholder="10 digits" autocomplete="off">
-  <p class="note" style="margin:8px 0 0">First time? Your PIN is the last 4 digits of your mobile number. · మొదటిసారి: మీ మొబైల్ నంబర్‌లోని చివరి 4 అంకెలే మీ పిన్.</p>
+  <p class="note" style="margin:8px 0 0">First time? Your PIN is <b>1234</b>. You will then choose your own. · మొదటిసారి పిన్ <b>1234</b>. తర్వాత మీ సొంత పిన్ ఎంచుకోవాలి.</p>
   <div id="loginerr" class="err"></div>
   <button class="btn" data-act="tomobilepin">Next · తర్వాత</button>${store.get('pvbg_people', []).length ? '<button class="btn ghost" data-go="pick">Back</button>' : ''}</div></div>`;
 V.pin = () => {
@@ -288,10 +288,10 @@ V.editp = () => {
     <label for="en">Name · పేరు</label><input id="en" value="${esc(s.name || '')}" autocomplete="off">
     <label for="ed">Designation · హోదా</label><input id="ed" value="${esc(s.designation || '')}" placeholder="e.g. English teacher" autocomplete="off">
     <label for="em">Mobile number (for the login) · మొబైల్</label><input id="em" type="tel" inputmode="numeric" maxlength="10" value="${esc(s.mobile || '')}" placeholder="10 digits" autocomplete="off">
-    <p class="note" style="margin:6px 0 0">A new or changed number gets a login. The first PIN is the last 4 digits of the number; the person then chooses their own.</p>
+    <p class="note" style="margin:6px 0 0">A new or changed number gets a login. The first PIN is 1234; the person must choose their own at the first login.</p>
     <div id="editerr" class="err"></div>
     <button class="btn gold" data-act="savep">Save · సేవ్</button>
-    ${s.id && s.has_login ? '<button class="btn ghost" data-act="resetpin">Forgot PIN: reset to last 4 digits</button>' : ''}
+    ${s.id && s.has_login ? '<button class="btn ghost" data-act="resetpin">Forgot PIN: reset to 1234</button>' : ''}
     ${s.id ? (s.active ? `<button class="btn red" data-act="offp">${S.confirmOff ? 'Tap again to take off the list' : 'Take off the list (left the school)'}</button>` : '<button class="btn ghost" data-act="onp">Put back on the list</button>') : ''}
     </div></div>`;
 };
