@@ -7,6 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0f5132">
 <link rel="icon" href="prs-192.png">
+<link rel="preload" as="image" href="logo-full.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 /* PRs One – the main app: one home of section tiles. Same look as PVBG (PhonePe-style boxes, round icons),
@@ -23,10 +24,10 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sa
 .te{font-weight:400;color:var(--mute);font-size:13px}
 .hero{background:var(--hd);color:#fff;padding:calc(36px + env(safe-area-inset-top)) 18px 28px;text-align:center}
 .hero b{font-size:30px;display:block}.hero b em{font-style:normal;color:var(--gold)}.hero span{opacity:.85}.hero .tag{display:block;color:var(--gold);font-size:15px;margin-top:2px;opacity:1}
-.hlogo{width:84px;height:84px;display:block;margin:0 auto 10px;border-radius:20px;box-shadow:0 0 0 2px rgba(251,248,241,.35),0 2px 8px rgba(0,0,0,.25)}
+.hlogo{width:150px;height:150px;display:block;margin:0 auto 12px;filter:drop-shadow(0 4px 12px rgba(0,0,0,.28))}
 .hw{text-align:left;padding:calc(16px + env(safe-area-inset-top)) 16px 12px}
 .hw .hrow{display:flex;align-items:center;gap:14px}
-.hw .hl svg{width:64px;height:64px;border-radius:15px;box-shadow:0 0 0 2px rgba(251,248,241,.35),0 2px 8px rgba(0,0,0,.25);display:block;flex:none}
+.hw .hl img{width:64px;height:64px;display:block;flex:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.28))}
 .hw .hn{flex:1;min-width:0}.hw .hn b{font-size:24px;line-height:1.1;display:block}.hw .hn b em{font-style:normal;color:var(--gold)}.hw .hn .tag{font-size:14px;margin:0}
 .hw .hg{text-align:right;flex:none;max-width:45%}.hw .hg span{display:block;font-size:15px;opacity:.9}.hw .hg b{font-size:var(--nf,26px);line-height:1.05;color:var(--gold);overflow-wrap:anywhere}
 .hw .hfoot{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.2)}
@@ -58,7 +59,7 @@ ul.soon{margin:0;padding-left:20px}ul.soon li{margin:6px 0}
 </style>
 </head>
 <body>
-<div id="app"><div class="hero"><svg class="hlogo" viewBox="0 0 120 120" role="img" aria-label="PRs One"><rect width="120" height="120" rx="28" fill="#0F5132"/><path d="M59 76 C 47 76, 38 70, 35 60 C 47 59, 56 65, 59 76 Z" fill="#8FD1A8"/><path d="M59 60 C 71 60, 83 52, 87 38 C 73 37, 62 46, 59 60 Z" fill="#FBF8F1"/><path d="M43 48 L59 34 V90 M48 90 H70" fill="none" stroke="#E9B949" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg><b>PRs <em>One</em></b><span class="tag">One Life – Many Ways</span><span>loading…</span></div></div>
+<div id="app"><div class="hero"><img class="hlogo" src="logo-full.png" alt="PRs One"><span class="tag">One Life – Many Ways</span><span>loading…</span></div></div>
 <div id="toast"></div>
 <script>
 {
@@ -69,8 +70,6 @@ const SB = 'https://fxbbiftwuzvjwhtiaroa.supabase.co';
 const KEY = 'sb_publishable_tnODMV5rlcZYrTuYSqb0mg_J4DUVDeg';
 const LOCK_MIN = 15;
 const PVBG_URL = '../pvbg-app/';
-// The PRs One logo (chosen 7 Dec 2026): a gold 1 growing two leaves – one life, many ways.
-const LOGO = cls => `<svg class="${cls}" viewBox="0 0 120 120" role="img" aria-label="PRs One"><rect width="120" height="120" rx="28" fill="#0F5132"/><path d="M59 76 C 47 76, 38 70, 35 60 C 47 59, 56 65, 59 76 Z" fill="#8FD1A8"/><path d="M59 60 C 71 60, 83 52, 87 38 C 73 37, 62 46, 59 60 Z" fill="#FBF8F1"/><path d="M43 48 L59 34 V90 M48 90 H70" fill="none" stroke="#E9B949" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s);
@@ -122,7 +121,7 @@ async function loadMe() {
 /* ---------- screens ---------- */
 const V = {};
 const offline = () => navigator.onLine ? '' : '<div class="offline">No internet · ఇంటర్నెట్ లేదు</div>';
-const brand = sub => `<div class="hero">${LOGO('hlogo')}<b>PRs <em>One</em></b><span class="tag">One Life – Many Ways</span>${sub ? `<span>${sub}</span>` : ''}</div>`;
+const brand = sub => `<div class="hero"><img class="hlogo" src="logo-full.png" alt="PRs One"><span class="tag">One Life – Many Ways</span>${sub ? `<span>${sub}</span>` : ''}</div>`;
 
 V.pick = () => {
   const people = store.get('pvbg_people', []);
@@ -153,7 +152,7 @@ V.home = () => {
   if (isOwner()) mine.push(tile('t-home', 'soon-home', '🏠', 'Girls Home', 'బాలికల గృహం', 'coming soon'), tile('t-school', 'soon-school', '🏫', 'PV Schools', 'పీవీ పాఠశాలలు', 'coming soon'));
   const later = isOwner() ? `<div class="sec sec-grey"><h3>Coming later <span class="te">తరువాత</span></h3><div class="sgrid four">
       ${tile('', 'later', '👤', 'PRs Account', 'PRs ఖాతా', '', 1)}${tile('', 'later', '🎓', 'Higher Education', 'ఉన్నత విద్య', '', 1)}${tile('', 'later', '🏢', 'Head Office', 'ప్రధాన కార్యాలయం', '', 1)}${tile('', 'later', '👪', 'Family', 'కుటుంబం', '', 1)}</div></div>` : '';
-  return `<div class="hero hw"><div class="hrow"><div class="hl">${LOGO('')}</div>
+  return `<div class="hero hw"><div class="hrow"><div class="hl"><img src="prs-192.png" alt=""></div>
       <div class="hn"><b>PRs <em>One</em></b><span class="tag">One Life – Many Ways</span></div>
       <div class="hg"><span>Welcome,</span><b style="--nf:${nf}">${esc(first)}!</b></div></div>
     <div class="hfoot"><small>${esc(todayText())}</small><button data-act="switch">Switch user</button></div></div>${offline()}
