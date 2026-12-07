@@ -44,6 +44,8 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sa
 .sb.later{opacity:.55}.sb.later i{background:none;border:1.5px dashed #9aa4b8}
 .sec-green{--sc:#0f5132;--sbg:#e2f4e8}.sec-grey{--sc:#9aa4b8;--sbg:#eceff4}
 .t-pvbg i{background:#fdf300}.t-home i{background:#fde7ef}.t-school i{background:#e3ecfb}
+.sb i.pic{background:none;border-radius:0}.sb i.pic img{width:62px;height:62px;border-radius:14px;display:block;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.slogo{display:block;width:180px;height:180px;margin:6px auto 14px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.2))}
 .btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:700;font-size:17px;min-height:52px;background:var(--hd);color:#fff;margin-top:16px;text-align:center;text-decoration:none}
 .btn.gold{background:var(--gold);color:#111}.btn.ghost{background:#fff;color:var(--hd);border:1px solid var(--hd)}
 label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
@@ -147,9 +149,9 @@ V.newpin = () => brand('') + `<div class="pad"><div class="card"><h2>Please choo
 // The home: the header, then the section tiles. Today: PVBG, Girls Home, PV Schools. Later: the greyed ones.
 V.home = () => {
   const first = String(S.me.name || '').trim().split(/\s+/)[0] || 'there', nf = first.length > 12 ? '18px' : first.length > 8 ? '22px' : '26px';
-  const tile = (cls, act, icon, name, te, sub, later) => `<${act.startsWith('http') || act.startsWith('.') ? `a href="${act}" data-pvbg="1"` : `button data-go="${act}"`} class="sb ${cls} ${later ? 'later' : ''}"><i>${icon}</i><span>${name}</span><small>${te}</small>${sub ? `<small>${sub}</small>` : ''}</${act.startsWith('http') || act.startsWith('.') ? 'a' : 'button'}>`;
-  const mine = [tile('t-pvbg', PVBG_URL, '⛽', 'PVBG', 'పీవీ భారత్‌గ్యాస్', '')];
-  if (isOwner()) mine.push(tile('t-home', 'soon-home', '🏠', 'Girls Home', 'బాలికల గృహం', 'coming soon'), tile('t-school', 'soon-school', '🏫', 'PV Schools', 'పీవీ పాఠశాలలు', 'coming soon'));
+  const tile = (cls, act, icon, name, te, sub, later) => `<${act.startsWith('http') || act.startsWith('.') ? `a href="${act}" data-pvbg="1"` : `button data-go="${act}"`} class="sb ${cls} ${later ? 'later' : ''}">${icon.endsWith('.png') ? `<i class="pic"><img src="${icon}" alt=""></i>` : `<i>${icon}</i>`}<span>${name}</span><small>${te}</small>${sub ? `<small>${sub}</small>` : ''}</${act.startsWith('http') || act.startsWith('.') ? 'a' : 'button'}>`;
+  const mine = [tile('t-pvbg', PVBG_URL, 'icon-pvbg.png', 'PVBG', 'పీవీ భారత్‌గ్యాస్', '')];
+  if (isOwner()) mine.push(tile('t-home', 'soon-home', 'icon-joyful-home.png', 'Joyful Home', 'బాలికల గృహం', 'coming soon'), tile('t-school', 'soon-school', 'icon-pv-schools.png', 'PV Schools', 'పీవీ పాఠశాలలు', 'coming soon'));
   const later = isOwner() ? `<div class="sec sec-grey"><h3>Coming later <span class="te">తరువాత</span></h3><div class="sgrid four">
       ${tile('', 'later', '👤', 'PRs Account', 'PRs ఖాతా', '', 1)}${tile('', 'later', '🎓', 'Higher Education', 'ఉన్నత విద్య', '', 1)}${tile('', 'later', '🏢', 'Head Office', 'ప్రధాన కార్యాలయం', '', 1)}${tile('', 'later', '👪', 'Family', 'కుటుంబం', '', 1)}</div></div>` : '';
   return `<div class="hero hw"><div class="hrow"><div class="hl"><img src="prs-192.png" alt=""></div>
@@ -160,12 +162,12 @@ V.home = () => {
     <p class="note" style="text-align:center">Tap a tile to open it · తెరవడానికి నొక్కండి</p></div>`;
 };
 const SOON = {
-  'soon-home': ['🏠 Girls Home', 'బాలికల గృహం', 'Step 3', ['Each girl’s record: admission, photo, family, documents, care plan', 'Health: check-ups, height and weight, treatment, period dates (private)', 'Daily life: roll call, home leave, meals, study hours', 'Items given to each girl, and her belongings', 'Visitors’ book and family visits', 'Staff attendance, duties, leave and salaries', 'Stock, works and repairs, registers, bills and photos']],
-  'soon-school': ['🏫 PV Schools', 'పీవీ పాఠశాలలు', 'Step 2', ['Admissions with admission numbers, TCs', 'Each student’s physical, academic and attendance record', 'Class attendance and marks by class teachers', 'Staff, attendance and salaries', 'Officers’ visits, circulars and inspection notes', 'Activities, notices to staff and parents', 'Stock registers and other school registers']]
+  'soon-home': ['Joyful Home', 'బాలికల గృహం · Girls Home', 'Step 3', 'joyful-home-logo.webp', ['Each girl’s record: admission, photo, family, documents, care plan', 'Health: check-ups, height and weight, treatment, period dates (private)', 'Daily life: roll call, home leave, meals, study hours', 'Items given to each girl, and her belongings', 'Visitors’ book and family visits', 'Staff attendance, duties, leave and salaries', 'Stock, works and repairs, registers, bills and photos']],
+  'soon-school': ['PV Schools', 'పీవీ పాఠశాలలు · From Nothing to Everything', 'Step 2', 'pv-schools-logo.webp', ['Admissions with admission numbers, TCs', 'Each student’s physical, academic and attendance record', 'Class attendance and marks by class teachers', 'Staff, attendance and salaries', 'Officers’ visits, circulars and inspection notes', 'Activities, notices to staff and parents', 'Stock registers and other school registers']]
 };
-V.soon = () => { const [t, te, step, list] = SOON[S.soon];
+V.soon = () => { const [t, te, step, logo, list] = SOON[S.soon];
   return `<div class="bar"><button data-go="home">‹ Back</button><h1>${t}<small>${te} · coming soon</small></h1></div>${offline()}
-  <div class="pad"><div class="card"><h2>Being built – ${step}</h2><p class="note" style="margin-top:0">This section will hold:</p><ul class="soon">${list.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>`; };
+  <div class="pad"><img class="slogo" src="${logo}" alt="${t}"><div class="card"><h2>Being built – ${step}</h2><p class="note" style="margin-top:0">This section will hold:</p><ul class="soon">${list.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>`; };
 
 /* ---------- moving between screens ---------- */
 function render() { $('#app').innerHTML = V[S.view](); window.scrollTo(0, 0); wire(); }
