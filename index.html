@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PRs One</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f5132">
+<link rel="icon" href="prs-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/* PRs One – the main app: one home of section tiles. Same look as PVBG (PhonePe-style boxes, round icons),
+   deep green header so Prem always knows he is in the main app and not in PVBG. */
+:root{color-scheme:light;--hd:#0f5132;--gold:#f5c542;--ink:#14213d;--mute:#5b6478;--line:#dde3ee;--bg:#f4f6fa;--card:#fff;--red:#c62828}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sans","Noto Sans Telugu",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:40px}
+.pad{padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
+.card h2{font-size:16px;margin:0 0 8px}
+.note{color:var(--mute);font-size:14px}
+.te{font-weight:400;color:var(--mute);font-size:13px}
+.hero{background:var(--hd);color:#fff;padding:calc(36px + env(safe-area-inset-top)) 18px 28px;text-align:center}
+.hero b{font-size:30px;display:block}.hero span{opacity:.85}.hero .tag{display:block;color:var(--gold);font-size:15px;margin-top:2px;opacity:1}
+.hlogo{width:84px;height:84px;display:block;margin:0 auto 10px;border-radius:18px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.hw{text-align:left;padding:calc(16px + env(safe-area-inset-top)) 16px 12px}
+.hw .hrow{display:flex;align-items:center;gap:14px}
+.hw .hl img{width:64px;height:64px;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.25);display:block;flex:none}
+.hw .hn{flex:1;min-width:0}.hw .hn b{font-size:24px;line-height:1.1;display:block}.hw .hn .tag{font-size:14px;margin:0}
+.hw .hg{text-align:right;flex:none;max-width:45%}.hw .hg span{display:block;font-size:15px;opacity:.9}.hw .hg b{font-size:var(--nf,26px);line-height:1.05;color:var(--gold);overflow-wrap:anywhere}
+.hw .hfoot{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.2)}
+.hw .hfoot small{flex:1;opacity:.9;font-size:14px}
+.hw button,.bar button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;min-height:40px;flex:none}
+.bar{position:sticky;top:0;z-index:5;background:var(--hd);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px}
+.bar h1{font-size:18px;margin:0;flex:1;line-height:1.2}.bar small{display:block;font-weight:400;opacity:.8;font-size:13px}
+.sec{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 8px 4px;margin:0 0 12px;box-shadow:0 1px 2px rgba(20,33,61,.05)}
+.sec h3{margin:0 6px 10px;font-size:16px;display:flex;align-items:center;gap:8px}.sec h3::before{content:'';width:4px;height:18px;border-radius:2px;background:var(--sc)}
+.sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}.sgrid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sb{background:none;border:0;padding:6px 2px 12px;font:inherit;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;min-height:110px;border-radius:12px;text-decoration:none}.sb:active{background:var(--sbg)}
+.sb i{font-style:normal;font-size:28px;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:var(--sbg)}
+.sb span{font-size:14px;font-weight:700;line-height:1.15;text-align:center}.sb small{font-size:12px;color:var(--mute);line-height:1.15;text-align:center}
+.sb.later{opacity:.55}.sb.later i{background:none;border:1.5px dashed #9aa4b8}
+.sec-green{--sc:#0f5132;--sbg:#e2f4e8}.sec-grey{--sc:#9aa4b8;--sbg:#eceff4}
+.t-pvbg i{background:#fdf300}.t-home i{background:#fde7ef}.t-school i{background:#e3ecfb}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:700;font-size:17px;min-height:52px;background:var(--hd);color:#fff;margin-top:16px;text-align:center;text-decoration:none}
+.btn.gold{background:var(--gold);color:#111}.btn.ghost{background:#fff;color:var(--hd);border:1px solid var(--hd)}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
+input{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid #b9c3d6;border-radius:10px;background:#fff;color:var(--ink);min-height:48px}
+input:focus,button:focus-visible,a:focus-visible{outline:3px solid #7aa2ff;outline-offset:1px}
+.err{color:var(--red);font-weight:600;min-height:1.2em;margin-top:8px}
+.people{display:grid;gap:10px;margin-top:12px}
+.person{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;font:inherit;font-size:17px;font-weight:600;color:var(--ink);text-align:left;min-height:60px}
+.person i{width:40px;height:40px;border-radius:50%;background:var(--hd);color:#fff;display:grid;place-items:center;font-style:normal}
+ul.soon{margin:0;padding-left:20px}ul.soon li{margin:6px 0}
+.offline{background:#fff3cd;color:#7a5a00;text-align:center;padding:8px;font-weight:600;font-size:14px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14213d;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:50;max-width:90%;text-align:center}
+</style>
+</head>
+<body>
+<div id="app"><div class="hero"><img class="hlogo" src="logo-pv.png" alt=""><b>PRs One</b><span class="tag">One Life – Many Ways</span><span>loading…</span></div></div>
+<div id="toast"></div>
+<script>
+{
+/* ---------- settings ----------
+   PRs One sits on the same site as PVBG (pvbharatgas.github.io), so it shares PVBG's login on the phone:
+   the same session, the same 15-minute lock and the same "who is using the app" list. */
+const SB = 'https://fxbbiftwuzvjwhtiaroa.supabase.co';
+const KEY = 'sb_publishable_tnODMV5rlcZYrTuYSqb0mg_J4DUVDeg';
+const LOCK_MIN = 15;
+const PVBG_URL = '../pvbg-app/';
+
+/* ---------- small helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+const touch = () => store.set('pvbg_active', Date.now());
+const todayText = () => new Intl.DateTimeFormat('en-IN', {timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'}).format(new Date()).replace(/,/g, '');
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 2600); }
+
+/* ---------- Supabase calls (no library, same as PVBG) ---------- */
+let session = store.get('pvbg_session', null);
+async function authCall(grant, body) {
+  const r = await fetch(`${SB}/auth/v1/token?grant_type=${grant}`, {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(grant === 'password' ? 'Wrong mobile number or PIN. / మొబైల్ నంబర్ లేదా పిన్ తప్పు.' : 'Please log in again.');
+  const s = {access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at || (Math.floor(Date.now() / 1000) + (j.expires_in || 3600)), uid: j.user && j.user.id};
+  session = s; store.set('pvbg_session', s); return s;
+}
+async function token() {
+  if (!session) throw new Error('Please log in again.');
+  if (Date.now() / 1000 > session.expires_at - 60) await authCall('refresh_token', {refresh_token: session.refresh_token});
+  return session.access_token;
+}
+async function get(table, q) {
+  const t = await token();
+  const r = await fetch(`${SB}/rest/v1/${table}?${q}`, {headers: {apikey: KEY, Authorization: 'Bearer ' + t}});
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((j && (j.message || j.error)) || 'Something went wrong. Please try again.');
+  return j;
+}
+
+/* ---------- state ---------- */
+const S = {view: 'boot', me: null, form: {}};
+const isOwner = () => !!(S.me && (S.me.roles || []).includes('owner'));
+
+async function loadMe() {
+  const rows = await get('staff', 'select=id,name,mobile,roles,lang,must_change_pin&user_id=eq.' + session.uid);
+  if (!rows || !rows.length) throw new Error('This login is not on the staff list. Please ask the main office.');
+  S.me = rows[0];
+  const all = store.get('pvbg_people', []), old = all.find(p => p.mobile === S.me.mobile) || {}, people = all.filter(p => p.mobile !== S.me.mobile);
+  people.unshift({mobile: S.me.mobile, name: S.me.name, len: S.pinTyped ? S.pinTyped.length : old.len, lang: S.me.lang || old.lang || 'te'});
+  store.set('pvbg_people', people.slice(0, 8));
+}
+
+/* ---------- screens ---------- */
+const V = {};
+const offline = () => navigator.onLine ? '' : '<div class="offline">No internet · ఇంటర్నెట్ లేదు</div>';
+const brand = sub => `<div class="hero"><img class="hlogo" src="logo-pv.png" alt=""><b>PRs One</b><span class="tag">One Life – Many Ways</span>${sub ? `<span>${sub}</span>` : ''}</div>`;
+
+V.pick = () => {
+  const people = store.get('pvbg_people', []);
+  return brand('') + `<div class="pad"><h2 style="margin:6px 0 4px">Who is using the app?</h2><p class="note" style="margin-top:0">మీ పేరు నొక్కండి</p>
+    <div class="people">${people.map(p => `<button class="person" data-person="${esc(p.mobile)}"><i>${esc((p.name || '?')[0])}</i>${esc(p.name)}</button>`).join('')}
+    <button class="person" data-go="mobile"><i>+</i>Another person · మరొకరు</button></div></div>`;
+};
+V.mobile = () => brand('Log in · లాగిన్') + `<div class="pad"><div class="card">
+  <label for="mob">Mobile number · మొబైల్ నంబర్</label><input id="mob" type="tel" inputmode="numeric" maxlength="10" placeholder="10 digits" autocomplete="off">
+  <div id="loginerr" class="err"></div>
+  <button class="btn" data-act="tomobilepin">Next · తర్వాత</button>${store.get('pvbg_people', []).length ? '<button class="btn ghost" data-go="pick">Back</button>' : ''}</div></div>`;
+V.pin = () => {
+  const m = S.form.mobile, p = store.get('pvbg_people', []).find(x => x.mobile === m);
+  return `<div class="hero"><b>${esc(p ? p.name : m)}</b><span>Enter your PIN · మీ పిన్ నమోదు చేయండి</span></div><div class="pad"><div class="card">
+  <label for="pin">PIN · పిన్</label><input id="pin" type="password" inputmode="numeric" maxlength="${p && p.len ? p.len : 6}" data-len="${p && p.len ? p.len : ''}" placeholder="${p && p.len ? p.len + ' digits' : '4 or 6 digits'}" autocomplete="off" style="font-size:24px;letter-spacing:8px;text-align:center">
+  <p class="note" style="text-align:center;margin:6px 0 0">It logs in by itself when the PIN is complete · పిన్ పూర్తవగానే లాగిన్ అవుతుంది</p>
+  <div id="loginerr" class="err"></div><button class="btn gold" data-act="login">Log in · లాగిన్</button><button class="btn ghost" data-go="pick">Not me</button></div></div>`;
+};
+V.newpin = () => brand('') + `<div class="pad"><div class="card"><h2>Please choose your own PIN first</h2>
+  <p class="note">Your PIN is still the temporary one. Open PVBG once to choose your own PIN, then come back here.</p>
+  <a class="btn gold" href="${PVBG_URL}" data-pvbg="1">Open PVBG</a></div></div>`;
+
+// The home: the header, then the section tiles. Today: PVBG, Girls Home, PV Schools. Later: the greyed ones.
+V.home = () => {
+  const first = String(S.me.name || '').trim().split(/\s+/)[0] || 'there', nf = first.length > 12 ? '18px' : first.length > 8 ? '22px' : '26px';
+  const tile = (cls, act, icon, name, te, sub, later) => `<${act.startsWith('http') || act.startsWith('.') ? `a href="${act}" data-pvbg="1"` : `button data-go="${act}"`} class="sb ${cls} ${later ? 'later' : ''}"><i>${icon}</i><span>${name}</span><small>${te}</small>${sub ? `<small>${sub}</small>` : ''}</${act.startsWith('http') || act.startsWith('.') ? 'a' : 'button'}>`;
+  const mine = [tile('t-pvbg', PVBG_URL, '⛽', 'PVBG', 'పీవీ భారత్‌గ్యాస్', '')];
+  if (isOwner()) mine.push(tile('t-home', 'soon-home', '🏠', 'Girls Home', 'బాలికల గృహం', 'coming soon'), tile('t-school', 'soon-school', '🏫', 'PV Schools', 'పీవీ పాఠశాలలు', 'coming soon'));
+  const later = isOwner() ? `<div class="sec sec-grey"><h3>Coming later <span class="te">తరువాత</span></h3><div class="sgrid four">
+      ${tile('', 'later', '👤', 'PRs Account', 'PRs ఖాతా', '', 1)}${tile('', 'later', '🎓', 'Higher Education', 'ఉన్నత విద్య', '', 1)}${tile('', 'later', '🏢', 'Head Office', 'ప్రధాన కార్యాలయం', '', 1)}${tile('', 'later', '👪', 'Family', 'కుటుంబం', '', 1)}</div></div>` : '';
+  return `<div class="hero hw"><div class="hrow"><div class="hl"><img src="logo-pv.png" alt=""></div>
+      <div class="hn"><b>PRs One</b><span class="tag">One Life – Many Ways</span></div>
+      <div class="hg"><span>Welcome,</span><b style="--nf:${nf}">${esc(first)}!</b></div></div>
+    <div class="hfoot"><small>${esc(todayText())}</small><button data-act="switch">Switch user</button></div></div>${offline()}
+    <div class="pad"><div class="sec sec-green"><h3>My works <span class="te">నా పనులు</span></h3><div class="sgrid">${mine.join('')}</div></div>${later}
+    <p class="note" style="text-align:center">Tap a tile to open it · తెరవడానికి నొక్కండి</p></div>`;
+};
+const SOON = {
+  'soon-home': ['🏠 Girls Home', 'బాలికల గృహం', 'Step 3', ['Each girl’s record: admission, photo, family, documents, care plan', 'Health: check-ups, height and weight, treatment, period dates (private)', 'Daily life: roll call, home leave, meals, study hours', 'Items given to each girl, and her belongings', 'Visitors’ book and family visits', 'Staff attendance, duties, leave and salaries', 'Stock, works and repairs, registers, bills and photos']],
+  'soon-school': ['🏫 PV Schools', 'పీవీ పాఠశాలలు', 'Step 2', ['Admissions with admission numbers, TCs', 'Each student’s physical, academic and attendance record', 'Class attendance and marks by class teachers', 'Staff, attendance and salaries', 'Officers’ visits, circulars and inspection notes', 'Activities, notices to staff and parents', 'Stock registers and other school registers']]
+};
+V.soon = () => { const [t, te, step, list] = SOON[S.soon];
+  return `<div class="bar"><button data-go="home">‹ Back</button><h1>${t}<small>${te} · coming soon</small></h1></div>${offline()}
+  <div class="pad"><div class="card"><h2>Being built – ${step}</h2><p class="note" style="margin-top:0">This section will hold:</p><ul class="soon">${list.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>`; };
+
+/* ---------- moving between screens ---------- */
+function render() { $('#app').innerHTML = V[S.view](); window.scrollTo(0, 0); wire(); }
+function go(view, replace) {
+  if (view.startsWith('soon-')) { S.soon = view; view = 'soon'; }
+  S.view = view; render();
+  const st = {view: S.view, soon: S.soon};
+  try { replace || view === 'home' ? history.replaceState(st, '') : history.pushState(st, ''); } catch (e) {}
+}
+window.addEventListener('popstate', () => { if (S.me && S.view !== 'home') { S.view = 'home'; render(); } });
+function wire() {
+  const i = $('#pin'); if (i) {
+    i.focus(); let tmr; const len = +i.dataset.len || 0;
+    const submit = n => { if (!document.body.contains(i) || i.value.length !== n) return; const b = document.querySelector('[data-act="login"]'); if (b && !b.disabled) b.click(); };
+    i.oninput = () => { clearTimeout(tmr); const v = i.value.replace(/\D/g, '').slice(0, 6); if (v !== i.value) i.value = v; const n = v.length; if (n) $('#loginerr').textContent = '';
+      if (len ? n === len : n === 6) submit(n); else if (!len && n === 4) tmr = setTimeout(() => submit(4), 1200); };
+  }
+  const m = $('#mob'); if (m) m.focus();
+}
+
+async function enter() {
+  await loadMe();
+  if (S.me.must_change_pin) return go('newpin', true);
+  go('home', true);
+}
+async function start() {
+  const last = store.get('pvbg_active', 0);
+  if (session && Date.now() - last < LOCK_MIN * 60000) { try { return await enter(); } catch (e) { session = null; store.del('pvbg_session'); } }
+  if (session) { const p = store.get('pvbg_people', [])[0]; session = null; store.del('pvbg_session'); if (p) { S.form = {mobile: p.mobile}; return go('pin', true); } }
+  go(store.get('pvbg_people', []).length ? 'pick' : 'mobile', true);
+}
+
+/* ---------- taps ---------- */
+document.addEventListener('click', async ev => {
+  const a = ev.target.closest('a[data-pvbg]'); if (a) { touch(); return; }   // PVBG opens with the same login
+  const t = ev.target.closest('button'); if (!t) return; touch();
+  const d = t.dataset, err = m => { const e = $('#loginerr'); if (e) e.textContent = m; else toast(m); };
+  if (d.person) { S.form = {mobile: d.person}; return go('pin'); }
+  if (d.go === 'later') return toast('Coming later · తరువాత వస్తుంది');
+  if (d.go) return go(d.go);
+  switch (d.act) {
+    case 'tomobilepin': { const m = ($('#mob').value || '').replace(/\D/g, ''); if (!/^[6-9]\d{9}$/.test(m)) return err('Enter a 10-digit mobile number.'); S.form = {mobile: m}; return go('pin'); }
+    case 'login': { const p = ($('#pin').value || '').trim(); if (!/^\d{4}(\d{2})?$/.test(p)) return err('PIN is 4 or 6 digits.');
+      t.disabled = true;
+      try { await authCall('password', {email: `pvbharatgas+${S.form.mobile}@gmail.com`, password: 'pvbg' + p}); S.pinTyped = p; touch(); await enter(); }
+      catch (e) { err(e.message); const pi = $('#pin'); if (pi) { pi.value = ''; pi.focus(); } try { navigator.vibrate && navigator.vibrate(200); } catch (x) {} }
+      finally { t.disabled = false; } return; }
+    case 'switch': { try { await fetch(`${SB}/auth/v1/logout`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + (session && session.access_token)}}); } catch (e) {}
+      session = null; store.del('pvbg_session'); S.me = null; S.pinTyped = null; return go('pick', true); }
+  }
+});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && session && Date.now() - store.get('pvbg_active', 0) > LOCK_MIN * 60000) start(); });
+window.addEventListener('online', () => S.view === 'home' && render());
+window.addEventListener('offline', () => S.view === 'home' && render());
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+start();
+}
+</script>
+</body>
+</html>
