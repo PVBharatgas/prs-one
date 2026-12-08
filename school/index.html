@@ -152,6 +152,8 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
 .sb.on i{background:var(--gold)!important;box-shadow:0 0 0 4px #fdf0c2,inset 0 0 0 1.5px var(--gl)}
 .sb.done i{background:#e2f4e8!important}
 .today{display:flex;align-items:center;gap:12px}
+.dl{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:13.5px;color:var(--mute)}.dl span{margin-right:auto;display:flex;gap:6px;align-items:center;font-weight:600}
+.dl button{border:1.5px solid var(--gl);background:#fff;color:var(--green);border-radius:999px;padding:7px 16px;font:inherit;font-weight:700;min-height:38px}.dl button:disabled{opacity:.55}
 .camwrap{border-radius:14px;overflow:hidden;background:#000;margin:10px 0 4px}.camwrap video{width:100%;display:block;max-height:58vh;object-fit:cover}.mirror{transform:scaleX(-1)}
 .vonly{background:#8b1d1d;color:#fff;text-align:center;font-weight:700;font-size:13.5px;padding:7px 10px}
 .vabar{position:sticky;top:0;z-index:20;background:#8b1d1d;color:#fff;display:flex;gap:10px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
@@ -257,7 +259,7 @@ async function photoUrl(path) {
   return SB + '/storage/v1' + (j.signedURL || j.signedUrl);
 }
 
-const TA = {"కెమెరా అనుమతి ఇవ్వండి.": "கேமரா அனுமதி கொடுக்கவும்.", "ఫోన్ కెమెరా వాడండి.": "போன் கேமராவைப் பயன்படுத்தவும்.", "ఫోన్ కెమెరా": "போன் கேமரா", "ఈరోజు ఇక్కడే ఉన్నారు": "இன்று இங்கே இருக்கிறீர்கள்", "ఈరోజు ఇక్కడ ఉన్నాను": "இன்று இங்கே இருக்கிறேன்", "ఇతరులకు హాజరు": "மற்றவர்களுக்கு வருகை", "ఫోటో మీ పేరుతో సేవ్ అవుతుంది.": "புகைப்படம் உங்கள் பெயருடன் சேமிக்கப்படும்.", "ఫోటో తీయండి": "புகைப்படம் எடுக்கவும்", "ముఖం స్పష్టంగా కనబడాలి.": "முகம் தெளிவாகத் தெரிய வேண்டும்.", "డ్యూటీ": "பணி", "బాలికల గృహం": "பெண்கள் இல்லம்", "అమ్మాయిల జాబితా": "பெண்கள் பட்டியல்", "అమ్మాయిలు": "பெண்கள்", "హాజరు పట్టిక": "வருகைப் பட்டியல்", "సెలవు పాస్": "விடுப்பு அனுமதிச் சீட்டு", "సందర్శకులు": "பார்வையாளர்கள்", "హోమ్ లొకేషన్, సమయాలు": "இல்லம் இடம், நேரங்கள்", "ఇన్‌చార్జ్": "பொறுப்பாளர்", "విద్యార్థులు – రోజు ముగింపు": "மாணவர்கள் – நாள் முடிவு", "విద్యార్థులు – ఉదయం": "மாணவர்கள் – காலை", "మార్పుకు కారణం.": "மாற்றத்திற்கான காரணம்.", "మార్పులు": "மாற்றங்கள்", "సెలవు దినాలు": "விடுமுறை நாட்கள்", "ఎందుకు రాలేదు?": "ஏன் வரவில்லை?", "ఇంటికి సెలవు": "வீட்டுக்கு விடுப்பு", "అనారోగ్యం": "உடல்நலக்குறைவு", "విద్యార్థి వివరాలు": "மாணவி விவரங்கள்", "గమనికలు": "குறிப்புகள்", "రోజు": "நாள்", "భోజన విరామం": "உணவு இடைவேளை", "విరామం": "இடைவேளை", "నేను బోధించేవి": "நான் கற்பிப்பவை", "నా పీరియడ్లు": "என் பாடவேளைகள்", "తరగతిలో లేనివారు": "வகுப்பில் இல்லாதவர்கள்", "గైర్హాజరు": "வரவில்லை", "హాస్టల్‌లో": "விடுதியில்", "మధ్యాహ్నం": "மதியம்", "ఉదయం": "காலை", "ఉదయం–మధ్యాహ్నం హాజరు, మార్కులు త్వరలో ఇక్కడ వస్తాయి.": "காலை–மதியம் வருகை, மதிப்பெண்கள் விரைவில் இங்கே வரும்.", "విద్యార్థిని చేర్చండి": "மாணவியைச் சேர்க்கவும்", "విద్యార్థులు": "மாணவர்கள்", "విద్యార్థి": "மாணவி", "ఇనిషియల్": "இனிஷியல்", "రోల్ నంబర్": "வரிசை எண்", "పేరు": "பெயர்", "మీ విద్యార్థుల జాబితా, ఉదయం–మధ్యాహ్నం హాజరు, మార్కులు త్వరలో ఇక్కడ వస్తాయి.": "உங்கள் மாணவர் பட்டியல், காலை–மதியம் வருகை, மதிப்பெண்கள் விரைவில் இங்கே வரும்.", "మీరు క్లాస్ టీచర్": "நீங்கள் வகுப்பு ஆசிரியர்", "క్లాస్ ఇన్‌చార్జ్": "வகுப்பு பொறுப்பாளர்", "క్లాస్ టీచర్": "வகுப்பு ஆசிரியர்", "ఈరోజు హాజరు": "இன்று வருகை", "మొదటిసారి పిన్ <b>1234</b>. తర్వాత మీ సొంత పిన్ ఎంచుకోవాలి.": "முதல் முறை பின் <b>1234</b>. பிறகு உங்கள் சொந்த பின்னைத் தேர்ந்தெடுக்க வேண்டும்.", "మీకు మాత్రమే తెలిసిన 4 అంకెలు ఎంచుకోండి.": "உங்களுக்கு மட்டும் தெரிந்த 4 இலக்கங்களைத் தேர்ந்தெடுக்கவும்.", "ఈ యాప్ పీవీ పాఠశాలల సిబ్బందికి మాత్రమే.": "இந்த ஆப் PV பள்ளி ஊழியர்களுக்கு மட்டுமே.", "మీరు పాఠశాలకు దూరంగా ఉన్నారు. ఎందుకు?": "நீங்கள் பள்ளியிலிருந்து தொலைவில் இருக்கிறீர்கள். ஏன்?", "పిన్ పూర్తవగానే లాగిన్ అవుతుంది": "பின் முடிந்ததும் தானாக உள்நுழையும்", "మీరు లేనప్పుడు ఇన్‌చార్జ్ ఎవరు?": "நீங்கள் இல்லாதபோது பொறுப்பாளர் யார்?", "మొబైల్ నంబర్ లేదా పిన్ తప్పు.": "மொபைல் எண் அல்லது பின் தவறு.", "ఇంటికి వెళ్ళే సమయం నమోదైంది": "புறப்படும் நேரம் பதிவானது", "బూడిద రంగువి త్వరలో వస్తాయి": "சாம்பல் நிறமானவை விரைவில் வரும்", "మీ ముఖం స్పష్టంగా కనబడాలి.": "உங்கள் முகம் தெளிவாகத் தெரிய வேண்டும்.", "రెండు పిన్‌లు ఒకేలా లేవు.": "இரண்டு பின்களும் ஒன்றாக இல்லை.", "ఈరోజు ఇంకా హాజరు వేయలేదు": "இன்று இன்னும் வருகை பதிவு செய்யவில்லை", "లొకేషన్ అనుమతి ఇవ్వండి.": "இருப்பிட அனுமதி கொடுக்கவும்.", "మీ సొంత పిన్ ఎంచుకోండి": "உங்கள் சொந்த பின்னைத் தேர்ந்தெடுக்கவும்", "తరగతులు, ఇన్‌చార్జ్‌లు": "வகுப்புகள், பொறுப்பாளர்கள்", "ఇన్‌చార్జ్‌ను పెట్టండి": "பொறுப்பாளரை நியமிக்கவும்", "పాఠశాల లొకేషన్, సమయాలు": "பள்ளி இருப்பிடம், நேரங்கள்", "సెలవు / అనుమతి అడగండి": "விடுப்பு / அனுமதி கேளுங்கள்", "ప్రస్తుత పిన్ రాయండి.": "தற்போதைய பின்னை எழுதவும்.", "మీ పిన్ నమోదు చేయండి": "உங்கள் பின்னை உள்ளிடவும்", "సిబ్బంది యాప్ చూడండి": "ஊழியர் ஆப்பைப் பார்க்கவும்", "HM లేనప్పుడు ఇన్‌చార్జ్": "HM இல்லாதபோது பொறுப்பாளர்", "కొత్త పిన్ 4 అంకెలు.": "புதிய பின் 4 இலக்கங்கள்.", "మళ్ళీ ప్రయత్నించండి": "மீண்டும் முயற்சிக்கவும்", "లొకేషన్ ఆన్ చేయండి.": "இருப்பிடத்தை (GPS) இயக்கவும்.", "పాఠశాల పని మీద బయట": "பள்ளி பணிக்காக வெளியே", "వారం లోడ్ అవుతోంది": "வாரம் ஏற்றப்படுகிறது", "ఇటీవలివి, రాబోయేవి": "சமீபத்தியவை, வரவிருப்பவை", "ప్రధానోపాధ్యాయులు": "தலைமை ஆசிரியர்", "సెలవులు, అనుమతులు": "விடுப்புகள், அனுமதிகள்", "విద్యార్థుల హాజరు": "மாணவர் வருகை", "ఈరోజు హాజరు లేదు.": "இன்று வருகை இல்லை.", "మీ పేరు నొక్కండి": "உங்கள் பெயரைத் தொடவும்", "మళ్ళీ కొత్త పిన్": "புதிய பின் மீண்டும்", "పిన్ సేవ్ చేయండి": "பின்னைச் சேமிக்கவும்", "ఈరోజు ఇన్‌చార్జ్": "இன்றைய பொறுப்பாளர்", "ఆలస్యంగా వస్తాను": "தாமதமாக வருவேன்", "ముందుగా వెళ్తాను": "முன்னதாகச் செல்வேன்", "మీకు ఏమి కావాలి?": "உங்களுக்கு என்ன வேண்டும்?", "టీచర్ కోసం నమోదు": "ஆசிரியருக்காகப் பதிவு", "పిన్ సేవ్ అయింది": "பின் சேமிக்கப்பட்டது", "సిబ్బంది జాబితా": "ஊழியர் பட்டியல்", "ప్రాథమిక పాఠశాల": "தொடக்கப் பள்ளி", "లొకేషన్, సమయాలు": "இருப்பிடம், நேரங்கள்", "రోజు ఎంచుకోండి.": "நாளைத் தேர்ந்தெடுக்கவும்.", "ఇంటర్నెట్ లేదు": "இணையம் இல்லை", "సిబ్బంది హాజరు": "ஊழியர் வருகை", "ఇంకా ఏమీ లేవు.": "இன்னும் எதுவும் இல்லை.", "కెమెరా తెరవండి": "கேமராவைத் திறக்கவும்", "హాజరు నమోదైంది": "வருகை பதிவானது", "సగం రోజు సెలవు": "அரை நாள் விடுப்பு", "పిన్ 4 అంకెలు.": "பின் 4 இலக்கங்கள்.", "ప్రస్తుత పిన్": "தற்போதைய பின்", "సెలవు, అనుమతి": "விடுப்பு, அனுமதி", "నా అభ్యర్థనలు": "என் கோரிக்கைகள்", "సెల్ఫీ తీయండి": "செல்ஃபி எடுக்கவும்", "సిబ్బంది యాప్": "ஊழியர் ஆப்", "నెల రిజిస్టర్": "மாதப் பதிவேடு", "కొత్త వ్యక్తి": "புதிய நபர்", "ఇది HM కి వెళ్తుంది.": "இது HM-க்குச் செல்லும்.", "కారణం రాయండి.": "காரணத்தை எழுதவும்.", "సేవ్ అవుతోంది": "சேமிக்கிறது", "మొబైల్ నంబర్": "மொபைல் எண்", "సెలవు దినాలు": "விடுமுறை நாட்கள்", "మళ్ళీ తీయండి": "மீண்டும் எடுக்கவும்", "HM నిర్ణయం కోసం": "HM முடிவுக்காக", "నిర్ణయం కోసం": "முடிவுக்காக", "ఉన్నత పాఠశాల": "உயர்நிலைப் பள்ளி", "రద్దు చేశారు": "ரத்து செய்யப்பட்டது", "పేరు రాయండి.": "பெயரை எழுதவும்.", "టైమ్‌టేబుల్": "கால அட்டவணை", "వెతుకుతోంది": "தேடுகிறது", "ఆమోదించలేదు": "அனுமதிக்கப்படவில்லை", "సెట్టింగ్స్": "அமைப்புகள்", "వెళ్ళే సమయం": "புறப்படும் நேரம்", "సేవ్ అయింది": "சேமிக்கப்பட்டது", "కొత్త పిన్": "புதிய பின்", "ని. ఆలస్యం": "நிமி. தாமதம்", "నా తరగతులు": "என் வகுப்புகள்", "హాజరు సేవ్": "வருகையைச் சேமி", "ఆమోదించారు": "அனுமதிக்கப்பட்டது", "వచ్చే సమయం": "வரும் நேரம்", "ఇన్‌చార్జ్": "பொறுப்பாளர்", "పాఠశాల పని": "பள்ளி பணி", "రోజు నమోదు": "நாள் பதிவு", "హాజరు సమయం": "வருகை நேரம்", "నేను కాదు": "நான் இல்லை", "బయలుదేరడం": "புறப்படுதல்", "దొరికింది": "கிடைத்தது", "గైర్హాజరు": "வரவில்லை", "మధ్యాహ్నం": "மதியம்", "HM కి పంపండి": "HM-க்கு அனுப்பவும்", "HM కి పంపారు": "HM-க்கு அனுப்பப்பட்டது", "ఏమీ లేవు.": "எதுவும் இல்லை.", "సమయానికి": "நேரத்திற்கு", "మార్కులు": "மதிப்பெண்கள்", "హోంవర్క్": "வீட்டுப்பாடம்", "నమోదైంది": "பதிவானது", "సిబ్బంది": "ஊழியர்கள்", "మార్చండి": "மாற்றவும்", "సగం రోజు": "அரை நாள்", "తొలగించు": "நீக்கு", "స్వాగతం": "வரவேற்கிறோம்", "నా రోజు": "என் நாள்", "సమాచారం": "தகவல்", "లొకేషన్": "இருப்பிடம்", "వచ్చారు": "வந்தனர்", "ఇప్పుడు": "இப்போது", "చూపించు": "காட்டு", "మరొకరు": "வேறு ஒருவர்", "లాగిన్": "உள்நுழைவு", "తర్వాత": "அடுத்து", "సూచనలు": "அறிவிப்புகள்", "నా నెల": "என் மாதம்", "అనుమతి": "அனுமதி", "ఈ వారం": "இந்த வாரம்", "ఆలస్యం": "தாமதம்", "రాలేదు": "வரவில்லை", "మొబైల్": "மொபைல்", "త్వరలో": "விரைவில்", "హాజరు": "வருகை", "బయటకు": "புறப்பாடு", "సెలవు": "விடுப்பு", "రద్దు": "ரத்து", "నుండి": "முதல்", "కారణం": "காரணம்", "గమనిక": "குறிப்பு", "టీచర్": "ஆசிரியர்", "ఏమిటి": "என்ன", "పిన్": "பின்", "సేవ్": "சேமி", "పేరు": "பெயர்", "హోదా": "பதவி", "వరకు": "வரை", "రోజు": "நாள்", "ఉదయం": "காலை", "సరే": "சரி", "పిన్ 4 అంకెలు ఉండాలి.": "பின் 4 இலக்கங்களாக இருக்க வேண்டும்.", "ఇది సులభమైన పిన్. వేరేది ఎంచుకోండి.": "இது எளிதான பின். வேறு ஒன்றைத் தேர்ந்தெடுக்கவும்.", "పాత పిన్ కాకుండా వేరేది ఎంచుకోండి.": "பழைய பின் அல்லாமல் வேறு ஒன்றைத் தேர்ந்தெடுக்கவும்.", "ప్రస్తుత పిన్ తప్పు.": "தற்போதைய பின் தவறு."};
+const TA = {"డౌన్‌లోడ్": "பதிவிறக்கம்", "కెమెరా అనుమతి ఇవ్వండి.": "கேமரா அனுமதி கொடுக்கவும்.", "ఫోన్ కెమెరా వాడండి.": "போன் கேமராவைப் பயன்படுத்தவும்.", "ఫోన్ కెమెరా": "போன் கேமரா", "ఈరోజు ఇక్కడే ఉన్నారు": "இன்று இங்கே இருக்கிறீர்கள்", "ఈరోజు ఇక్కడ ఉన్నాను": "இன்று இங்கே இருக்கிறேன்", "ఇతరులకు హాజరు": "மற்றவர்களுக்கு வருகை", "ఫోటో మీ పేరుతో సేవ్ అవుతుంది.": "புகைப்படம் உங்கள் பெயருடன் சேமிக்கப்படும்.", "ఫోటో తీయండి": "புகைப்படம் எடுக்கவும்", "ముఖం స్పష్టంగా కనబడాలి.": "முகம் தெளிவாகத் தெரிய வேண்டும்.", "డ్యూటీ": "பணி", "బాలికల గృహం": "பெண்கள் இல்லம்", "అమ్మాయిల జాబితా": "பெண்கள் பட்டியல்", "అమ్మాయిలు": "பெண்கள்", "హాజరు పట్టిక": "வருகைப் பட்டியல்", "సెలవు పాస్": "விடுப்பு அனுமதிச் சீட்டு", "సందర్శకులు": "பார்வையாளர்கள்", "హోమ్ లొకేషన్, సమయాలు": "இல்லம் இடம், நேரங்கள்", "ఇన్‌చార్జ్": "பொறுப்பாளர்", "విద్యార్థులు – రోజు ముగింపు": "மாணவர்கள் – நாள் முடிவு", "విద్యార్థులు – ఉదయం": "மாணவர்கள் – காலை", "మార్పుకు కారణం.": "மாற்றத்திற்கான காரணம்.", "మార్పులు": "மாற்றங்கள்", "సెలవు దినాలు": "விடுமுறை நாட்கள்", "ఎందుకు రాలేదు?": "ஏன் வரவில்லை?", "ఇంటికి సెలవు": "வீட்டுக்கு விடுப்பு", "అనారోగ్యం": "உடல்நலக்குறைவு", "విద్యార్థి వివరాలు": "மாணவி விவரங்கள்", "గమనికలు": "குறிப்புகள்", "రోజు": "நாள்", "భోజన విరామం": "உணவு இடைவேளை", "విరామం": "இடைவேளை", "నేను బోధించేవి": "நான் கற்பிப்பவை", "నా పీరియడ్లు": "என் பாடவேளைகள்", "తరగతిలో లేనివారు": "வகுப்பில் இல்லாதவர்கள்", "గైర్హాజరు": "வரவில்லை", "హాస్టల్‌లో": "விடுதியில்", "మధ్యాహ్నం": "மதியம்", "ఉదయం": "காலை", "ఉదయం–మధ్యాహ్నం హాజరు, మార్కులు త్వరలో ఇక్కడ వస్తాయి.": "காலை–மதியம் வருகை, மதிப்பெண்கள் விரைவில் இங்கே வரும்.", "విద్యార్థిని చేర్చండి": "மாணவியைச் சேர்க்கவும்", "విద్యార్థులు": "மாணவர்கள்", "విద్యార్థి": "மாணவி", "ఇనిషియల్": "இனிஷியல்", "రోల్ నంబర్": "வரிசை எண்", "పేరు": "பெயர்", "మీ విద్యార్థుల జాబితా, ఉదయం–మధ్యాహ్నం హాజరు, మార్కులు త్వరలో ఇక్కడ వస్తాయి.": "உங்கள் மாணவர் பட்டியல், காலை–மதியம் வருகை, மதிப்பெண்கள் விரைவில் இங்கே வரும்.", "మీరు క్లాస్ టీచర్": "நீங்கள் வகுப்பு ஆசிரியர்", "క్లాస్ ఇన్‌చార్జ్": "வகுப்பு பொறுப்பாளர்", "క్లాస్ టీచర్": "வகுப்பு ஆசிரியர்", "ఈరోజు హాజరు": "இன்று வருகை", "మొదటిసారి పిన్ <b>1234</b>. తర్వాత మీ సొంత పిన్ ఎంచుకోవాలి.": "முதல் முறை பின் <b>1234</b>. பிறகு உங்கள் சொந்த பின்னைத் தேர்ந்தெடுக்க வேண்டும்.", "మీకు మాత్రమే తెలిసిన 4 అంకెలు ఎంచుకోండి.": "உங்களுக்கு மட்டும் தெரிந்த 4 இலக்கங்களைத் தேர்ந்தெடுக்கவும்.", "ఈ యాప్ పీవీ పాఠశాలల సిబ్బందికి మాత్రమే.": "இந்த ஆப் PV பள்ளி ஊழியர்களுக்கு மட்டுமே.", "మీరు పాఠశాలకు దూరంగా ఉన్నారు. ఎందుకు?": "நீங்கள் பள்ளியிலிருந்து தொலைவில் இருக்கிறீர்கள். ஏன்?", "పిన్ పూర్తవగానే లాగిన్ అవుతుంది": "பின் முடிந்ததும் தானாக உள்நுழையும்", "మీరు లేనప్పుడు ఇన్‌చార్జ్ ఎవరు?": "நீங்கள் இல்லாதபோது பொறுப்பாளர் யார்?", "మొబైల్ నంబర్ లేదా పిన్ తప్పు.": "மொபைல் எண் அல்லது பின் தவறு.", "ఇంటికి వెళ్ళే సమయం నమోదైంది": "புறப்படும் நேரம் பதிவானது", "బూడిద రంగువి త్వరలో వస్తాయి": "சாம்பல் நிறமானவை விரைவில் வரும்", "మీ ముఖం స్పష్టంగా కనబడాలి.": "உங்கள் முகம் தெளிவாகத் தெரிய வேண்டும்.", "రెండు పిన్‌లు ఒకేలా లేవు.": "இரண்டு பின்களும் ஒன்றாக இல்லை.", "ఈరోజు ఇంకా హాజరు వేయలేదు": "இன்று இன்னும் வருகை பதிவு செய்யவில்லை", "లొకేషన్ అనుమతి ఇవ్వండి.": "இருப்பிட அனுமதி கொடுக்கவும்.", "మీ సొంత పిన్ ఎంచుకోండి": "உங்கள் சொந்த பின்னைத் தேர்ந்தெடுக்கவும்", "తరగతులు, ఇన్‌చార్జ్‌లు": "வகுப்புகள், பொறுப்பாளர்கள்", "ఇన్‌చార్జ్‌ను పెట్టండి": "பொறுப்பாளரை நியமிக்கவும்", "పాఠశాల లొకేషన్, సమయాలు": "பள்ளி இருப்பிடம், நேரங்கள்", "సెలవు / అనుమతి అడగండి": "விடுப்பு / அனுமதி கேளுங்கள்", "ప్రస్తుత పిన్ రాయండి.": "தற்போதைய பின்னை எழுதவும்.", "మీ పిన్ నమోదు చేయండి": "உங்கள் பின்னை உள்ளிடவும்", "సిబ్బంది యాప్ చూడండి": "ஊழியர் ஆப்பைப் பார்க்கவும்", "HM లేనప్పుడు ఇన్‌చార్జ్": "HM இல்லாதபோது பொறுப்பாளர்", "కొత్త పిన్ 4 అంకెలు.": "புதிய பின் 4 இலக்கங்கள்.", "మళ్ళీ ప్రయత్నించండి": "மீண்டும் முயற்சிக்கவும்", "లొకేషన్ ఆన్ చేయండి.": "இருப்பிடத்தை (GPS) இயக்கவும்.", "పాఠశాల పని మీద బయట": "பள்ளி பணிக்காக வெளியே", "వారం లోడ్ అవుతోంది": "வாரம் ஏற்றப்படுகிறது", "ఇటీవలివి, రాబోయేవి": "சமீபத்தியவை, வரவிருப்பவை", "ప్రధానోపాధ్యాయులు": "தலைமை ஆசிரியர்", "సెలవులు, అనుమతులు": "விடுப்புகள், அனுமதிகள்", "విద్యార్థుల హాజరు": "மாணவர் வருகை", "ఈరోజు హాజరు లేదు.": "இன்று வருகை இல்லை.", "మీ పేరు నొక్కండి": "உங்கள் பெயரைத் தொடவும்", "మళ్ళీ కొత్త పిన్": "புதிய பின் மீண்டும்", "పిన్ సేవ్ చేయండి": "பின்னைச் சேமிக்கவும்", "ఈరోజు ఇన్‌చార్జ్": "இன்றைய பொறுப்பாளர்", "ఆలస్యంగా వస్తాను": "தாமதமாக வருவேன்", "ముందుగా వెళ్తాను": "முன்னதாகச் செல்வேன்", "మీకు ఏమి కావాలి?": "உங்களுக்கு என்ன வேண்டும்?", "టీచర్ కోసం నమోదు": "ஆசிரியருக்காகப் பதிவு", "పిన్ సేవ్ అయింది": "பின் சேமிக்கப்பட்டது", "సిబ్బంది జాబితా": "ஊழியர் பட்டியல்", "ప్రాథమిక పాఠశాల": "தொடக்கப் பள்ளி", "లొకేషన్, సమయాలు": "இருப்பிடம், நேரங்கள்", "రోజు ఎంచుకోండి.": "நாளைத் தேர்ந்தெடுக்கவும்.", "ఇంటర్నెట్ లేదు": "இணையம் இல்லை", "సిబ్బంది హాజరు": "ஊழியர் வருகை", "ఇంకా ఏమీ లేవు.": "இன்னும் எதுவும் இல்லை.", "కెమెరా తెరవండి": "கேமராவைத் திறக்கவும்", "హాజరు నమోదైంది": "வருகை பதிவானது", "సగం రోజు సెలవు": "அரை நாள் விடுப்பு", "పిన్ 4 అంకెలు.": "பின் 4 இலக்கங்கள்.", "ప్రస్తుత పిన్": "தற்போதைய பின்", "సెలవు, అనుమతి": "விடுப்பு, அனுமதி", "నా అభ్యర్థనలు": "என் கோரிக்கைகள்", "సెల్ఫీ తీయండి": "செல்ஃபி எடுக்கவும்", "సిబ్బంది యాప్": "ஊழியர் ஆப்", "నెల రిజిస్టర్": "மாதப் பதிவேடு", "కొత్త వ్యక్తి": "புதிய நபர்", "ఇది HM కి వెళ్తుంది.": "இது HM-க்குச் செல்லும்.", "కారణం రాయండి.": "காரணத்தை எழுதவும்.", "సేవ్ అవుతోంది": "சேமிக்கிறது", "మొబైల్ నంబర్": "மொபைல் எண்", "సెలవు దినాలు": "விடுமுறை நாட்கள்", "మళ్ళీ తీయండి": "மீண்டும் எடுக்கவும்", "HM నిర్ణయం కోసం": "HM முடிவுக்காக", "నిర్ణయం కోసం": "முடிவுக்காக", "ఉన్నత పాఠశాల": "உயர்நிலைப் பள்ளி", "రద్దు చేశారు": "ரத்து செய்யப்பட்டது", "పేరు రాయండి.": "பெயரை எழுதவும்.", "టైమ్‌టేబుల్": "கால அட்டவணை", "వెతుకుతోంది": "தேடுகிறது", "ఆమోదించలేదు": "அனுமதிக்கப்படவில்லை", "సెట్టింగ్స్": "அமைப்புகள்", "వెళ్ళే సమయం": "புறப்படும் நேரம்", "సేవ్ అయింది": "சேமிக்கப்பட்டது", "కొత్త పిన్": "புதிய பின்", "ని. ఆలస్యం": "நிமி. தாமதம்", "నా తరగతులు": "என் வகுப்புகள்", "హాజరు సేవ్": "வருகையைச் சேமி", "ఆమోదించారు": "அனுமதிக்கப்பட்டது", "వచ్చే సమయం": "வரும் நேரம்", "ఇన్‌చార్జ్": "பொறுப்பாளர்", "పాఠశాల పని": "பள்ளி பணி", "రోజు నమోదు": "நாள் பதிவு", "హాజరు సమయం": "வருகை நேரம்", "నేను కాదు": "நான் இல்லை", "బయలుదేరడం": "புறப்படுதல்", "దొరికింది": "கிடைத்தது", "గైర్హాజరు": "வரவில்லை", "మధ్యాహ్నం": "மதியம்", "HM కి పంపండి": "HM-க்கு அனுப்பவும்", "HM కి పంపారు": "HM-க்கு அனுப்பப்பட்டது", "ఏమీ లేవు.": "எதுவும் இல்லை.", "సమయానికి": "நேரத்திற்கு", "మార్కులు": "மதிப்பெண்கள்", "హోంవర్క్": "வீட்டுப்பாடம்", "నమోదైంది": "பதிவானது", "సిబ్బంది": "ஊழியர்கள்", "మార్చండి": "மாற்றவும்", "సగం రోజు": "அரை நாள்", "తొలగించు": "நீக்கு", "స్వాగతం": "வரவேற்கிறோம்", "నా రోజు": "என் நாள்", "సమాచారం": "தகவல்", "లొకేషన్": "இருப்பிடம்", "వచ్చారు": "வந்தனர்", "ఇప్పుడు": "இப்போது", "చూపించు": "காட்டு", "మరొకరు": "வேறு ஒருவர்", "లాగిన్": "உள்நுழைவு", "తర్వాత": "அடுத்து", "సూచనలు": "அறிவிப்புகள்", "నా నెల": "என் மாதம்", "అనుమతి": "அனுமதி", "ఈ వారం": "இந்த வாரம்", "ఆలస్యం": "தாமதம்", "రాలేదు": "வரவில்லை", "మొబైల్": "மொபைல்", "త్వరలో": "விரைவில்", "హాజరు": "வருகை", "బయటకు": "புறப்பாடு", "సెలవు": "விடுப்பு", "రద్దు": "ரத்து", "నుండి": "முதல்", "కారణం": "காரணம்", "గమనిక": "குறிப்பு", "టీచర్": "ஆசிரியர்", "ఏమిటి": "என்ன", "పిన్": "பின்", "సేవ్": "சேமி", "పేరు": "பெயர்", "హోదా": "பதவி", "వరకు": "வரை", "రోజు": "நாள்", "ఉదయం": "காலை", "సరే": "சரி", "పిన్ 4 అంకెలు ఉండాలి.": "பின் 4 இலக்கங்களாக இருக்க வேண்டும்.", "ఇది సులభమైన పిన్. వేరేది ఎంచుకోండి.": "இது எளிதான பின். வேறு ஒன்றைத் தேர்ந்தெடுக்கவும்.", "పాత పిన్ కాకుండా వేరేది ఎంచుకోండి.": "பழைய பின் அல்லாமல் வேறு ஒன்றைத் தேர்ந்தெடுக்கவும்.", "ప్రస్తుత పిన్ తప్పు.": "தற்போதைய பின் தவறு."};
 // Prem, 8 Dec: each person's second language (Telugu for everyone, Tamil for Selvi). The English stays.
 const TA_KEYS = Object.keys(TA).sort((a, b) => b.length - a.length);
 const lang = () => { if (S.me && S.me.owner && !S.viewing) return 'te'; return (S.me && S.me.lang) || ((store.get('pvbg_people', []).find(p => p.mobile === (S.form || {}).mobile) || {}).lang) || 'te'; };
@@ -441,6 +443,7 @@ const IC = (() => {
     calendar: '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M8 13.5h2M12 13.5h2M16 13.5h.5M8 16.5h2M12 16.5h2"/>',
     chart: '<path d="M4 20h16"/><rect x="6" y="11" width="3" height="7" rx=".8"/><rect x="11" y="7" width="3" height="11" rx=".8"/><rect x="16" y="13" width="3" height="5" rx=".8"/>',
     pen: '<path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13.5 6.5l4 4"/>',
+    down: '<path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/>',
     eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
     family: '<circle cx="8" cy="7.5" r="2.5"/><circle cx="16" cy="7.5" r="2.5"/><circle cx="12" cy="13" r="2"/><path d="M3.5 18.5c0-2.8 2-4.8 4.5-4.8M20.5 18.5c0-2.8-2-4.8-4.5-4.8M9 20c0-1.9 1.3-3.3 3-3.3s3 1.4 3 3.3"/>'
   };
@@ -989,6 +992,141 @@ V.mcard = () => {
     <button class="btn ghost" data-act="child" data-id="${x.id}">Her attendance and remarks ›</button></div>`;
 };
 
+// ----- downloads: each list screen describes its report; ../lib/reports.js makes the A4 PDF or the Excel file
+const REPORTS_JS = '../lib/reports.js?v=5';
+let repLoad = null;
+const loadReports = () => repLoad || (repLoad = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = REPORTS_JS;
+  sc.onload = ok; sc.onerror = () => { repLoad = null; no(new Error('Could not load the report tools. Check the internet and try again.')); }; document.head.appendChild(sc); }));
+const dlBar = () => `<div class="dl"><span>${IC('down', 18)} Download · డౌన్‌లోడ్</span><button data-act="dl" data-f="pdf">PDF</button><button data-act="dl" data-f="xlsx">Excel</button></div>`;
+const PLACE_WORD = HOME ? 'At the Home' : 'At school';
+const regCell = c => { const [code, man] = c, k = CODE[code] || CODE.N, mark = (k[0] || '') + (man ? '*' : '');
+  const f = {late: 'amber', lv: 'blue', away: 'red', off: 'grey'}[k[1]];
+  return {v: code === 'PL' ? 'Lt' : mark === '·' ? '' : mark, f: f || undefined, c: k[1] === 'away' ? 'red' : k[1] === 'nr' ? 'grey' : undefined}; };
+const REG_NOTE = 'P = present · Lt = late · L = leave · ½ = half day · OD = on school duty · A = absent · – = no record · H = holiday · * = entered by hand. P/T = days present / working days (Sundays and holidays not counted).';
+const regSection = (R, heading) => ({heading,
+  cols: [{h: 'Name', w: 32}, ...R.days.map(d => ({h: wdName(d.day) + '\n' + (+d.day.slice(8)), w: 6, a: 'c'})), {h: 'P/T', w: 13, a: 'c'}, {h: 'Late', w: 9, a: 'c'}, {h: 'Leave', w: 10, a: 'c'}, {h: 'Absent', w: 11, a: 'c'}, {h: 'No rec.', w: 11, a: 'c'}],
+  rows: R.staff.map(r => [r.name, ...r.cells.map(regCell), {v: `${num(r.present)}/${R.working}`, b: true}, r.late || '', +r.leave ? num(r.leave) : '', r.absent || '', r.norec ? {v: r.norec, c: 'red'} : ''])});
+const REP = {
+  att: {ok: () => !!S.list, make: () => {
+    const L = S.list, staff = L.staff.filter(x => x.active), inn = staff.filter(x => x.in), late = inn.filter(x => x.in.late && !x.in.excused), away = staff.filter(x => !x.in && x.leave);
+    const st = x => x.in ? (x.in.excused ? {v: 'Present', c: 'green'} : x.in.late ? {v: `Late ${x.in.late_min} min`, c: 'amber'} : {v: 'Present', c: 'green'}) : x.leave ? {v: leaveWhat(x.leave), c: 'blue'} : {v: 'Not marked', c: 'red'};
+    const where = a => !a ? '' : a.manual ? 'Written by hand' : a.inside == null ? '' : a.inside ? PLACE_WORD : 'Away ' + metres(a.distance_m);
+    const secs = [{cols: [{h: '#', w: 8, a: 'c'}, {h: 'Name', w: 38}, {h: 'Designation', w: 34}, {h: 'Check in', w: 18, a: 'c'}, {h: 'Check out', w: 18, a: 'c'}, {h: 'Status', w: 34}, {h: 'Place', w: 30}],
+      rows: staff.map((x, i) => [i + 1, x.name, x.designation || '', x.in ? (x.in.excused ? '–' : timeText(x.in.at)) : '', x.out ? timeText(x.out.at) : '', st(x), where(x.in)])}];
+    secs[0].sheet = 'Today'; if (S.wk && S.wk.from <= S.day && S.wk.to >= S.day) secs.push({...regSection(S.wk, `This week (${shortDay(S.wk.from)} – ${shortDay(S.wk.to)})`), sheet: 'This week'});
+    return {title: 'Staff attendance – ' + dayText(S.day), file: `${CFG.name} - Staff attendance ${S.day}`, sections: secs, notes: secs.length > 1 ? [REG_NOTE] : [],
+      sub: L.holiday ? 'Holiday: ' + L.holiday : `Came ${inn.length}/${staff.length} · Late ${late.length} · On leave ${away.length} · Not marked ${staff.length - inn.length - away.length}`};
+  }},
+  month: {ok: () => !!S.mreg, make: () => {
+    const R = S.mreg, title = 'Staff month register – ' + monthName(S.mon.y, S.mon.m), secs = [{...regSection(R), sheet: 'Register'}];
+    if (R.holidays.length) secs.push({heading: 'Holidays this month', sheet: 'Holidays', cols: [{h: 'Day', w: 40}, {h: 'Holiday', w: 80}], rows: R.holidays.map(h => [dayText(h.day), h.name])});
+    return {title, file: `${CFG.name} - Month register ${S.mon.y}-${String(S.mon.m).padStart(2, '0')}`, orient: 'l', sections: secs, notes: [REG_NOTE], sub: `Working days so far: ${R.working} · ${R.staff.length} staff`};
+  }},
+  staff: {ok: () => !!S.list, make: () => {
+    const all = S.list.staff.filter(x => x.active), mob = all.some(x => x.mobile);
+    const cols = [{h: '#', w: 8, a: 'c'}, {h: 'Name', w: 38}, {h: 'Designation', w: 36}, ...(mob ? [{h: 'Mobile', w: 24, a: 'c', num: false}] : []), {h: 'Duty', w: 26}, {h: 'In', w: 16, a: 'c'}, {h: 'Out', w: 16, a: 'c'}];
+    const p = S.list.place || {};
+    return {title: 'Staff list', sheet: 'Staff', file: `${CFG.name} - Staff list`, sub: `${all.length} staff · ${HOME ? 'Home' : 'School'} times: in ${hhmm12((p.check_in || '').slice(0, 5)) || '–'}${p.check_out ? ', out ' + hhmm12(p.check_out.slice(0, 5)) : ''}`,
+      sections: [{cols, rows: all.map((x, i) => [i + 1, x.name, x.designation || '', ...(mob ? [x.mobile ? x.mobile.replace(/(\d{5})(\d{5})/, '$1 $2') : ''] : []),
+        x.duty === 'live_in' ? 'Lives in the hostel' : x.has_login ? 'Comes for duty' : 'Comes for duty (no phone)', x.duty === 'live_in' ? '–' : hhmm12(x.check_in) || 'Usual', x.duty === 'live_in' ? '–' : hhmm12(x.check_out) || 'Usual'])}]};
+  }},
+  leaves: {ok: () => !!S.lv, make: () => {
+    const L = S.lv, cols = [{h: 'Name', w: 30}, {h: 'What', w: 40}, {h: 'When', w: 42}, {h: 'Reason', w: 50}, {h: 'Status', w: 26}, {h: 'Decided by', w: 26}];
+    const row = l => [l.name, leaveWhat(l), days(l), l.reason || '', {v: STATUS[l.status][0], c: {ok: 'green', away: 'red', pd: 'amber', no: 'grey'}[STATUS[l.status][2]]}, l.decided_by_owner ? 'Prem' : l.decided_by || (l.asked_by_owner ? 'Prem' : '')];
+    return {title: 'Leaves and permissions', file: `${CFG.name} - Leaves ${todayISO()}`, sub: `${L.waiting.length} waiting · last 2 weeks and coming`,
+      sections: [{heading: 'Waiting for a decision', sheet: 'Waiting', cols, rows: L.waiting.map(row)}, {heading: 'Last 2 weeks and coming', sheet: 'Recent', cols, rows: L.recent.map(row)}].filter(x => x.rows.length)};
+  }},
+  students: {ok: () => !!S.stu, make: () => {
+    const X = S.stu, c = X.class;
+    return {title: `${c.name} class – students`, sheet: 'Students', file: `${CFG.name} - ${c.name} class students`, sub: `${X.students.length} students${c.in_charge_name ? ' · Class teacher: ' + c.in_charge_name : ''}`,
+      sections: [{cols: [{h: 'Roll', w: 14, a: 'c'}, {h: 'Name', w: 60}, {h: 'Initial', w: 18, a: 'c'}, {h: 'Remarks', w: 94}], rows: X.students.map(x => [x.roll, x.name, x.initial || '', ''])}]};
+  }},
+  satt: {ok: () => !!S.sa && !S.sa.off, make: () => {
+    const A = S.sa, V2 = S.saV, w = v => !v ? '' : v === 'p' ? {v: 'P', c: 'green'} : {v: 'A', c: 'red', f: 'red'};
+    const why = x => ['am', 'pm'].map(k => { const v = V2[k][x.id]; return v && v !== 'p' && v.s ? `${k === 'am' ? 'M' : 'A'}: ${SST[v.s][0]}${v.n ? ' – ' + v.n : ''}` : ''; }).filter(Boolean).join('; ');
+    const rows = A.students.map(x => { const dv = DVAL(V2.am, V2.pm, x.id); return [x.roll, x.name + (x.initial ? ' ' + x.initial : ''), w(V2.am[x.id]), w(V2.pm[x.id]), dv[0] === '–' ? '' : {v: dv[0], b: true, c: dv[1] === 'p' ? 'green' : dv[1] === 'a' ? 'red' : 'amber'}, why(x)]; });
+    const cnt = k => A.students.filter(x => V2[k][x.id] === 'p').length;
+    return {title: `${A.class.name} class – students' attendance – ${dayText(A.day)}`, sheet: 'Attendance', file: `${CFG.name} - ${A.class.name} attendance ${A.day}`,
+      sub: `Morning ${A.am.taken ? cnt('am') + '/' + A.students.length : 'not marked'} · Afternoon ${A.pm.taken ? cnt('pm') + '/' + A.students.length : 'not marked'}${A.class.in_charge_name ? ' · Class teacher: ' + A.class.in_charge_name : ''}`,
+      sections: [{cols: [{h: 'Roll', w: 13, a: 'c'}, {h: 'Name', w: 52}, {h: 'Morning', w: 18, a: 'c'}, {h: 'Afternoon', w: 20, a: 'c'}, {h: 'Day', w: 12, a: 'c'}, {h: 'Reason', w: 71}], rows}],
+      notes: ['P = in class · A = not in class · Day: P = full day, ½ = half day, A = absent.']};
+  }},
+  sday: {ok: () => !!S.sd2 && !S.sd2.off, make: () => {
+    const D = S.sd2, lv = S.sdLvl, cs = D.classes.filter(c => !lv || c.level === lv), ab = D.absentees.filter(a => !lv || a.level === lv);
+    const pc = x => x.taken ? `${x.present}/${x.total}` : {v: 'Not marked', c: 'red'};
+    const how = x => x ? `${SST[x.s][0]}${x.n ? ' – ' + x.n : ''}` : 'Present';
+    return {title: `Students' attendance – ${dayText(D.day)}`, file: `${CFG.name} - Students attendance ${D.day}`, sub: lv === 'high' ? 'High School' : lv === 'primary' ? 'Primary School' : 'All classes',
+      sections: [{sheet: 'Classes', cols: [{h: 'Class', w: 24}, {h: 'Class teacher', w: 46}, {h: 'Students', w: 22, a: 'c'}, {h: 'Morning present', w: 30, a: 'c'}, {h: 'Afternoon present', w: 32, a: 'c'}],
+          rows: cs.map(c => [c.name, c.in_charge_name || '', c.total, pc(c.am), pc(c.pm)])},
+        {heading: `Not in class (${ab.length})`, sheet: 'Not in class', cols: [{h: 'Name', w: 46}, {h: 'Class', w: 18}, {h: 'Roll', w: 14, a: 'c'}, {h: 'Morning', w: 54}, {h: 'Afternoon', w: 54}],
+          rows: ab.map(a => [a.name + (a.initial ? ' ' + a.initial : ''), a.class, a.roll, how(a.am), how(a.pm)])}]};
+  }},
+  marks: {ok: () => !!S.mb, make: () => {
+    const B = S.mb, e = (S.ex || []).find(x => x.id === S.exId) || {}, sh = B.sheets.filter(x => !S.mbLvl || x.level === S.mbLvl);
+    return {title: `Marks – ${e.name || ''} – who has entered`, sheet: 'Marks status', file: `${CFG.name} - Marks ${e.name || ''} status`, sub: `${sh.filter(x => x.status === 'final').length}/${sh.length} subjects final`,
+      sections: [{cols: [{h: 'Class', w: 18}, {h: 'Subject', w: 38}, {h: 'Teacher', w: 34}, {h: 'Entered', w: 20, a: 'c'}, {h: 'Out of', w: 16, a: 'c'}, {h: 'Status', w: 40}],
+        rows: sh.map(x => [x.class, x.subject, x.teacher || '', `${x.entered}/${x.total}`, x.max, {v: MST[x.status][0].replace(' ✓', ''), c: x.status === 'final' ? 'green' : x.status === 'returned' ? 'red' : x.status === 'none' ? 'grey' : 'amber'}])}]};
+  }},
+  msheet: {ok: () => !!S.ms, make: () => {
+    const M = S.ms, lo = M.max * .35;
+    return {title: `${M.class} class – ${M.subject} – ${M.exam.name}`, sheet: 'Marks', file: `${CFG.name} - ${M.class} ${M.subject} ${M.exam.name}`,
+      sub: `Out of ${M.max} · Teacher: ${M.teacher || '–'} · ${MST[M.status][0].replace(' ✓', '')}`,
+      sections: [{cols: [{h: 'Roll', w: 14, a: 'c'}, {h: 'Name', w: 70}, {h: `Marks (out of ${M.max})`, w: 34, a: 'c'}, {h: '%', w: 18, a: 'c'}],
+        rows: M.students.map(x => { const v = S.mv[x.id]; return [x.roll, x.name + (x.initial ? ' ' + x.initial : ''), v.ab ? {v: 'Ab', c: 'red'} : v.m === '' ? '' : (+v.m < lo ? {v: +v.m, c: 'red'} : +v.m),
+          v.ab || v.m === '' ? '' : Math.round(+v.m * 1000 / M.max) / 10]; })}],
+      notes: ['Ab = absent for the exam. Red = below 35%.']};
+  }},
+  mclass: {ok: () => !!S.mc, make: () => {
+    const C = S.mc, subs = C.subjects, lo = +(C.pass_pct || 35), stu = [...C.students].sort((a, b) => a.roll - b.roll);
+    const cell = (x, sb) => { const k = x.marks[sb.cs]; if (!k) return ''; if (k.ab) return {v: 'Ab', c: 'red'}; return +k.m < sb.max * lo / 100 ? {v: +k.m, c: 'red'} : +k.m; };
+    const nw = subs.length > 7 ? 11.5 : subs.length > 5 ? 12.5 : 15;
+    return {title: `${C.class} class – ${C.exam.name} – mark sheet`, sheet: 'Mark sheet', file: `${CFG.name} - ${C.class} ${C.exam.name} marks`,
+      sub: subs.every(x => x.status === 'final') ? 'All subjects final' : 'Not final yet – some subjects are still being checked',
+      sections: [{cols: [{h: 'Roll', w: 10, a: 'c'}, {h: 'Name', w: 38}, ...subs.map(x => ({h: `${sshort(x.subject)}\n${x.max}`, w: nw, a: 'c'})), {h: 'Total', w: 19, a: 'c'}, {h: '%', w: 11.5, a: 'c'}, {h: 'Grade', w: 13, a: 'c'}],
+        rows: stu.map(x => [x.roll, x.name + (x.initial ? ' ' + x.initial : ''), ...subs.map(sb => cell(x, sb)), x.outof ? `${mfmt(x.total)}/${x.outof}` : '',
+          x.pct == null ? '' : (+x.pct < lo ? {v: +x.pct, c: 'red'} : +x.pct), x.grade || '']),
+        foot: ['', 'Class average', ...subs.map(x => x.avg == null ? '' : num(x.avg)), '', '', '']}],
+      notes: [subs.map(x => sshort(x.subject) + ' = ' + x.subject).join(' · '), 'Ab = absent for the exam. Red = below 35%. Grades: ' + (C.scale || []).map(g => `${g.g} ${num(g.min)}%+`).join(', ') + '.']};
+  }},
+  mcard: {ok: () => !!S.mcard && S.mcard.exams.length > 0, make: () => {
+    const R = S.mcard, x = R.student, subs = R.subjects, ex = R.exams;
+    const tot = e => { let g = 0, o = 0; Object.values(e.marks).forEach(k => { o += +k.max; if (!k.ab) g += +k.m || 0; }); return {g, o, p: o ? Math.round(g * 1000 / o) / 10 : null}; };
+    const cell = (e, sb) => { const k = e.marks[sb.cs]; if (!k) return ''; if (k.ab) return {v: 'Ab', c: 'red'}; const p = +k.m * 100 / +k.max; return {v: `${mfmt(k.m)}/${k.max}  ${gradeOf(R.scale, p)}`, c: p < 35 ? 'red' : undefined}; };
+    return {title: `Progress card – ${x.name}${x.initial ? ' ' + x.initial : ''}`, sheet: 'Progress card', file: `${CFG.name} - Progress card ${x.class} ${x.roll} ${x.name}`, sub: `${x.class} class · Roll ${x.roll} · 2026–27`,
+      sections: [{cols: [{h: 'Subject', w: 40}, ...ex.map(e => ({h: e.name, w: 26, a: 'c'}))],
+        rows: [...subs.map(sb => [sb.subject, ...ex.map(e => cell(e, sb))]),
+          ['Total', ...ex.map(e => { const t = tot(e); return {v: `${num(t.g)}/${t.o}`, b: true}; })],
+          ['Percentage', ...ex.map(e => { const t = tot(e); return t.p == null ? '' : {v: num(t.p) + '%', b: true, c: t.p < 35 ? 'red' : undefined}; })],
+          ['Grade', ...ex.map(e => ({v: gradeOf(R.scale, tot(e).p), b: true}))]], bold: [subs.length, subs.length + 1, subs.length + 2]}],
+      notes: ['Marks / maximum, then the grade. Ab = absent for the exam. Red = below 35%.', 'Grades: ' + (R.scale || []).map(g => `${g.g} ${num(g.min)}%+`).join(', ') + '.',
+        '', 'Class teacher: ____________________          Head Master: ____________________          Parent: ____________________']};
+  }},
+  tt: {ok: () => !!S.tt && S.tt.rows.length > 0, make: () => {
+    const T = S.tt, me = isStaff() && S.me ? S.me.staff_id : null, mine = T.rows.filter(r => r.staff_id === me), mode = S.ttMode || (mine.length ? 'me' : 'class');
+    const what = r => r.subject || r.duty || '';
+    const grid = (keys, pick, label) => { const rows = []; for (let pn = 1; pn <= T.periods; pn++) {
+        rows.push([{v: 'Period ' + pn, b: true}, ...keys.map(k => { const rs = pick(k, pn); return rs.map(label).join('\n') || {v: 'Free', c: 'grey'}; })]);
+        if (T.breaks && T.breaks[pn] && pn < T.periods) rows.push([{v: T.breaks[pn], f: 'grey', c: 'grey'}, ...keys.map(() => ({v: '', f: 'grey'}))]); }
+      return rows; };
+    if (mode === 'me') return {title: `Timetable – ${S.me.name}`, file: `${CFG.name} - Timetable ${S.me.name}`, sub: 'Same every working day · 2026–27',
+      sections: [{cols: [{h: 'Period', w: 24}, {h: 'Class', w: 40}, {h: 'Subject / duty', w: 80}], rows: (() => { const rows = []; for (let pn = 1; pn <= T.periods; pn++) { const rs = mine.filter(r => r.period === pn);
+        rows.push(...(rs.length ? rs.map(r => [{v: 'Period ' + pn, b: true}, r.class, what(r)]) : [[{v: 'Period ' + pn, b: true}, {v: 'Free', c: 'grey'}, '']]));
+        if (T.breaks && T.breaks[pn] && pn < T.periods) rows.push([{v: T.breaks[pn], f: 'grey', c: 'grey'}, {v: '', f: 'grey'}, {v: '', f: 'grey'}]); } return rows; })()}]};
+    if (mode === 'class') { const cls = [...new Set([...T.rows].sort((a, b) => a.sort - b.sort).map(r => r.class))];
+      return {title: 'Timetable – by class', file: `${CFG.name} - Timetable by class`, sub: 'Same every working day · 2026–27', orient: 'l',
+        sections: [{cols: [{h: 'Period', w: 22}, ...cls.map(c => ({h: c, w: 34, a: 'c'}))], rows: grid(cls, (c, pn) => T.rows.filter(r => r.class === c && r.period === pn), r => `${what(r)}\n${r.staff || ''}`)}]}; }
+    const tch = [...new Set(T.rows.map(r => r.staff).filter(Boolean))].sort();
+    return {title: 'Timetable – by teacher', file: `${CFG.name} - Timetable by teacher`, sub: 'Same every working day · 2026–27', orient: 'l',
+      sections: [{cols: [{h: 'Period', w: 22}, ...tch.map(t => ({h: t, w: 28, a: 'c'}))], rows: grid(tch, (t, pn) => T.rows.filter(r => r.staff === t && r.period === pn), r => `${r.class}\n${what(r)}`)}]};
+  }},
+  hols: {ok: () => !!S.hols, make: () => {
+    const H = S.hols, runs = []; H.days.forEach(h => { const l = runs[runs.length - 1]; if (l && l.name === h.name && (addDays(l.to, 1) === h.day || addDays(l.to, 2) === h.day)) { l.to = h.day; l.n++; } else runs.push({name: h.name, from: h.day, to: h.day, n: 1}); });
+    return {title: 'Holidays 2026–27', sheet: 'Holidays', file: `${CFG.name} - Holidays 2026-27`, sub: 'Sundays are holidays too · Government of AP calendar with the school’s own Christmas and Sankranti holidays',
+      sections: [{cols: [{h: 'From', w: 34}, {h: 'To', w: 34}, {h: 'Days', w: 14, a: 'c'}, {h: 'Holiday', w: 100}],
+        rows: runs.map(r => { const past = r.to < H.today, g = x => past ? {v: x, c: 'grey'} : x; return [g(dayText(r.from)), g(r.to !== r.from ? dayText(r.to) : ''), g(r.n), g(r.name)]; })}]};
+  }}
+};
+
 // ----- main office: school location and times
 V.place = () => {
   const p = (S.list && S.list.place) || {}, d = S.pl || {};
@@ -1021,7 +1159,8 @@ V.place = () => {
 /* ---------- moving between screens ---------- */
 async function render(keep) {
   const y = window.scrollY, app = $('#app'); app.classList.toggle('viewing', !!S.viewing);
-  app.innerHTML = tr((S.viewing ? vaBar() : '') + V[S.view]()); window.scrollTo(0, keep ? y : 0); wire();
+  let html = V[S.view](); const rp = REP[S.view]; if (rp && rp.ok()) html = html.replace('<div class="pad">', '<div class="pad">' + dlBar());
+  app.innerHTML = tr((S.viewing ? vaBar() : '') + html); window.scrollTo(0, keep ? y : 0); wire();
   document.querySelectorAll('img[data-photo]').forEach(async im => { const u = await photoUrl(im.dataset.photo).catch(() => null); if (u) im.src = u; else im.replaceWith(Object.assign(document.createElement('p'), {className: 'note', textContent: 'Photo not available.'})); });
 }
 function go(view, replace) {
@@ -1266,6 +1405,11 @@ document.addEventListener('click', async ev => {
     case 'mclass': S.mcCls = d.id; S.mc = null; S.mcSort = null; go('mclass'); await loadMclass().catch(e => toast(e.message)); return render(true);
     case 'mcsort': S.mcSort = d.v; return render(true);
     case 'mcard': S.mcStu = d.id; S.mcardBack = S.view; S.mcard = null; go('mcard'); await loadMcard().catch(e => toast(e.message)); return render(true);
+    case 'dl': { const rp = REP[S.view]; if (!rp || !rp.ok()) return toast('Nothing to download yet.');
+      const all = document.querySelectorAll('[data-act="dl"]'); all.forEach(b => b.disabled = true); const old = t.textContent; t.textContent = 'Making…';
+      try { const spec = rp.make(); await loadReports(); Object.assign(spec, {place: CFG.name, tag: HOME ? '' : CFG.tag, logo: 'icon-192.png', by: S.me && S.me.name});
+        await window.PVReport[d.f === 'pdf' ? 'pdf' : 'xlsx'](spec); toast(d.f === 'pdf' ? 'PDF saved – see Downloads' : 'Excel file saved – see Downloads'); }
+      catch (e) { toast(e.message || 'Could not make the file. Please try again.'); } finally { all.forEach(b => b.disabled = false); t.textContent = old; } return; }
     case 'pmonth': S.pmid = d.id; return go('pmonth');
     case 'editclass': S.cid = d.id; S.confirmId = null; return go('editclass');
     case 'students': S.clsId = d.id; S.stuBack = S.view; S.stu = null; S.confirmId = null; go('students'); await loadStu().catch(e => toast(e.message)); return render(true);
