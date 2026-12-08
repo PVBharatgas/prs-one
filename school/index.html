@@ -126,6 +126,9 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
 .seg{display:flex;gap:8px;margin:0 0 12px}.seg button{flex:1;padding:12px 6px;border-radius:12px;border:1.5px solid var(--gl);background:#fff;font:inherit;font-weight:700;color:var(--green)}
 .seg button.on{background:var(--green);color:#fff;border-color:var(--green)}
 .savebar{position:sticky;bottom:0;padding:10px 0 14px;background:linear-gradient(transparent,#fff 30%)}
+.seg.wd{gap:5px}.seg.wd button{padding:10px 2px;font-size:14px}.seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 1 28%;padding:10px 4px;font-size:14px}
+.pag{display:grid;grid-template-columns:30px 1fr 52px;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid #ead9b0}
+.pag .nmx{min-width:0}.pag .nmx b{font-size:15.5px}.pag .nmx small{display:block;font-size:12px;color:var(--mute)}
 .ttbrk{text-align:center;font-size:12.5px;font-weight:700;letter-spacing:.06em;color:#8a6a1a;background:#fbf3df;border-radius:8px;padding:4px;margin:6px 0}
 .mini button.mk{flex:none;background:var(--green);color:#fff;border:0;border-radius:10px;padding:10px 14px;font:inherit;font-size:14px;font-weight:700;text-decoration:none}.mini button.mk.out{background:#fff;color:var(--green);border:1.5px solid var(--green)}
 .exs{display:flex;gap:6px;overflow-x:auto;margin:0 0 8px;padding-bottom:4px}.exs button{flex:none;padding:10px 14px;border-radius:999px;border:1.5px solid var(--gl);background:#fff;font:inherit;font-weight:700;color:var(--green)}.exs button.on{background:var(--green);color:#fff;border-color:var(--green)}
@@ -259,7 +262,7 @@ async function photoUrl(path) {
   return SB + '/storage/v1' + (j.signedURL || j.signedUrl);
 }
 
-const TA = {"ఇక్కడ లేనివారు": "இங்கே இல்லாதவர்கள்", "ఇక్కడ లేదు": "இங்கே இல்லை", "అనుమతితో బయట": "அனுமதியுடன் வெளியே", "ఆసుపత్రి": "மருத்துவமனை", "రాత్రి": "இரவு", "డౌన్‌లోడ్": "பதிவிறக்கம்", "కెమెరా అనుమతి ఇవ్వండి.": "கேமரா அனுமதி கொடுக்கவும்.", "ఫోన్ కెమెరా వాడండి.": "போன் கேமராவைப் பயன்படுத்தவும்.", "ఫోన్ కెమెరా": "போன் கேமரா", "ఈరోజు ఇక్కడే ఉన్నారు": "இன்று இங்கே இருக்கிறீர்கள்", "ఈరోజు ఇక్కడ ఉన్నాను": "இன்று இங்கே இருக்கிறேன்", "ఇతరులకు హాజరు": "மற்றவர்களுக்கு வருகை", "ఫోటో మీ పేరుతో సేవ్ అవుతుంది.": "புகைப்படம் உங்கள் பெயருடன் சேமிக்கப்படும்.", "ఫోటో తీయండి": "புகைப்படம் எடுக்கவும்", "ముఖం స్పష్టంగా కనబడాలి.": "முகம் தெளிவாகத் தெரிய வேண்டும்.", "డ్యూటీ": "பணி", "బాలికల గృహం": "பெண்கள் இல்லம்", "అమ్మాయిల జాబితా": "பெண்கள் பட்டியல்", "అమ్మాయిలు": "பெண்கள்", "హాజరు పట్టిక": "வருகைப் பட்டியல்", "సెలవు పాస్": "விடுப்பு அனுமதிச் சீட்டு", "సందర్శకులు": "பார்வையாளர்கள்", "హోమ్ లొకేషన్, సమయాలు": "இல்லம் இடம், நேரங்கள்", "ఇన్‌చార్జ్": "பொறுப்பாளர்", "విద్యార్థులు – రోజు ముగింపు": "மாணவர்கள் – நாள் முடிவு", "విద్యార్థులు – ఉదయం": "மாணவர்கள் – காலை", "మార్పుకు కారణం.": "மாற்றத்திற்கான காரணம்.", "మార్పులు": "மாற்றங்கள்", "సెలవు దినాలు": "விடுமுறை நாட்கள்", "ఎందుకు రాలేదు?": "ஏன் வரவில்லை?", "ఇంటికి సెలవు": "வீட்டுக்கு விடுப்பு", "అనారోగ్యం": "உடல்நலக்குறைவு", "విద్యార్థి వివరాలు": "மாணவி விவரங்கள்", "గమనికలు": "குறிப்புகள்", "రోజు": "நாள்", "భోజన విరామం": "உணவு இடைவேளை", "విరామం": "இடைவேளை", "నేను బోధించేవి": "நான் கற்பிப்பவை", "నా పీరియడ్లు": "என் பாடவேளைகள்", "తరగతిలో లేనివారు": "வகுப்பில் இல்லாதவர்கள்", "గైర్హాజరు": "வரவில்லை", "హాస్టల్‌లో": "விடுதியில்", "మధ్యాహ్నం": "மதியம்", "ఉదయం": "காலை", "ఉదయం–మధ్యాహ్నం హాజరు, మార్కులు త్వరలో ఇక్కడ వస్తాయి.": "காலை–மதியம் வருகை, மதிப்பெண்கள் விரைவில் இங்கே வரும்.", "విద్యార్థిని చేర్చండి": "மாணவியைச் சேர்க்கவும்", "విద్యార్థులు": "மாணவர்கள்", "విద్యార్థి": "மாணவி", "ఇనిషియల్": "இனிஷியல்", "రోల్ నంబర్": "வரிசை எண்", "పేరు": "பெயர்", "మీ విద్యార్థుల జాబితా, ఉదయం–మధ్యాహ్నం హాజరు, మార్కులు త్వరలో ఇక్కడ వస్తాయి.": "உங்கள் மாணவர் பட்டியல், காலை–மதியம் வருகை, மதிப்பெண்கள் விரைவில் இங்கே வரும்.", "మీరు క్లాస్ టీచర్": "நீங்கள் வகுப்பு ஆசிரியர்", "క్లాస్ ఇన్‌చార్జ్": "வகுப்பு பொறுப்பாளர்", "క్లాస్ టీచర్": "வகுப்பு ஆசிரியர்", "ఈరోజు హాజరు": "இன்று வருகை", "మొదటిసారి పిన్ <b>1234</b>. తర్వాత మీ సొంత పిన్ ఎంచుకోవాలి.": "முதல் முறை பின் <b>1234</b>. பிறகு உங்கள் சொந்த பின்னைத் தேர்ந்தெடுக்க வேண்டும்.", "మీకు మాత్రమే తెలిసిన 4 అంకెలు ఎంచుకోండి.": "உங்களுக்கு மட்டும் தெரிந்த 4 இலக்கங்களைத் தேர்ந்தெடுக்கவும்.", "ఈ యాప్ పీవీ పాఠశాలల సిబ్బందికి మాత్రమే.": "இந்த ஆப் PV பள்ளி ஊழியர்களுக்கு மட்டுமே.", "మీరు పాఠశాలకు దూరంగా ఉన్నారు. ఎందుకు?": "நீங்கள் பள்ளியிலிருந்து தொலைவில் இருக்கிறீர்கள். ஏன்?", "పిన్ పూర్తవగానే లాగిన్ అవుతుంది": "பின் முடிந்ததும் தானாக உள்நுழையும்", "మీరు లేనప్పుడు ఇన్‌చార్జ్ ఎవరు?": "நீங்கள் இல்லாதபோது பொறுப்பாளர் யார்?", "మొబైల్ నంబర్ లేదా పిన్ తప్పు.": "மொபைல் எண் அல்லது பின் தவறு.", "ఇంటికి వెళ్ళే సమయం నమోదైంది": "புறப்படும் நேரம் பதிவானது", "బూడిద రంగువి త్వరలో వస్తాయి": "சாம்பல் நிறமானவை விரைவில் வரும்", "మీ ముఖం స్పష్టంగా కనబడాలి.": "உங்கள் முகம் தெளிவாகத் தெரிய வேண்டும்.", "రెండు పిన్‌లు ఒకేలా లేవు.": "இரண்டு பின்களும் ஒன்றாக இல்லை.", "ఈరోజు ఇంకా హాజరు వేయలేదు": "இன்று இன்னும் வருகை பதிவு செய்யவில்லை", "లొకేషన్ అనుమతి ఇవ్వండి.": "இருப்பிட அனுமதி கொடுக்கவும்.", "మీ సొంత పిన్ ఎంచుకోండి": "உங்கள் சொந்த பின்னைத் தேர்ந்தெடுக்கவும்", "తరగతులు, ఇన్‌చార్జ్‌లు": "வகுப்புகள், பொறுப்பாளர்கள்", "ఇన్‌చార్జ్‌ను పెట్టండి": "பொறுப்பாளரை நியமிக்கவும்", "పాఠశాల లొకేషన్, సమయాలు": "பள்ளி இருப்பிடம், நேரங்கள்", "సెలవు / అనుమతి అడగండి": "விடுப்பு / அனுமதி கேளுங்கள்", "ప్రస్తుత పిన్ రాయండి.": "தற்போதைய பின்னை எழுதவும்.", "మీ పిన్ నమోదు చేయండి": "உங்கள் பின்னை உள்ளிடவும்", "సిబ్బంది యాప్ చూడండి": "ஊழியர் ஆப்பைப் பார்க்கவும்", "HM లేనప్పుడు ఇన్‌చార్జ్": "HM இல்லாதபோது பொறுப்பாளர்", "కొత్త పిన్ 4 అంకెలు.": "புதிய பின் 4 இலக்கங்கள்.", "మళ్ళీ ప్రయత్నించండి": "மீண்டும் முயற்சிக்கவும்", "లొకేషన్ ఆన్ చేయండి.": "இருப்பிடத்தை (GPS) இயக்கவும்.", "పాఠశాల పని మీద బయట": "பள்ளி பணிக்காக வெளியே", "వారం లోడ్ అవుతోంది": "வாரம் ஏற்றப்படுகிறது", "ఇటీవలివి, రాబోయేవి": "சமீபத்தியவை, வரவிருப்பவை", "ప్రధానోపాధ్యాయులు": "தலைமை ஆசிரியர்", "సెలవులు, అనుమతులు": "விடுப்புகள், அனுமதிகள்", "విద్యార్థుల హాజరు": "மாணவர் வருகை", "ఈరోజు హాజరు లేదు.": "இன்று வருகை இல்லை.", "మీ పేరు నొక్కండి": "உங்கள் பெயரைத் தொடவும்", "మళ్ళీ కొత్త పిన్": "புதிய பின் மீண்டும்", "పిన్ సేవ్ చేయండి": "பின்னைச் சேமிக்கவும்", "ఈరోజు ఇన్‌చార్జ్": "இன்றைய பொறுப்பாளர்", "ఆలస్యంగా వస్తాను": "தாமதமாக வருவேன்", "ముందుగా వెళ్తాను": "முன்னதாகச் செல்வேன்", "మీకు ఏమి కావాలి?": "உங்களுக்கு என்ன வேண்டும்?", "టీచర్ కోసం నమోదు": "ஆசிரியருக்காகப் பதிவு", "పిన్ సేవ్ అయింది": "பின் சேமிக்கப்பட்டது", "సిబ్బంది జాబితా": "ஊழியர் பட்டியல்", "ప్రాథమిక పాఠశాల": "தொடக்கப் பள்ளி", "లొకేషన్, సమయాలు": "இருப்பிடம், நேரங்கள்", "రోజు ఎంచుకోండి.": "நாளைத் தேர்ந்தெடுக்கவும்.", "ఇంటర్నెట్ లేదు": "இணையம் இல்லை", "సిబ్బంది హాజరు": "ஊழியர் வருகை", "ఇంకా ఏమీ లేవు.": "இன்னும் எதுவும் இல்லை.", "కెమెరా తెరవండి": "கேமராவைத் திறக்கவும்", "హాజరు నమోదైంది": "வருகை பதிவானது", "సగం రోజు సెలవు": "அரை நாள் விடுப்பு", "పిన్ 4 అంకెలు.": "பின் 4 இலக்கங்கள்.", "ప్రస్తుత పిన్": "தற்போதைய பின்", "సెలవు, అనుమతి": "விடுப்பு, அனுமதி", "నా అభ్యర్థనలు": "என் கோரிக்கைகள்", "సెల్ఫీ తీయండి": "செல்ஃபி எடுக்கவும்", "సిబ్బంది యాప్": "ஊழியர் ஆப்", "నెల రిజిస్టర్": "மாதப் பதிவேடு", "కొత్త వ్యక్తి": "புதிய நபர்", "ఇది HM కి వెళ్తుంది.": "இது HM-க்குச் செல்லும்.", "కారణం రాయండి.": "காரணத்தை எழுதவும்.", "సేవ్ అవుతోంది": "சேமிக்கிறது", "మొబైల్ నంబర్": "மொபைல் எண்", "సెలవు దినాలు": "விடுமுறை நாட்கள்", "మళ్ళీ తీయండి": "மீண்டும் எடுக்கவும்", "HM నిర్ణయం కోసం": "HM முடிவுக்காக", "నిర్ణయం కోసం": "முடிவுக்காக", "ఉన్నత పాఠశాల": "உயர்நிலைப் பள்ளி", "రద్దు చేశారు": "ரத்து செய்யப்பட்டது", "పేరు రాయండి.": "பெயரை எழுதவும்.", "టైమ్‌టేబుల్": "கால அட்டவணை", "వెతుకుతోంది": "தேடுகிறது", "ఆమోదించలేదు": "அனுமதிக்கப்படவில்லை", "సెట్టింగ్స్": "அமைப்புகள்", "వెళ్ళే సమయం": "புறப்படும் நேரம்", "సేవ్ అయింది": "சேமிக்கப்பட்டது", "కొత్త పిన్": "புதிய பின்", "ని. ఆలస్యం": "நிமி. தாமதம்", "నా తరగతులు": "என் வகுப்புகள்", "హాజరు సేవ్": "வருகையைச் சேமி", "ఆమోదించారు": "அனுமதிக்கப்பட்டது", "వచ్చే సమయం": "வரும் நேரம்", "ఇన్‌చార్జ్": "பொறுப்பாளர்", "పాఠశాల పని": "பள்ளி பணி", "రోజు నమోదు": "நாள் பதிவு", "హాజరు సమయం": "வருகை நேரம்", "నేను కాదు": "நான் இல்லை", "బయలుదేరడం": "புறப்படுதல்", "దొరికింది": "கிடைத்தது", "గైర్హాజరు": "வரவில்லை", "మధ్యాహ్నం": "மதியம்", "HM కి పంపండి": "HM-க்கு அனுப்பவும்", "HM కి పంపారు": "HM-க்கு அனுப்பப்பட்டது", "ఏమీ లేవు.": "எதுவும் இல்லை.", "సమయానికి": "நேரத்திற்கு", "మార్కులు": "மதிப்பெண்கள்", "హోంవర్క్": "வீட்டுப்பாடம்", "నమోదైంది": "பதிவானது", "సిబ్బంది": "ஊழியர்கள்", "మార్చండి": "மாற்றவும்", "సగం రోజు": "அரை நாள்", "తొలగించు": "நீக்கு", "స్వాగతం": "வரவேற்கிறோம்", "నా రోజు": "என் நாள்", "సమాచారం": "தகவல்", "లొకేషన్": "இருப்பிடம்", "వచ్చారు": "வந்தனர்", "ఇప్పుడు": "இப்போது", "చూపించు": "காட்டு", "మరొకరు": "வேறு ஒருவர்", "లాగిన్": "உள்நுழைவு", "తర్వాత": "அடுத்து", "సూచనలు": "அறிவிப்புகள்", "నా నెల": "என் மாதம்", "అనుమతి": "அனுமதி", "ఈ వారం": "இந்த வாரம்", "ఆలస్యం": "தாமதம்", "రాలేదు": "வரவில்லை", "మొబైల్": "மொபைல்", "త్వరలో": "விரைவில்", "హాజరు": "வருகை", "బయటకు": "புறப்பாடு", "సెలవు": "விடுப்பு", "రద్దు": "ரத்து", "నుండి": "முதல்", "కారణం": "காரணம்", "గమనిక": "குறிப்பு", "టీచర్": "ஆசிரியர்", "ఏమిటి": "என்ன", "పిన్": "பின்", "సేవ్": "சேமி", "పేరు": "பெயர்", "హోదా": "பதவி", "వరకు": "வரை", "రోజు": "நாள்", "ఉదయం": "காலை", "సరే": "சரி", "పిన్ 4 అంకెలు ఉండాలి.": "பின் 4 இலக்கங்களாக இருக்க வேண்டும்.", "ఇది సులభమైన పిన్. వేరేది ఎంచుకోండి.": "இது எளிதான பின். வேறு ஒன்றைத் தேர்ந்தெடுக்கவும்.", "పాత పిన్ కాకుండా వేరేది ఎంచుకోండి.": "பழைய பின் அல்லாமல் வேறு ஒன்றைத் தேர்ந்தெடுக்கவும்.", "ప్రస్తుత పిన్ తప్పు.": "தற்போதைய பின் தவறு."};
+const TA = {"అమ్మాయిలను ఎంచుకోండి": "பெண்களைத் தேர்ந்தெடுக்கவும்", "టైలరింగ్ హాజరు": "தையல் வகுப்பு வருகை", "టైలరింగ్": "தையல்", "నా వారం": "என் வாரம்", "ఇక్కడ లేనివారు": "இங்கே இல்லாதவர்கள்", "ఇక్కడ లేదు": "இங்கே இல்லை", "అనుమతితో బయట": "அனுமதியுடன் வெளியே", "ఆసుపత్రి": "மருத்துவமனை", "రాత్రి": "இரவு", "డౌన్‌లోడ్": "பதிவிறக்கம்", "కెమెరా అనుమతి ఇవ్వండి.": "கேமரா அனுமதி கொடுக்கவும்.", "ఫోన్ కెమెరా వాడండి.": "போன் கேமராவைப் பயன்படுத்தவும்.", "ఫోన్ కెమెరా": "போன் கேமரா", "ఈరోజు ఇక్కడే ఉన్నారు": "இன்று இங்கே இருக்கிறீர்கள்", "ఈరోజు ఇక్కడ ఉన్నాను": "இன்று இங்கே இருக்கிறேன்", "ఇతరులకు హాజరు": "மற்றவர்களுக்கு வருகை", "ఫోటో మీ పేరుతో సేవ్ అవుతుంది.": "புகைப்படம் உங்கள் பெயருடன் சேமிக்கப்படும்.", "ఫోటో తీయండి": "புகைப்படம் எடுக்கவும்", "ముఖం స్పష్టంగా కనబడాలి.": "முகம் தெளிவாகத் தெரிய வேண்டும்.", "డ్యూటీ": "பணி", "బాలికల గృహం": "பெண்கள் இல்லம்", "అమ్మాయిల జాబితా": "பெண்கள் பட்டியல்", "అమ్మాయిలు": "பெண்கள்", "హాజరు పట్టిక": "வருகைப் பட்டியல்", "సెలవు పాస్": "விடுப்பு அனுமதிச் சீட்டு", "సందర్శకులు": "பார்வையாளர்கள்", "హోమ్ లొకేషన్, సమయాలు": "இல்லம் இடம், நேரங்கள்", "ఇన్‌చార్జ్": "பொறுப்பாளர்", "విద్యార్థులు – రోజు ముగింపు": "மாணவர்கள் – நாள் முடிவு", "విద్యార్థులు – ఉదయం": "மாணவர்கள் – காலை", "మార్పుకు కారణం.": "மாற்றத்திற்கான காரணம்.", "మార్పులు": "மாற்றங்கள்", "సెలవు దినాలు": "விடுமுறை நாட்கள்", "ఎందుకు రాలేదు?": "ஏன் வரவில்லை?", "ఇంటికి సెలవు": "வீட்டுக்கு விடுப்பு", "అనారోగ్యం": "உடல்நலக்குறைவு", "విద్యార్థి వివరాలు": "மாணவி விவரங்கள்", "గమనికలు": "குறிப்புகள்", "రోజు": "நாள்", "భోజన విరామం": "உணவு இடைவேளை", "విరామం": "இடைவேளை", "నేను బోధించేవి": "நான் கற்பிப்பவை", "నా పీరియడ్లు": "என் பாடவேளைகள்", "తరగతిలో లేనివారు": "வகுப்பில் இல்லாதவர்கள்", "గైర్హాజరు": "வரவில்லை", "హాస్టల్‌లో": "விடுதியில்", "మధ్యాహ్నం": "மதியம்", "ఉదయం": "காலை", "ఉదయం–మధ్యాహ్నం హాజరు, మార్కులు త్వరలో ఇక్కడ వస్తాయి.": "காலை–மதியம் வருகை, மதிப்பெண்கள் விரைவில் இங்கே வரும்.", "విద్యార్థిని చేర్చండి": "மாணவியைச் சேர்க்கவும்", "విద్యార్థులు": "மாணவர்கள்", "విద్యార్థి": "மாணவி", "ఇనిషియల్": "இனிஷியல்", "రోల్ నంబర్": "வரிசை எண்", "పేరు": "பெயர்", "మీ విద్యార్థుల జాబితా, ఉదయం–మధ్యాహ్నం హాజరు, మార్కులు త్వరలో ఇక్కడ వస్తాయి.": "உங்கள் மாணவர் பட்டியல், காலை–மதியம் வருகை, மதிப்பெண்கள் விரைவில் இங்கே வரும்.", "మీరు క్లాస్ టీచర్": "நீங்கள் வகுப்பு ஆசிரியர்", "క్లాస్ ఇన్‌చార్జ్": "வகுப்பு பொறுப்பாளர்", "క్లాస్ టీచర్": "வகுப்பு ஆசிரியர்", "ఈరోజు హాజరు": "இன்று வருகை", "మొదటిసారి పిన్ <b>1234</b>. తర్వాత మీ సొంత పిన్ ఎంచుకోవాలి.": "முதல் முறை பின் <b>1234</b>. பிறகு உங்கள் சொந்த பின்னைத் தேர்ந்தெடுக்க வேண்டும்.", "మీకు మాత్రమే తెలిసిన 4 అంకెలు ఎంచుకోండి.": "உங்களுக்கு மட்டும் தெரிந்த 4 இலக்கங்களைத் தேர்ந்தெடுக்கவும்.", "ఈ యాప్ పీవీ పాఠశాలల సిబ్బందికి మాత్రమే.": "இந்த ஆப் PV பள்ளி ஊழியர்களுக்கு மட்டுமே.", "మీరు పాఠశాలకు దూరంగా ఉన్నారు. ఎందుకు?": "நீங்கள் பள்ளியிலிருந்து தொலைவில் இருக்கிறீர்கள். ஏன்?", "పిన్ పూర్తవగానే లాగిన్ అవుతుంది": "பின் முடிந்ததும் தானாக உள்நுழையும்", "మీరు లేనప్పుడు ఇన్‌చార్జ్ ఎవరు?": "நீங்கள் இல்லாதபோது பொறுப்பாளர் யார்?", "మొబైల్ నంబర్ లేదా పిన్ తప్పు.": "மொபைல் எண் அல்லது பின் தவறு.", "ఇంటికి వెళ్ళే సమయం నమోదైంది": "புறப்படும் நேரம் பதிவானது", "బూడిద రంగువి త్వరలో వస్తాయి": "சாம்பல் நிறமானவை விரைவில் வரும்", "మీ ముఖం స్పష్టంగా కనబడాలి.": "உங்கள் முகம் தெளிவாகத் தெரிய வேண்டும்.", "రెండు పిన్‌లు ఒకేలా లేవు.": "இரண்டு பின்களும் ஒன்றாக இல்லை.", "ఈరోజు ఇంకా హాజరు వేయలేదు": "இன்று இன்னும் வருகை பதிவு செய்யவில்லை", "లొకేషన్ అనుమతి ఇవ్వండి.": "இருப்பிட அனுமதி கொடுக்கவும்.", "మీ సొంత పిన్ ఎంచుకోండి": "உங்கள் சொந்த பின்னைத் தேர்ந்தெடுக்கவும்", "తరగతులు, ఇన్‌చార్జ్‌లు": "வகுப்புகள், பொறுப்பாளர்கள்", "ఇన్‌చార్జ్‌ను పెట్టండి": "பொறுப்பாளரை நியமிக்கவும்", "పాఠశాల లొకేషన్, సమయాలు": "பள்ளி இருப்பிடம், நேரங்கள்", "సెలవు / అనుమతి అడగండి": "விடுப்பு / அனுமதி கேளுங்கள்", "ప్రస్తుత పిన్ రాయండి.": "தற்போதைய பின்னை எழுதவும்.", "మీ పిన్ నమోదు చేయండి": "உங்கள் பின்னை உள்ளிடவும்", "సిబ్బంది యాప్ చూడండి": "ஊழியர் ஆப்பைப் பார்க்கவும்", "HM లేనప్పుడు ఇన్‌చార్జ్": "HM இல்லாதபோது பொறுப்பாளர்", "కొత్త పిన్ 4 అంకెలు.": "புதிய பின் 4 இலக்கங்கள்.", "మళ్ళీ ప్రయత్నించండి": "மீண்டும் முயற்சிக்கவும்", "లొకేషన్ ఆన్ చేయండి.": "இருப்பிடத்தை (GPS) இயக்கவும்.", "పాఠశాల పని మీద బయట": "பள்ளி பணிக்காக வெளியே", "వారం లోడ్ అవుతోంది": "வாரம் ஏற்றப்படுகிறது", "ఇటీవలివి, రాబోయేవి": "சமீபத்தியவை, வரவிருப்பவை", "ప్రధానోపాధ్యాయులు": "தலைமை ஆசிரியர்", "సెలవులు, అనుమతులు": "விடுப்புகள், அனுமதிகள்", "విద్యార్థుల హాజరు": "மாணவர் வருகை", "ఈరోజు హాజరు లేదు.": "இன்று வருகை இல்லை.", "మీ పేరు నొక్కండి": "உங்கள் பெயரைத் தொடவும்", "మళ్ళీ కొత్త పిన్": "புதிய பின் மீண்டும்", "పిన్ సేవ్ చేయండి": "பின்னைச் சேமிக்கவும்", "ఈరోజు ఇన్‌చార్జ్": "இன்றைய பொறுப்பாளர்", "ఆలస్యంగా వస్తాను": "தாமதமாக வருவேன்", "ముందుగా వెళ్తాను": "முன்னதாகச் செல்வேன்", "మీకు ఏమి కావాలి?": "உங்களுக்கு என்ன வேண்டும்?", "టీచర్ కోసం నమోదు": "ஆசிரியருக்காகப் பதிவு", "పిన్ సేవ్ అయింది": "பின் சேமிக்கப்பட்டது", "సిబ్బంది జాబితా": "ஊழியர் பட்டியல்", "ప్రాథమిక పాఠశాల": "தொடக்கப் பள்ளி", "లొకేషన్, సమయాలు": "இருப்பிடம், நேரங்கள்", "రోజు ఎంచుకోండి.": "நாளைத் தேர்ந்தெடுக்கவும்.", "ఇంటర్నెట్ లేదు": "இணையம் இல்லை", "సిబ్బంది హాజరు": "ஊழியர் வருகை", "ఇంకా ఏమీ లేవు.": "இன்னும் எதுவும் இல்லை.", "కెమెరా తెరవండి": "கேமராவைத் திறக்கவும்", "హాజరు నమోదైంది": "வருகை பதிவானது", "సగం రోజు సెలవు": "அரை நாள் விடுப்பு", "పిన్ 4 అంకెలు.": "பின் 4 இலக்கங்கள்.", "ప్రస్తుత పిన్": "தற்போதைய பின்", "సెలవు, అనుమతి": "விடுப்பு, அனுமதி", "నా అభ్యర్థనలు": "என் கோரிக்கைகள்", "సెల్ఫీ తీయండి": "செல்ஃபி எடுக்கவும்", "సిబ్బంది యాప్": "ஊழியர் ஆப்", "నెల రిజిస్టర్": "மாதப் பதிவேடு", "కొత్త వ్యక్తి": "புதிய நபர்", "ఇది HM కి వెళ్తుంది.": "இது HM-க்குச் செல்லும்.", "కారణం రాయండి.": "காரணத்தை எழுதவும்.", "సేవ్ అవుతోంది": "சேமிக்கிறது", "మొబైల్ నంబర్": "மொபைல் எண்", "సెలవు దినాలు": "விடுமுறை நாட்கள்", "మళ్ళీ తీయండి": "மீண்டும் எடுக்கவும்", "HM నిర్ణయం కోసం": "HM முடிவுக்காக", "నిర్ణయం కోసం": "முடிவுக்காக", "ఉన్నత పాఠశాల": "உயர்நிலைப் பள்ளி", "రద్దు చేశారు": "ரத்து செய்யப்பட்டது", "పేరు రాయండి.": "பெயரை எழுதவும்.", "టైమ్‌టేబుల్": "கால அட்டவணை", "వెతుకుతోంది": "தேடுகிறது", "ఆమోదించలేదు": "அனுமதிக்கப்படவில்லை", "సెట్టింగ్స్": "அமைப்புகள்", "వెళ్ళే సమయం": "புறப்படும் நேரம்", "సేవ్ అయింది": "சேமிக்கப்பட்டது", "కొత్త పిన్": "புதிய பின்", "ని. ఆలస్యం": "நிமி. தாமதம்", "నా తరగతులు": "என் வகுப்புகள்", "హాజరు సేవ్": "வருகையைச் சேமி", "ఆమోదించారు": "அனுமதிக்கப்பட்டது", "వచ్చే సమయం": "வரும் நேரம்", "ఇన్‌చార్జ్": "பொறுப்பாளர்", "పాఠశాల పని": "பள்ளி பணி", "రోజు నమోదు": "நாள் பதிவு", "హాజరు సమయం": "வருகை நேரம்", "నేను కాదు": "நான் இல்லை", "బయలుదేరడం": "புறப்படுதல்", "దొరికింది": "கிடைத்தது", "గైర్హాజరు": "வரவில்லை", "మధ్యాహ్నం": "மதியம்", "HM కి పంపండి": "HM-க்கு அனுப்பவும்", "HM కి పంపారు": "HM-க்கு அனுப்பப்பட்டது", "ఏమీ లేవు.": "எதுவும் இல்லை.", "సమయానికి": "நேரத்திற்கு", "మార్కులు": "மதிப்பெண்கள்", "హోంవర్క్": "வீட்டுப்பாடம்", "నమోదైంది": "பதிவானது", "సిబ్బంది": "ஊழியர்கள்", "మార్చండి": "மாற்றவும்", "సగం రోజు": "அரை நாள்", "తొలగించు": "நீக்கு", "స్వాగతం": "வரவேற்கிறோம்", "నా రోజు": "என் நாள்", "సమాచారం": "தகவல்", "లొకేషన్": "இருப்பிடம்", "వచ్చారు": "வந்தனர்", "ఇప్పుడు": "இப்போது", "చూపించు": "காட்டு", "మరొకరు": "வேறு ஒருவர்", "లాగిన్": "உள்நுழைவு", "తర్వాత": "அடுத்து", "సూచనలు": "அறிவிப்புகள்", "నా నెల": "என் மாதம்", "అనుమతి": "அனுமதி", "ఈ వారం": "இந்த வாரம்", "ఆలస్యం": "தாமதம்", "రాలేదు": "வரவில்லை", "మొబైల్": "மொபைல்", "త్వరలో": "விரைவில்", "హాజరు": "வருகை", "బయటకు": "புறப்பாடு", "సెలవు": "விடுப்பு", "రద్దు": "ரத்து", "నుండి": "முதல்", "కారణం": "காரணம்", "గమనిక": "குறிப்பு", "టీచర్": "ஆசிரியர்", "ఏమిటి": "என்ன", "పిన్": "பின்", "సేవ్": "சேமி", "పేరు": "பெயர்", "హోదా": "பதவி", "వరకు": "வரை", "రోజు": "நாள்", "ఉదయం": "காலை", "సరే": "சரி", "పిన్ 4 అంకెలు ఉండాలి.": "பின் 4 இலக்கங்களாக இருக்க வேண்டும்.", "ఇది సులభమైన పిన్. వేరేది ఎంచుకోండి.": "இது எளிதான பின். வேறு ஒன்றைத் தேர்ந்தெடுக்கவும்.", "పాత పిన్ కాకుండా వేరేది ఎంచుకోండి.": "பழைய பின் அல்லாமல் வேறு ஒன்றைத் தேர்ந்தெடுக்கவும்.", "ప్రస్తుత పిన్ తప్పు.": "தற்போதைய பின் தவறு."};
 // Prem, 8 Dec: each person's second language (Telugu for everyone, Tamil for Selvi). The English stays.
 const TA_KEYS = Object.keys(TA).sort((a, b) => b.length - a.length);
 const lang = () => { if (S.me && S.me.owner && !S.viewing) return 'te'; return (S.me && S.me.lang) || ((store.get('pvbg_people', []).find(p => p.mobile === (S.form || {}).mobile) || {}).lang) || 'te'; };
@@ -344,8 +347,11 @@ const othersBox = () => { const o = S.me.others || [];
         : !x.out && x.duty !== 'live_in' ? `<button class="mk out" data-act="startmark" data-kind="out" data-for="${x.id}">Check out</button>` : '<span class="chip ok">Done ✓</span>'}</div>`).join('')
       || '<p class="note">Staff without a phone will come here when the main office adds them.</p>'}
     <p class="note" style="margin:6px 0 8px">Take the worker’s photo – it is saved with your name. · ఫోటో మీ పేరుతో సేవ్ అవుతుంది.</p></div></div>`; };
+// a teacher who marks her own periods (Selvi – tailoring): today's periods saved / to do
+const pTile = () => { const P = S.me.my_periods; if (!P) return ''; const left = P.today - P.done;
+  return st(0, 'scissors', esc(P.subject) + ' attendance', 'టైలరింగ్ హాజరు', P.today ? `Today: ${P.done}/${P.today} periods saved` : 'No periods today', {on: left > 0 ? 1 : 0, done: P.today && !left ? 1 : 0, attrs: 'data-go="pday"'}); };
 const schoolBox = () => `<div class="sec"><h3>My classes <span class="te">నా తరగతులు</span></h3><div class="sgrid four">
-      ${(S.me.my_classes || []).length ? st(0, 'school', 'My classes', 'నా తరగతులు', 'Class teacher: ' + esc(S.me.my_classes.map(c => c.name + (c.students ? ` · ${c.students} students` : '')).join(', ')), {on: 0, attrs: 'data-go="myclass"'}) : st(0, 'school', 'My classes', 'నా తరగతులు', '', {later: 1})}${(S.me.my_classes || []).length ? st(0, 'check', 'Students’ attendance', 'విద్యార్థుల హాజరు', (S.me.my_classes || []).map(c => `${S.me.my_classes.length > 1 ? c.name + ': ' : ''}Morning ${c.am ? '✓' : '–'} · Afternoon ${c.pm ? '✓' : '–'}`).join(' | '), {on: (S.me.my_classes || []).some(c => !c.am || !c.pm) ? 1 : 0, attrs: 'data-go="satt"'}) : st(0, 'check', 'Students’ attendance', 'విద్యార్థుల హాజరు', '', {later: 1})}${S.me.my_subjects || (S.me.my_classes || []).length || S.me.approver ? st(0, 'pen', 'Marks', 'మార్కులు', S.me.approver ? 'All classes' : S.me.my_subjects ? S.me.my_subjects + ' subjects' : 'My class', {badge: S.me.marks_wait || 0, attrs: 'data-go="marks"'}) : st(0, 'pen', 'Marks', 'మార్కులు', '', {later: 1, msg: 'Your subjects are not set yet. Please tell the HM.'})}${st(0, 'book', 'Homework', 'హోంవర్క్', '', {later: 1})}</div></div>`;
+      ${pTile()}${(S.me.my_classes || []).length ? st(0, 'school', 'My classes', 'నా తరగతులు', 'Class teacher: ' + esc(S.me.my_classes.map(c => c.name + (c.students ? ` · ${c.students} students` : '')).join(', ')), {on: 0, attrs: 'data-go="myclass"'}) : S.me.my_periods ? '' : st(0, 'school', 'My classes', 'నా తరగతులు', '', {later: 1})}${(S.me.my_classes || []).length ? st(0, 'check', 'Students’ attendance', 'విద్యార్థుల హాజరు', (S.me.my_classes || []).map(c => `${S.me.my_classes.length > 1 ? c.name + ': ' : ''}Morning ${c.am ? '✓' : '–'} · Afternoon ${c.pm ? '✓' : '–'}`).join(' | '), {on: (S.me.my_classes || []).some(c => !c.am || !c.pm) ? 1 : 0, attrs: 'data-go="satt"'}) : S.me.my_periods ? '' : st(0, 'check', 'Students’ attendance', 'విద్యార్థుల హాజరు', '', {later: 1})}${S.me.my_subjects || (S.me.my_classes || []).length || S.me.approver ? st(0, 'pen', 'Marks', 'మార్కులు', S.me.approver ? 'All classes' : S.me.my_subjects ? S.me.my_subjects + ' subjects' : 'My class', {badge: S.me.marks_wait || 0, attrs: 'data-go="marks"'}) : st(0, 'pen', 'Marks', 'మార్కులు', '', {later: 1, msg: 'Your subjects are not set yet. Please tell the HM.'})}${st(0, 'book', 'Homework', 'హోంవర్క్', '', {later: 1})}</div></div>`;
 V.home = () => {
   if (isOwner() && !isStaff()) return V.office();
   const p = S.me.place || {}, t = S.me.today || {}, lt = S.me.leave_today, off = lt && ['leave', 'on_duty', 'absent'].includes(lt.kind) && !t.in;
@@ -366,7 +372,7 @@ V.home = () => {
     : needEnd ? st(oN, 'door', 'Check out', 'బయటకు', 'Save day-end attendance first', {attrs: 'data-act="info" data-msg="First save your class attendance – Morning and Day end (steps 2 and 3)."'})
     : st(oN, 'door', 'Check out', 'బయటకు', 'After ' + esc(hhmm12(p.check_out)), {on: 1, attrs: 'data-act="startmark" data-kind="out"'});
   const boss = S.me.approver ? `<div class="sec"><h3>${S.me.hm ? 'Head Master' : 'In charge today'} <span class="te">${S.me.hm ? 'ప్రధానోపాధ్యాయులు' : 'ఈరోజు ఇన్‌చార్జ్'}</span></h3><div class="sgrid four">
-      ${st(0, 'clock', 'Staff attendance', 'సిబ్బంది హాజరు', '', {attrs: 'data-go="att"'})}${st(0, 'leave', 'Leaves & permissions', 'సెలవులు, అనుమతులు', '', {badge: S.me.waiting || 0, attrs: 'data-go="leaves"'})}${HOME ? '' : st(0, 'school', 'Classes & in-charge', 'తరగతులు, ఇన్‌చార్జ్‌లు', '', {attrs: 'data-go="classes"'}) + st(0, 'check', 'Students’ attendance', 'విద్యార్థుల హాజరు', '', {attrs: 'data-go="sday"'})}</div></div>` : '';
+      ${st(0, 'clock', 'Staff attendance', 'సిబ్బంది హాజరు', '', {attrs: 'data-go="att"'})}${st(0, 'leave', 'Leaves & permissions', 'సెలవులు, అనుమతులు', '', {badge: S.me.waiting || 0, attrs: 'data-go="leaves"'})}${HOME ? '' : st(0, 'school', 'Classes & in-charge', 'తరగతులు, ఇన్‌చార్జ్‌లు', '', {attrs: 'data-go="classes"'}) + st(0, 'check', 'Students’ attendance', 'విద్యార్థుల హాజరు', '', {attrs: 'data-go="sday"'}) + (S.me.period_any ? st(0, 'scissors', 'Tailoring', 'టైలరింగ్', 'Attendance', {attrs: 'data-go="pday"'}) : '')}</div></div>` : '';
   const todayCard = off ? `<div class="state ok"><i>${IC('leave', 24)}</i><div>${esc(KIND[lt.kind][0])} today<small>${esc(KIND[lt.kind][1])} · ${lt.kind === 'absent' ? 'written by the HM' : 'approved'}</small></div></div>`
     : markState(t) + (lt ? `<p class="note" style="margin:8px 0 0">Today: ${esc(leaveWhat(lt))} (approved)</p>` : '') + (!t.in ? (S.me.duty === 'live_in' ? '<p class="note" style="margin:8px 0 0">You live in the hostel: tap <b>1 · I’m here today</b> once every day. No check-out.</p>' : `<p class="note" style="margin:8px 0 0">Tap <b>1 · Attendance</b> to check in. School time ${esc(hhmm12(p.check_in))}.</p>`) : '');
   return hdr() + `<div class="pad"><div class="card">${todayCard}</div>
@@ -443,6 +449,7 @@ const IC = (() => {
     calendar: '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M8 13.5h2M12 13.5h2M16 13.5h.5M8 16.5h2M12 16.5h2"/>',
     chart: '<path d="M4 20h16"/><rect x="6" y="11" width="3" height="7" rx=".8"/><rect x="11" y="7" width="3" height="11" rx=".8"/><rect x="16" y="13" width="3" height="5" rx=".8"/>',
     pen: '<path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13.5 6.5l4 4"/>',
+    scissors: '<circle cx="6.5" cy="6.5" r="2.6"/><circle cx="6.5" cy="17.5" r="2.6"/><path d="M8.6 8.1L20 17.5M8.6 15.9L20 6.5"/>',
     down: '<path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/>',
     eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
     family: '<circle cx="8" cy="7.5" r="2.5"/><circle cx="16" cy="7.5" r="2.5"/><circle cx="12" cy="13" r="2"/><path d="M3.5 18.5c0-2.8 2-4.8 4.5-4.8M20.5 18.5c0-2.8-2-4.8-4.5-4.8M9 20c0-1.9 1.3-3.3 3-3.3s3 1.4 3 3.3"/>'
@@ -479,7 +486,7 @@ const SELFIE = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http
 
 const clsSub = lv => { if (!S.cls) return ''; const cs = S.cls.classes.filter(c => c.level === lv); const n = cs.reduce((a, c) => a + (c.students || 0), 0); return `${cs.filter(c => c.in_charge).length}/${cs.length} set${n ? ' · ' + n + ' students' : ''}`; };
 const schoolBoxes = p => `<div class="sec sec-blue"><h3>High School <span class="te">ఉన్నత పాఠశాల</span></h3><div class="sgrid">
-      ${tile('classes:high', 'school', 'Classes & in-charge', 'తరగతులు, ఇన్‌చార్జ్‌లు', {sub: clsSub('high')})}${tile('sday:high', 'check', 'Attendance', 'విద్యార్థుల హాజరు', {sub: 'Students · today'})}${tile('marks:high', 'pen', 'Marks', 'మార్కులు', {sub: 'Exams 2026–27'})}${tile('tt', 'clock', 'Timetable', 'టైమ్‌టేబుల్', {sub: '2026–27'})}</div></div>
+      ${tile('classes:high', 'school', 'Classes & in-charge', 'తరగతులు, ఇన్‌చార్జ్‌లు', {sub: clsSub('high')})}${tile('sday:high', 'check', 'Attendance', 'విద్యార్థుల హాజరు', {sub: 'Students · today'})}${tile('marks:high', 'pen', 'Marks', 'మార్కులు', {sub: 'Exams 2026–27'})}${tile('tt', 'clock', 'Timetable', 'టైమ్‌టేబుల్', {sub: '2026–27'})}${tile('pday', 'scissors', 'Tailoring', 'టైలరింగ్', {sub: 'Attendance'})}</div></div>
     <div class="sec sec-orange"><h3>Primary School <span class="te">ప్రాథమిక పాఠశాల</span></h3><div class="sgrid">
       ${tile('classes:primary', 'school', 'Classes & in-charge', 'తరగతులు, ఇన్‌చార్జ్‌లు', {sub: clsSub('primary')})}${tile('sday:primary', 'check', 'Attendance', 'విద్యార్థుల హాజరు', {sub: 'Students · today'})}${tile('marks:primary', 'pen', 'Marks', 'మార్కులు', {sub: 'Exams 2026–27'})}</div></div>`;
 // main office home: boxes like PVBG (PhonePe style)
@@ -824,33 +831,106 @@ V.sday = () => {
     <p class="note">${HOME ? 'Tap a class to take or correct its roll call. Morning and night, every day.' : 'Tap a class to see or correct its attendance.'}</p></div>`}`;
 };
 const BRK = {'Break': 'Break · విరామం', 'Lunch break': 'Lunch break · భోజన విరామం'};
+// Prem, 8 Dec 11:09 pm: Selvi's tailoring periods change by weekday; on that day they replace the class's usual period
+const WD = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], WDL = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const isoDow = iso => new Date(iso + 'T12:00:00+05:30').getUTCDay() || 7;
+const ttDay = (rows, dw) => rows.filter(r => r.dow === dw || (r.dow == null && !rows.some(o => o.dow === dw && o.period === r.period && o.class === r.class)));
+const ttDays = T => T.rows.some(r => r.dow != null);
+const ttDow = T => { const t = isoDow(T.today || todayISO()); return S.ttDow || (t === 7 ? 1 : t); };
 V.tt = () => {
   const T = S.tt, back = 'home';
   if (!T) return bar('Timetable', 'టైమ్‌టేబుల్ · 2026–27', back) + '<div class="pad"><div class="card note">Loading…</div></div>';
-  const me = isStaff() && S.me ? S.me.staff_id : null, mine = T.rows.filter(r => r.staff_id === me);
-  const mode = S.ttMode || (mine.length ? 'me' : 'class');
+  const me = isStaff() && S.me ? S.me.staff_id : null, days = ttDays(T), dw = ttDow(T), R = days ? ttDay(T.rows, dw) : T.rows;
+  const all = T.rows.filter(r => r.staff_id === me), mine = R.filter(r => r.staff_id === me);
+  const mode = S.ttMode || (all.length ? 'me' : 'class');
   const what = r => r.subject ? esc(r.subject) : r.duty ? esc(r.duty) : '<span style="color:var(--mute)">(subject not given)</span>';
   const brk = pn => T.breaks && T.breaks[pn] && pn < T.periods ? `<div class="ttbrk">${esc(BRK[T.breaks[pn]] || T.breaks[pn])}</div>` : '';
-  const list = (rows, label) => { let h = ''; for (let pn = 1; pn <= T.periods; pn++) { const rs = rows.filter(r => r.period === pn);
-      h += rs.map(r => `<div class="mini"><span><b>Period ${pn}</b></span><span style="text-align:right">${label(r)}</span></div>`).join('') || `<div class="mini"><span><b>Period ${pn}</b></span><span style="color:var(--mute)">Free</span></div>`; h += brk(pn); } return h; };
+  const list = (rows, label, free, compact) => { let h = ''; for (let pn = 1; pn <= T.periods; pn++) { const rs = rows.filter(r => r.period === pn);
+      if (compact && !rs.length) continue;
+      h += rs.map(r => `<div class="mini"><span><b>Period ${pn}</b></span><span style="text-align:right">${label(r)}</span></div>`).join('') || `<div class="mini"><span><b>Period ${pn}</b></span><span style="color:var(--mute);text-align:right">Free${free ? free(pn) : ''}</span></div>`; if (!compact) h += brk(pn); } return h; };
   const groupBy = (rows, key) => rows.reduce((m, r) => { (m[r[key]] = m[r[key]] || []).push(r); return m; }, {});
+  const dayName = days ? WDL[dw] : 'every day';
   let body = '';
   if (mode === 'me') {
-    const subj = groupBy(mine.filter(r => r.subject), 'subject');
-    body = `<div class="card"><h2>What I teach · నేను బోధించేవి</h2>${Object.entries(subj).map(([k, rs]) => `<div class="mini"><span><b>${esc(k)}</b></span><span style="text-align:right">${esc([...new Set(rs.map(r => r.class))].join(', '))}</span></div>`).join('') || '<p class="note">No subjects yet.</p>'}
-      ${mine.filter(r => r.duty).map(r => `<div class="mini"><span><b>${esc(r.duty)}</b></span><span>${esc(r.class)}</span></div>`).join('')}</div>
-      <div class="card"><h2>My periods – every day · నా పీరియడ్లు</h2>${list(mine, r => `<b>${esc(r.class)}</b> · ${what(r)}`)}</div>`;
+    const subj = groupBy(all.filter(r => r.subject), 'subject');
+    const week = all.some(r => r.dow != null) ? `<div class="card"><h2>My week · నా వారం</h2>${[1, 2, 3, 4, 5, 6].map(d => { const rs = ttDay(T.rows, d).filter(r => r.staff_id === me).sort((a, b) => a.period - b.period);
+        return rs.length ? `<div class="mini"><span><b>${WD[d]}</b></span><span style="text-align:right">${rs.map(r => `P${r.period} ${esc(r.class)}`).join(' · ')}</span></div>` : ''; }).join('')}</div>` : '';
+    const free = pn => { const r = all.find(x => x.dow == null && x.period === pn && !R.includes(x)), o = r && R.find(x => x.period === pn && x.class === r.class); return o ? ` – ${esc(r.class)} has ${what(o)}` : ''; };
+    body = `<div class="card"><h2>What I teach · నేను బోధించేవి</h2>${Object.entries(subj).map(([k, rs]) => `<div class="mini"><span><b>${esc(k)}</b></span><span style="text-align:right">${esc([...new Set([...rs].sort((x, y) => x.sort - y.sort).map(r => r.class))].join(', '))}</span></div>`).join('') || '<p class="note">No subjects yet.</p>'}
+      ${all.filter(r => r.duty).map(r => `<div class="mini"><span><b>${esc(r.duty)}</b></span><span>${esc(r.class)}</span></div>`).join('')}</div>${week}
+      <div class="card"><h2>My periods – ${dayName} · నా పీరియడ్లు</h2>${list(mine, r => `<b>${esc(r.class)}</b> · ${what(r)}`, free)}</div>`;
   } else if (mode === 'class') {
-    const byC = groupBy(T.rows, 'class');
-    body = Object.entries(byC).sort((a, b) => a[1][0].sort - b[1][0].sort).map(([c, rs]) => `<div class="card"><h2>${esc(c)}</h2>${list(rs, r => `${what(r)} · <b>${esc(r.staff || '–')}</b>`)}</div>`).join('');
+    const byC = groupBy(R, 'class');
+    body = Object.entries(byC).sort((a, b) => a[1][0].sort - b[1][0].sort).map(([c, rs]) => `<div class="card"><h2>${esc(c)}</h2>${list(rs, r => `${what(r)} · <b>${esc(r.staff || '–')}</b>`, null, !T.rows.some(x => x.class === c && x.dow == null))}</div>`).join('');
   } else {
-    const byT = groupBy(T.rows, 'staff');
+    const byT = groupBy(R, 'staff');
     body = Object.keys(byT).sort().map(k => `<div class="card"><h2>${esc(k)}</h2>${list(byT[k], r => `<b>${esc(r.class)}</b> · ${what(r)}`)}</div>`).join('');
   }
   return bar('Timetable', 'టైమ్‌టేబుల్ · 2026–27', back) + `<div class="pad">
-    <div class="seg">${mine.length ? `<button data-act="ttmode" data-v="me" class="${mode === 'me' ? 'on' : ''}">Mine</button>` : ''}<button data-act="ttmode" data-v="class" class="${mode === 'class' ? 'on' : ''}">By class</button><button data-act="ttmode" data-v="teacher" class="${mode === 'teacher' ? 'on' : ''}">By teacher</button></div>
+    <div class="seg">${all.length ? `<button data-act="ttmode" data-v="me" class="${mode === 'me' ? 'on' : ''}">Mine</button>` : ''}<button data-act="ttmode" data-v="class" class="${mode === 'class' ? 'on' : ''}">By class</button><button data-act="ttmode" data-v="teacher" class="${mode === 'teacher' ? 'on' : ''}">By teacher</button></div>
+    ${days ? `<div class="seg wd">${[1, 2, 3, 4, 5, 6].map(d => `<button data-act="ttdow" data-v="${d}" class="${d === dw ? 'on' : ''}">${WD[d]}</button>`).join('')}</div>` : ''}
     ${T.rows.length ? body : '<div class="soon">The timetable is not set yet.</div>'}
-    <p class="note">Same timetable every working day. Changes: tell the HM.</p></div>`;
+    <p class="note">${days ? 'Tailoring periods change by day – choose the day above. On that day they take the place of the class’s usual period. All other periods are the same every working day.' : 'Same timetable every working day.'} Changes: tell the HM.</p></div>`;
+};
+
+// ---------- tailoring attendance (Selvi marks who came to each period; separate from the class teacher's attendance)
+const pName = r => r.grp || r.name + ' class';
+const pFile = x => String(x).replace(/&/g, 'and').replace(/[()]/g, '').replace(/\s+/g, ' ').trim();
+V.pday = () => {
+  const D = S.pd, subj = (D && D.subject) || 'Tailoring';
+  if (!D) return bar('Tailoring attendance', 'టైలరింగ్ హాజరు', 'home') + '<div class="pad"><div class="card note">Loading…</div></div>';
+  const chip = r => r.taken ? `<span class="chip ${r.taken.present === r.taken.total ? 'ok' : 'late'}">${r.taken.present}/${r.taken.total} came</span>` : r.grp && !r.girls ? '<span class="chip away">Choose girls</span>' : '<span class="chip no">Not marked</span>';
+  return bar(esc(subj) + ' attendance', 'టైలరింగ్ హాజరు · separate from the class attendance', 'home') + `<div class="pad">
+    <div class="daynav"><button data-act="pdday" data-n="-1" aria-label="Day before">‹</button><b>${esc(dayText(D.day))}${D.day === D.today ? ' · Today' : ''}</b><button data-act="pdday" data-n="1" aria-label="Next day" ${D.day >= D.today ? 'disabled' : ''}>›</button></div>
+    ${D.off ? `<div class="soon"><b>Holiday: ${esc(D.off)}</b><p style="margin:6px 0 0">No periods on this day.</p></div>` : `
+    <div class="card" style="padding:4px 12px">${D.rows.map(r => `<button class="row" data-act="psheet" data-p="${r.period}" data-c="${r.class_id || ''}" data-g="${esc(r.grp || '')}"><div class="nm"><b>Period ${r.period} · ${esc(pName(r))}</b><small>${D.boss ? esc(r.staff || 'No teacher') + ' · ' : ''}${r.girls} girls${r.taken ? ' · saved ' + esc(timeText(r.taken.at)) + ' · ' + esc(r.taken.by) : ''}</small></div>${chip(r)}</button>`).join('') || `<p class="note">No ${esc(subj.toLowerCase())} periods on this day.</p>`}</div>`}
+    ${(D.groups || []).length ? `<h3 class="h3">Groups · B Section</h3><div class="card" style="padding:4px 12px">${D.groups.map(g => `<button class="row" data-act="pgroup" data-g="${esc(g.name)}"><div class="nm"><b>${esc(g.name)}</b><small>${g.girls ? g.girls + ' girls chosen' : 'No girls chosen yet'}</small></div><span class="chip ${g.girls ? 'ok' : 'away'}">${!g.can_edit ? 'See' : g.girls ? 'Change' : 'Choose'}</span></button>`).join('')}</div>` : ''}
+    <button class="btn ghost" data-act="preg">Month register · నెల రిజిస్టర్ ›</button>
+    <p class="note">Tap a period to mark which girls came. This is separate from the class teacher’s attendance.${D.boss ? ' The HM and the main office can correct any day.' : ' You can mark today and yesterday; the HM can correct older days.'}</p></div>`;
+};
+V.psheet = () => {
+  const A = S.ps;
+  if (!A) return bar('Tailoring', 'టైలరింగ్ హాజరు', 'pday') + '<div class="pad"><div class="card note">Loading…</div></div>';
+  const st = A.students, V2 = S.psV, ed = A.can_save, n = st.length, p = st.filter(x => V2[x.id] === 'p').length, a = st.filter(x => V2[x.id] === 'a').length, left = n - p - a, g = A.group;
+  const top = bar(`${esc(pName(A))} · ${esc(A.subject)}`, `Period ${A.period} · ${esc(dayText(A.day))}${A.staff ? ' · ' + esc(A.staff) : ''}`, 'pday');
+  if (!n) return top + `<div class="pad"><div class="soon"><b>${g ? 'No girls chosen for ' + esc(g.name) + ' yet.' : 'No girls in this class yet.'}</b>${g ? `<p style="margin:6px 0 0">Choose the girls of ${esc(g.grades.map(x => app_ord(x)).join(', '))} class who come to tailoring with ${esc(g.name)}.</p>` : ''}</div>
+    ${g && g.can_edit ? '<button class="btn gold big" data-act="pgroup">Choose the girls · అమ్మాయిలను ఎంచుకోండి</button>' : g ? '<p class="note">The tailoring teacher or the HM chooses the girls.</p>' : ''}</div>`;
+  const sub = x => [A.grp ? esc(x.class) + ' class' : '', x.away ? 'Not in class today: ' + esc(SST[x.away.s] ? SST[x.away.s][0] : x.away.s) + (x.away.n ? ' – ' + esc(x.away.n) : '') : ''].filter(Boolean).join(' · ');
+  return top + `<div class="pad">
+    <div class="sum" style="grid-template-columns:repeat(3,1fr)"><div><b style="color:var(--ok)">${p}</b><span>Came · వచ్చారు</span></div><div><b style="color:var(--red)">${a}</b><span>Did not come · రాలేదు</span></div><div><b style="color:${left ? 'var(--late)' : 'var(--ok)'}">${left}</b><span>Not marked · of ${n}</span></div></div>
+    <p class="note" style="margin:0 2px 8px">${A.taken ? `Saved ${esc(timeText(A.taken.at))} · ${esc(A.taken.by)}${S.psDirty ? ' · <b style="color:var(--late)">changed – not saved yet</b>' : ''}` : '<b style="color:var(--late)">Not saved yet</b>'}${ed ? `<br>Tap once for ✓ (came), again for ✗ (did not come).${st.some(x => x.away) && !A.taken ? ' Girls not in class today are already ✗.' : ''}` : ''}</p>
+    <div class="card" style="padding:2px 10px">
+      ${ed ? `<div class="pag" style="padding:6px 0"><span></span><span class="note" style="margin:0;font-size:12px">${n} girls</span><button class="allb" data-act="psall">✓ All</button></div>` : ''}
+      ${st.map(x => { const v = V2[x.id], sb = sub(x); return `<div class="pag"><span class="roll" style="width:28px;height:28px;font-size:13px">${x.roll}</span><div class="nmx"><b>${esc(x.name)}${x.initial ? ' ' + esc(x.initial) : ''}</b>${sb ? `<small>${sb}</small>` : ''}</div><button class="cb ${v === 'p' ? 'on' : v ? 'off' : ''} ${ed ? '' : 'lk'}" data-act="pstick" data-id="${x.id}" aria-label="${esc(x.name)}" ${ed ? '' : 'disabled'}>${v === 'p' ? '✓' : v ? '✗' : ''}</button></div>`; }).join('')}
+    </div>
+    ${ed && (S.psDirty || !A.taken) ? `<div class="savebar"><button class="btn gold big" data-act="savepsheet">Save${left ? ` (${left} not marked)` : ''} · సేవ్</button></div>` : ''}
+    ${g && g.can_edit ? `<button class="btn ghost" data-act="pgroup">Change the girls in ${esc(g.name)}</button>` : ''}
+    ${!ed ? `<p class="note">${isViewer() ? 'View only.' : 'This day is closed for you. The HM can correct it.'}</p>` : ''}</div>`;
+};
+const app_ord = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
+V.pgroup = () => {
+  const G = S.pg, back = S.pgBack || 'pday';
+  if (!G) return bar('B Section', 'అమ్మాయిలను ఎంచుకోండి', back) + '<div class="pad"><div class="card note">Loading…</div></div>';
+  const sel = S.pgSel, byC = []; G.students.forEach(x => { let c = byC.find(y => y.name === x.class); if (!c) byC.push(c = {name: x.class, rows: []}); c.rows.push(x); });
+  return bar(esc(G.name), G.can_edit ? 'Choose the girls · అమ్మాయిలను ఎంచుకోండి' : 'Girls in this group', back) + `<div class="pad">
+    <p class="note" style="margin-top:0">${G.can_edit ? `Tick the girls who come to tailoring with <b>${esc(G.name)}</b>.` : `Girls who come to tailoring with <b>${esc(G.name)}</b>.`} They come to tailoring with this group, not with their own class.</p>
+    <div class="sum" style="grid-template-columns:1fr"><div><b>${sel.size}</b><span>girls chosen${S.pgDirty ? ' · not saved yet' : ''}</span></div></div>
+    ${byC.map(c => `<h3 class="h3">${esc(c.name)} class (${c.rows.filter(x => sel.has(x.id)).length}/${c.rows.length})</h3><div class="card" style="padding:2px 10px">${c.rows.map(x => `<div class="pag"><span class="roll" style="width:28px;height:28px;font-size:13px">${x.roll}</span><div class="nmx"><b>${esc(x.name)}${x.initial ? ' ' + esc(x.initial) : ''}</b></div><button class="cb ${sel.has(x.id) ? 'on' : ''} ${G.can_edit ? '' : 'lk'}" data-act="pgtick" data-id="${x.id}" aria-label="${esc(x.name)}" ${G.can_edit ? '' : 'disabled'}>${sel.has(x.id) ? '✓' : ''}</button></div>`).join('')}</div>`).join('') || '<p class="note">No girls in these classes yet.</p>'}
+    ${G.can_edit && S.pgDirty ? '<div class="savebar"><button class="btn gold big" data-act="savepgroup">Save the list · సేవ్</button></div>' : ''}</div>`;
+};
+V.preg = () => {
+  const R = S.pr;
+  if (!R) return bar('Month register', 'నెల రిజిస్టర్', 'pday') + '<div class="pad"><div class="card note">Loading…</div></div>';
+  const [y, m] = R.from.split('-').map(Number), H = R.held, mk = (h, x) => R.marks[h.id + ':' + x.id];
+  const tot = H.reduce((s, h) => s + h.total, 0), came = H.reduce((s, h) => s + h.present, 0);
+  const isU = u => (u.class_id || '') === (R.class_id || '') && (u.grp || '') === (R.grp || '');
+  return bar(`${esc(R.subject || 'Tailoring')} – month register`, 'నెల రిజిస్టర్', 'pday') + `<div class="pad">
+    <div class="seg wrap">${R.units.map(u => `<button data-act="prunit" data-c="${u.class_id || ''}" data-g="${esc(u.grp || '')}" class="${isU(u) ? 'on' : ''}">${esc(u.grp ? u.grp.replace('B Section ', 'B ') : u.name)}</button>`).join('')}</div>
+    <div class="daynav"><button data-act="prmon" data-n="-1" aria-label="Month before">‹</button><b>${monthName(y, m)}</b><button data-act="prmon" data-n="1" aria-label="Next month" ${R.from.slice(0, 7) >= R.today.slice(0, 7) ? 'disabled' : ''}>›</button></div>
+    <div class="sum" style="grid-template-columns:repeat(2,1fr)"><div><b>${H.length}</b><span>${esc(pName(R))} · periods marked</span></div><div><b style="color:var(--ok)">${tot ? Math.round(came * 100 / tot) + '%' : '–'}</b><span>Came, on average</span></div></div>
+    <div class="card" style="padding:4px 12px">${R.students.map(x => { const c = H.filter(h => mk(h, x) != null), p = c.filter(h => mk(h, x)).length;
+        return `<div class="mini"><span><b>${x.roll}. ${esc(x.name)}${x.initial ? ' ' + esc(x.initial) : ''}</b>${R.grp ? ` <small style="color:var(--mute)">${esc(x.class)}</small>` : ''}${x.now ? '' : ' <small style="color:var(--mute)">(not in this list now)</small>'}</span><span style="text-align:right;white-space:nowrap"><b style="color:${c.length && p < c.length ? 'var(--red)' : 'var(--ok)'}">${p}/${c.length}</b>${c.length ? ` · ${Math.round(p * 100 / c.length)}%` : ''}</span></div>`; }).join('') || '<p class="note">No girls in this list.</p>'}</div>
+    <p class="note">Came / periods marked. Download for the full register with every period.</p></div>`;
 };
 V.hols = () => {
   const H = S.hols;
@@ -1111,22 +1191,51 @@ const REP = {
         '', 'Class teacher: ____________________          Head Master: ____________________          Parent: ____________________']};
   }},
   tt: {ok: () => !!S.tt && S.tt.rows.length > 0, make: () => {
-    const T = S.tt, me = isStaff() && S.me ? S.me.staff_id : null, mine = T.rows.filter(r => r.staff_id === me), mode = S.ttMode || (mine.length ? 'me' : 'class');
-    const what = r => r.subject || r.duty || '';
+    const T = S.tt, me = isStaff() && S.me ? S.me.staff_id : null, days = ttDays(T), dw = ttDow(T), R = days ? ttDay(T.rows, dw) : T.rows;
+    const all = T.rows.filter(r => r.staff_id === me), mine = R.filter(r => r.staff_id === me), mode = S.ttMode || (all.length ? 'me' : 'class');
+    const what = r => r.subject || r.duty || '', dsub = days ? `${WDL[dw]} · 2026–27` : 'Same every working day · 2026–27', dfile = days ? ' ' + WD[dw] : '';
     const grid = (keys, pick, label) => { const rows = []; for (let pn = 1; pn <= T.periods; pn++) {
         rows.push([{v: 'Period ' + pn, b: true}, ...keys.map(k => { const rs = pick(k, pn); return rs.map(label).join('\n') || {v: 'Free', c: 'grey'}; })]);
         if (T.breaks && T.breaks[pn] && pn < T.periods) rows.push([{v: T.breaks[pn], f: 'grey', c: 'grey'}, ...keys.map(() => ({v: '', f: 'grey'}))]); }
       return rows; };
-    if (mode === 'me') return {title: `Timetable – ${S.me.name}`, file: `${CFG.name} - Timetable ${S.me.name}`, sub: 'Same every working day · 2026–27',
+    if (mode === 'me' && all.some(r => r.dow != null)) { const wk = [1, 2, 3, 4, 5, 6].filter(d => ttDay(T.rows, d).some(r => r.staff_id === me));
+      return {title: `Timetable – ${S.me.name} – week`, file: `${CFG.name} - Timetable ${S.me.name} week`, sub: '2026–27', orient: 'l',
+        sections: [{cols: [{h: 'Period', w: 22}, ...wk.map(d => ({h: WDL[d], w: 40, a: 'c'}))], rows: grid(wk, (d, pn) => ttDay(T.rows, d).filter(r => r.staff_id === me && r.period === pn), r => `${r.class}\n${what(r)}`)}]}; }
+    if (mode === 'me') return {title: `Timetable – ${S.me.name}`, file: `${CFG.name} - Timetable ${S.me.name}${dfile}`, sub: dsub,
       sections: [{cols: [{h: 'Period', w: 24}, {h: 'Class', w: 40}, {h: 'Subject / duty', w: 80}], rows: (() => { const rows = []; for (let pn = 1; pn <= T.periods; pn++) { const rs = mine.filter(r => r.period === pn);
         rows.push(...(rs.length ? rs.map(r => [{v: 'Period ' + pn, b: true}, r.class, what(r)]) : [[{v: 'Period ' + pn, b: true}, {v: 'Free', c: 'grey'}, '']]));
         if (T.breaks && T.breaks[pn] && pn < T.periods) rows.push([{v: T.breaks[pn], f: 'grey', c: 'grey'}, {v: '', f: 'grey'}, {v: '', f: 'grey'}]); } return rows; })()}]};
-    if (mode === 'class') { const cls = [...new Set([...T.rows].sort((a, b) => a.sort - b.sort).map(r => r.class))];
-      return {title: 'Timetable – by class', file: `${CFG.name} - Timetable by class`, sub: 'Same every working day · 2026–27', orient: 'l',
-        sections: [{cols: [{h: 'Period', w: 22}, ...cls.map(c => ({h: c, w: 34, a: 'c'}))], rows: grid(cls, (c, pn) => T.rows.filter(r => r.class === c && r.period === pn), r => `${what(r)}\n${r.staff || ''}`)}]}; }
-    const tch = [...new Set(T.rows.map(r => r.staff).filter(Boolean))].sort();
-    return {title: 'Timetable – by teacher', file: `${CFG.name} - Timetable by teacher`, sub: 'Same every working day · 2026–27', orient: 'l',
-      sections: [{cols: [{h: 'Period', w: 22}, ...tch.map(t => ({h: t, w: 28, a: 'c'}))], rows: grid(tch, (t, pn) => T.rows.filter(r => r.staff === t && r.period === pn), r => `${r.class}\n${what(r)}`)}]};
+    if (mode === 'class') { const cls = [...new Set([...R].sort((a, b) => a.sort - b.sort).map(r => r.class))];
+      return {title: `Timetable – by class${days ? ' – ' + WDL[dw] : ''}`, file: `${CFG.name} - Timetable by class${dfile}`, sub: dsub, orient: 'l',
+        sections: [{cols: [{h: 'Period', w: 22}, ...cls.map(c => ({h: c.replace('B Section ', 'B Section\n'), w: 34, a: 'c'}))], rows: grid(cls, (c, pn) => R.filter(r => r.class === c && r.period === pn), r => `${what(r)}\n${r.staff || ''}`)}]}; }
+    const tch = [...new Set(R.map(r => r.staff).filter(Boolean))].sort();
+    return {title: `Timetable – by teacher${days ? ' – ' + WDL[dw] : ''}`, file: `${CFG.name} - Timetable by teacher${dfile}`, sub: dsub, orient: 'l',
+      sections: [{cols: [{h: 'Period', w: 22}, ...tch.map(t => ({h: t, w: 28, a: 'c'}))], rows: grid(tch, (t, pn) => R.filter(r => r.staff === t && r.period === pn), r => `${r.class}\n${what(r)}`)}]};
+  }},
+  pday: {ok: () => !!S.pd && !S.pd.off && S.pd.rows.length > 0, make: () => {
+    const D = S.pd, subj = D.subject || 'Tailoring';
+    return {title: `${subj} attendance – ${dayText(D.day)}`, sheet: subj, file: `${CFG.name} - ${subj} attendance ${D.day}`, sub: 'Separate from the class attendance',
+      sections: [{cols: [{h: 'Period', w: 16, a: 'c'}, {h: 'Class / group', w: 46}, {h: 'Teacher', w: 26}, {h: 'Girls', w: 15, a: 'c'}, {h: 'Came', w: 15, a: 'c'}, {h: 'Did not come', w: 22, a: 'c'}, {h: 'Saved', w: 46}],
+        rows: D.rows.map(r => [r.period, pName(r), r.staff || '', r.girls, r.taken ? {v: r.taken.present, c: 'green', b: true} : {v: 'Not marked', c: 'red'}, r.taken ? (r.taken.total - r.taken.present ? {v: r.taken.total - r.taken.present, c: 'red'} : 0) : '', r.taken ? `${timeText(r.taken.at)} · ${r.taken.by}` : ''])}]};
+  }},
+  psheet: {ok: () => !!S.ps && S.ps.students.length > 0, make: () => {
+    const A = S.ps, V2 = S.psV, w = v => !v ? '' : v === 'p' ? {v: 'P', c: 'green'} : {v: 'A', c: 'red', f: 'red'}, n = A.students.length, p = A.students.filter(x => V2[x.id] === 'p').length;
+    const why = x => x.away ? `Not in class: ${SST[x.away.s] ? SST[x.away.s][0] : x.away.s}${x.away.n ? ' – ' + x.away.n : ''}` : '';
+    return {title: `${pName(A)} – ${A.subject} – Period ${A.period} – ${dayText(A.day)}`, sheet: A.subject, file: `${CFG.name} - ${A.subject} ${pFile(pName(A))} ${A.day} P${A.period}`,
+      sub: `${p}/${n} came${A.staff ? ' · Teacher: ' + A.staff : ''}${A.taken ? ' · saved ' + timeText(A.taken.at) + ' · ' + A.taken.by : ' · not saved yet'}`,
+      sections: [{cols: [{h: 'Roll', w: 13, a: 'c'}, {h: 'Name', w: 58}, ...(A.grp ? [{h: 'Class', w: 16, a: 'c'}] : []), {h: 'Came', w: 16, a: 'c'}, {h: 'Class attendance today', w: A.grp ? 83 : 99}],
+        rows: A.students.map(x => [x.roll, x.name + (x.initial ? ' ' + x.initial : ''), ...(A.grp ? [x.class] : []), w(V2[x.id]), why(x)])}],
+      notes: ['P = came to the period · A = did not come. Separate from the class teacher’s attendance.']};
+  }},
+  preg: {ok: () => !!S.pr && S.pr.students.length > 0, make: () => {
+    const R = S.pr, H = R.held, mk = (h, x) => R.marks[h.id + ':' + x.id], [y, m] = R.from.split('-').map(Number);
+    const rows = R.students.map(x => { const c = H.filter(h => mk(h, x) != null), p = c.filter(h => mk(h, x)).length;
+      return [x.roll, x.name + (x.initial ? ' ' + x.initial : ''), ...(R.grp ? [x.class] : []), ...H.map(h => { const v = mk(h, x); return v == null ? '' : v ? {v: 'P', c: 'green'} : {v: 'A', c: 'red', f: 'red'}; }),
+        {v: `${p}/${c.length}`, b: true}, c.length ? Math.round(p * 100 / c.length) + '%' : '']; });
+    return {title: `${R.subject || 'Tailoring'} register – ${pName(R)} – ${monthName(y, m)}`, sheet: 'Register', file: `${CFG.name} - ${R.subject || 'Tailoring'} register ${pFile(pName(R))} ${R.from.slice(0, 7)}`,
+      sub: `${H.length} period${H.length === 1 ? '' : 's'} marked · separate from the class attendance`,
+      sections: [{cols: [{h: 'Roll', w: 11, a: 'c'}, {h: 'Name', w: 44}, ...(R.grp ? [{h: 'Class', w: 13, a: 'c'}] : []), ...H.map(h => ({h: `${+h.day.slice(8)} ${wdName(h.day)}\nP${h.period}`, w: 9, a: 'c'})), {h: 'Came', w: 14, a: 'c'}, {h: '%', w: 11, a: 'c'}], rows}],
+      notes: ['P = came · A = did not come · empty = not in this list that day. Columns: date, day and period.']};
   }},
   hols: {ok: () => !!S.hols, make: () => {
     const H = S.hols, runs = []; H.days.forEach(h => { const l = runs[runs.length - 1]; if (l && l.name === h.name && (addDays(l.to, 1) === h.day || addDays(l.to, 2) === h.day)) { l.to = h.day; l.n++; } else runs.push({name: h.name, from: h.day, to: h.day, n: 1}); });
@@ -1178,6 +1287,9 @@ function go(view, replace) {
   try { replace || view === 'home' ? history.replaceState({view}, '') : history.pushState({view}, ''); } catch (e) {}
 }
 window.addEventListener('popstate', () => { if (S.view === 'mark') { stopCam(); store.del(MARKP); }
+  if (S.me && ['psheet', 'preg', 'pgroup'].includes(S.view)) { S.view = S.view === 'pgroup' && S.pgBack === 'psheet' ? 'psheet' : 'pday'; render();
+    (S.view === 'pday' ? loadPday() : loadPsheet()).then(() => ['pday', 'psheet'].includes(S.view) && render(true)).catch(() => {}); return; }
+  if (S.view === 'pday' && S.me) { S.view = 'home'; render(); loadMe().then(() => S.view === 'home' && render(true)).catch(() => {}); return; }
   if (S.me && S.view === 'msheet') { S.view = 'marks'; render(); loadBoard().then(() => S.view === 'marks' && render(true)).catch(() => {}); return; }
   if (S.me && S.view !== 'home') { S.view = S.view === 'mcard' ? (S.mcardBack || 'mclass') : S.view === 'mclass' ? 'marks' : S.view === 'child' ? (S.chBack || 'satt') : S.view === 'satt' ? (S.saBack || 'home') : S.view === 'editstu' ? 'students' : S.view === 'students' ? (S.stuBack || 'home') : S.view === 'editclass' ? 'classes' : S.view === 'setday' ? (S.sd ? S.sd.back : 'att') : S.view === 'pmonth' ? 'month' : S.view === 'month' ? 'att' : S.view === 'who' ? 'att' : S.view === 'editp' ? 'staff' : ['record', 'incharge'].includes(S.view) ? 'leaves' : S.view === 'ask' && isStaff() ? 'myleave' : 'home'; render(); } });
 function wire() {
@@ -1278,6 +1390,11 @@ async function loadWeek() { const from = mondayOf(S.day); S.wk = await rpc('sec_
 async function loadMonth() { const {y, m} = S.mon, last = new Date(Date.UTC(y, m, 0)).getUTCDate(), mm = String(m).padStart(2, '0');
   S.mreg = await rpc('sec_register', {p_place: PLACE, p_from: `${y}-${mm}-01`, p_to: `${y}-${mm}-${last}`}); }
 async function loadTt() { S.tt = await rpc('sec_timetable', {p_place: PLACE}); }
+async function loadPday() { S.pd = await rpc('sec_period_day', {p_place: PLACE, p_day: S.pdDay || null}); S.pdDay = S.pd.day; }
+const psFill = () => { const A = S.ps; S.psV = {}; A.students.forEach(x => { S.psV[x.id] = x.st || (!A.taken && x.away ? 'a' : undefined); }); S.psDirty = false; S.psLeave = false; };
+async function loadPsheet() { const k = S.psKey; S.ps = await rpc('sec_period_sheet', {p_place: PLACE, p_day: k.day, p_period: k.p, p_class: k.c, p_grp: k.g}); psFill(); }
+async function loadPgroup(name) { S.pg = await rpc('sec_group_get', {p_place: PLACE, p_name: name}); S.pgSel = new Set(S.pg.students.filter(x => x.in).map(x => x.id)); S.pgDirty = false; }
+async function loadPreg() { const k = S.prKey; S.pr = await rpc('sec_period_register', {p_place: PLACE, p_month: k.month, p_class: k.c, p_grp: k.g}); k.c = S.pr.class_id; k.g = S.pr.grp; k.month = S.pr.from; }
 async function loadSatt() { const a = HOME ? await rpc('sec_home_class_att', {p_class: S.clsId, p_day: S.saDay || null}) : await rpc('sec_class_att', {p_class: S.clsId, p_day: S.saDay || null}); S.sa = a; S.saDay = a.day; S.hg = null; saFill(); }
 function saFill() { const a = S.sa, mk = k => { const o = {}; if (a[k].taken) a.students.forEach(x => o[x.id] = a[k].marks && a[k].marks[x.id] ? {...a[k].marks[x.id]} : 'p'); return o; };
   S.saV = {am: mk('am'), pm: mk('pm')}; S.saDirty = {am: false, pm: false}; S.saEdit = {am: null, pm: null}; S.saAsk = null; S.saPick = null; S.saOther = ''; }
@@ -1340,7 +1457,11 @@ document.addEventListener('click', async ev => {
     if (d.go === 'myclass' && (S.me.my_classes || []).length === 1) { S.clsId = S.me.my_classes[0].id; S.stuBack = 'home'; S.stu = null; S.confirmId = null;
       go('students'); await loadStu().catch(e => toast(e.message)); return render(true); }
     if (d.go === 'hols') { S.hols = null; go('hols'); S.hols = await rpc('sec_holiday_list', {p_place: PLACE}).catch(e => { toast(e.message); return null; }); return render(true); }
-    if (d.go === 'tt') { S.ttMode = null; go('tt'); await loadTt().catch(e => toast(e.message)); return render(true); }
+    if (d.go === 'tt') { S.ttMode = null; S.ttDow = null; go('tt'); await loadTt().catch(e => toast(e.message)); return render(true); }
+    if (S.view === 'psheet' && S.psDirty && !S.psLeave) { S.psLeave = true; return toast('Not saved. Tap Save – or tap Back again to leave without saving.'); }
+    if (S.view === 'pgroup' && S.pgDirty && !S.pgLeave) { S.pgLeave = true; return toast('List not saved. Tap Save – or tap Back again to leave without saving.'); }
+    if (d.go === 'pday') { if (S.view === 'home') { S.pdDay = null; S.pd = null; } go('pday'); await loadPday().catch(e => toast(e.message)); return render(true); }
+    if (d.go === 'psheet') { go('psheet'); await loadPsheet().catch(e => toast(e.message)); return render(true); }
     if (d.go === 'satt' && S.view === 'child' && S.sa) return go('satt');
     if (d.go === 'satt') { const mc = S.me.my_classes || []; if (!mc.length) return toast('Coming soon · త్వరలో');
       S.clsId = mc.find(c => !c.am || !c.pm) ? mc.find(c => !c.am || !c.pm).id : mc[0].id; S.saBack = 'home'; S.sa = null; S.saDay = null;
@@ -1359,7 +1480,7 @@ document.addEventListener('click', async ev => {
     if ((d.go === 'home' || d.go === 'office' || d.go === 'myleave') && isStaff()) await loadMe().catch(() => {});
     return go(d.go === 'office' ? 'home' : d.go);
   }
-  const SAVES = ['msave', 'mapprove', 'mreturngo', 'mfinal', 'mfixgo', 'mmaxsave', 'mexsave', 'saeditgo', 'savechday', 'addrem', 'delrem', 'savesatt', 'savestu', 'remstu', 'saveclass', 'addsec', 'remsec', 'saveday', 'addhol', 'delhol', 'startmark', 'sendask', 'cancelmine', 'decide', 'cancellv', 'cancelic', 'saverec', 'saveic', 'savepin', 'switch', 'cam', 'savemark', 'relocate'];
+  const SAVES = ['savepsheet', 'savepgroup', 'msave', 'mapprove', 'mreturngo', 'mfinal', 'mfixgo', 'mmaxsave', 'mexsave', 'saeditgo', 'savechday', 'addrem', 'delrem', 'savesatt', 'savestu', 'remstu', 'saveclass', 'addsec', 'remsec', 'saveday', 'addhol', 'delhol', 'startmark', 'sendask', 'cancelmine', 'decide', 'cancellv', 'cancelic', 'saverec', 'saveic', 'savepin', 'switch', 'cam', 'savemark', 'relocate'];
   if (S.viewing && SAVES.includes(d.act)) return toast('View only – nothing is saved here. Tap Exit to work as yourself.');
   if (isViewer() && (SAVES.includes(d.act) || ['savep', 'resetpin', 'offp', 'onp', 'saveplace', 'findpoint', 'herepoint', 'viewas'].includes(d.act))) return toast('View only – nothing can be changed here. · చూడటానికి మాత్రమే');
   const keepForm = () => { const f = S.f = S.f || newForm(); ['from', 'to', 'time', 'reason', 'incharge', 'staff'].forEach(k => { const e = $('#f_' + k); if (e) f[k] = e.value; }); return f; };
@@ -1367,6 +1488,29 @@ document.addEventListener('click', async ev => {
   switch (d.act) {
     case 'later': return toast(d.msg || 'Coming soon · త్వరలో');
     case 'info': return toast(d.msg);
+    case 'ttdow': S.ttDow = +d.v; return render(true);
+    case 'pdday': { const nd = addDays(S.pd.day, +d.n); if (nd > S.pd.today) return; S.pdDay = nd; await loadPday().catch(e => toast(e.message)); return render(true); }
+    case 'psheet': S.psKey = {p: +d.p, c: d.c || null, g: d.g || null, day: S.pd.day}; S.ps = null; go('psheet'); await loadPsheet().catch(e => toast(e.message)); return render(true);
+    case 'pstick': { if (!S.ps || !S.ps.can_save) return; const v = S.psV[d.id]; S.psV[d.id] = v === 'p' ? 'a' : 'p'; S.psDirty = true; S.psLeave = false; return render(true); }
+    case 'psall': { if (!S.ps || !S.ps.can_save) return; S.ps.students.forEach(x => { if (!S.psV[x.id]) S.psV[x.id] = 'p'; }); S.psDirty = true; S.psLeave = false; return render(true); }
+    case 'savepsheet': { const A = S.ps, left = A.students.filter(x => !S.psV[x.id]).length;
+      if (left) return toast(`Mark every girl ✓ or ✗ first – ${left} not marked.`);
+      t.disabled = true;
+      try { S.ps = await rpc('sec_save_period_att', {p_place: PLACE, p_day: A.day, p_period: A.period, p_class: A.class_id, p_grp: A.grp, p_marks: A.students.map(x => ({id: x.id, p: S.psV[x.id] === 'p'}))});
+        psFill(); toast('Saved · సేవ్ అయింది'); if (isStaff()) loadMe().catch(() => {}); } catch (e) { toast(e.message); }
+      return render(true); }
+    case 'pgroup': { const name = d.g || (S.ps && S.ps.group && S.ps.group.name); if (!name) return; S.pgBack = S.view === 'psheet' ? 'psheet' : 'pday'; S.pg = null; S.pgLeave = false;
+      go('pgroup'); await loadPgroup(name).catch(e => toast(e.message)); return render(true); }
+    case 'pgtick': { if (!S.pg || !S.pg.can_edit) return; S.pgSel.has(d.id) ? S.pgSel.delete(d.id) : S.pgSel.add(d.id); S.pgDirty = true; S.pgLeave = false; return render(true); }
+    case 'savepgroup': { t.disabled = true;
+      try { S.pg = await rpc('sec_group_set', {p_place: PLACE, p_name: S.pg.name, p_students: [...S.pgSel]}); S.pgSel = new Set(S.pg.students.filter(x => x.in).map(x => x.id)); S.pgDirty = false;
+        toast(`Saved · ${S.pgSel.size} girls in ${S.pg.name}`);
+        if (S.pgBack === 'psheet') { go('psheet'); await loadPsheet().catch(e => toast(e.message)); } else { go('pday'); await loadPday().catch(e => toast(e.message)); }
+      } catch (e) { toast(e.message); }
+      return render(true); }
+    case 'preg': S.prKey = {c: null, g: null, month: S.pd ? S.pd.day : null}; S.pr = null; go('preg'); await loadPreg().catch(e => toast(e.message)); return render(true);
+    case 'prunit': S.prKey.c = d.c || null; S.prKey.g = d.g || null; await loadPreg().catch(e => toast(e.message)); return render(true);
+    case 'prmon': { const [y, m] = S.prKey.month.split('-').map(Number), dt = new Date(Date.UTC(y, m - 1 + +d.n, 1)); S.prKey.month = dt.toISOString().slice(0, 10); await loadPreg().catch(e => toast(e.message)); return render(true); }
     case 'setday': { const src = S.view === 'pmonth' || S.view === 'month' ? S.mreg : S.wk, r = src && src.staff.find(x => x.id === d.id);
       S.sd = {id: d.id, name: r ? r.name : '', day: d.day, code: d.code, back: d.back || S.view, status: '', note: ''}; return go('setday'); }
     case 'sdset': { const n = $('#sd_note'); if (n) S.sd.note = n.value; S.sd.status = d.v; return render(true); }
