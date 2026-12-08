@@ -84,7 +84,7 @@ const SB = 'https://fxbbiftwuzvjwhtiaroa.supabase.co';
 const KEY = 'sb_publishable_tnODMV5rlcZYrTuYSqb0mg_J4DUVDeg';
 const LOCK_MIN = 15;
 const PVBG_URL = '../pvbg-app/';
-const SCHOOL_URL = './school/';
+const SCHOOL_URL = './school/', HOME_URL = './home/';
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s);
@@ -129,7 +129,7 @@ async function loadMe() {
   if (!rows || !rows.length) {
     // PV Schools / Joyful Home staff have their own app: send them there with the same login
     const sec = await fetch(`${SB}/rest/v1/rpc/sec_me`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json'}, body: '{}'}).then(r => r.ok ? r.json() : null).catch(() => null);
-    if (sec && sec.staff_id) { touch(); location.replace(SCHOOL_URL); await new Promise(() => {}); }
+    if (sec && sec.staff_id) { touch(); location.replace(sec.place && sec.place.id === 'home' ? HOME_URL : SCHOOL_URL); await new Promise(() => {}); }
     throw new Error('This login is not on the staff list. Please ask the main office.');
   }
   S.me = rows[0];
@@ -186,7 +186,7 @@ V.home = () => {
   const first = String(S.me.name || '').trim().split(/\s+/)[0] || 'there', nf = first.length > 12 ? '18px' : first.length > 8 ? '22px' : '26px';
   const tile = (cls, act, icon, name, te, sub, later) => `<${act.startsWith('http') || act.startsWith('.') ? `a href="${act}" data-pvbg="1"` : `button data-go="${act}"`} class="sb ${cls} ${later ? 'later' : ''}">${icon.endsWith('.png') ? `<i class="pic"><img src="${icon}" alt=""></i>` : `<i>${/^[a-z]+$/.test(icon) ? IC(icon) : icon}</i>`}<span>${name}</span><small>${te}</small>${sub ? `<small>${sub}</small>` : ''}</${act.startsWith('http') || act.startsWith('.') ? 'a' : 'button'}>`;
   const mine = [tile('t-pvbg', PVBG_URL, 'icon-pvbg.png', 'PVBG', 'పీవీ భారత్‌గ్యాస్', '')];
-  if (isOwner()) mine.push(tile('t-home', 'soon-home', 'icon-joyful-home.png', 'Joyful Home', 'బాలికల గృహం', 'coming soon'), tile('t-school', SCHOOL_URL, 'icon-pv-schools.png', 'PV Schools', 'పీవీ పాఠశాలలు', 'Attendance · హాజరు'));
+  if (isOwner()) mine.push(tile('t-home', HOME_URL, 'icon-joyful-home.png', 'Joyful Home', 'బాలికల గృహం', 'Staff · సిబ్బంది'), tile('t-school', SCHOOL_URL, 'icon-pv-schools.png', 'PV Schools', 'పీవీ పాఠశాలలు', 'Attendance · హాజరు'));
   const later = isOwner() ? `<div class="sec sec-grey"><h3>Coming later <span class="te">తరువాత</span></h3><div class="sgrid four">
       ${tile('', 'later', 'book', 'PRs Account', 'PRs ఖాతా', '', 1)}${tile('', 'later', 'grad', 'Higher Education', 'ఉన్నత విద్య', '', 1)}${tile('', 'later', 'office', 'Head Office', 'ప్రధాన కార్యాలయం', '', 1)}${tile('', 'later', 'family', 'Family', 'కుటుంబం', '', 1)}</div></div>` : '';
   return `<div class="hero hw"><div class="hrow"><div class="hl"><img src="prs-192.png" alt=""></div>

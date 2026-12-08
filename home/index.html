@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Joyful Home</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#03442d">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" as="image" href="logo.webp">
+<style>
+/* PV Schools – the school's own app inside PRs One. Staff: Welcome, their name and attendance.
+   Prem (main office): today's attendance, the staff list and the school's location and times. */
+:root{color-scheme:light;--hd:#03442d;--gold:#f3c84b;--ink:#14213d;--mute:#5b6478;--line:#dde3ee;--bg:#f4f6fa;--card:#fff;--red:#c62828;--ok:#1b7a43;--late:#b26a00}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sans","Noto Sans Telugu","Noto Sans Tamil",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:40px}
+.pad{padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
+.card h2{font-size:17px;margin:0 0 8px}
+.note{color:var(--mute);font-size:14px}
+.te{font-weight:400;color:var(--mute);font-size:13px}
+.hero{background:var(--hd);color:#fff;padding:calc(28px + env(safe-area-inset-top)) 18px 22px;text-align:center}
+.hero .tag{display:block;color:var(--gold);font-size:15px;margin-top:2px}
+.hlogo{width:170px;height:auto;aspect-ratio:608/643;display:block;margin:0 auto 10px;filter:drop-shadow(0 4px 12px rgba(0,0,0,.3))}
+.hw{text-align:left;padding:calc(16px + env(safe-area-inset-top)) 16px 14px}
+.hw .hrow{display:flex;align-items:center;gap:14px}
+.hw .hl img{width:60px;height:60px;display:block;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.hw .hn{flex:1}.hw .hn b{font-size:22px;line-height:1.1;display:block}.hw .hn .tag{font-size:13px;margin:0}
+.hw .wel{margin-top:14px}.hw .wel span{display:block;font-size:16px;opacity:.9}.hw .wel b{display:block;font-size:30px;line-height:1.1;color:var(--gold);overflow-wrap:anywhere}
+.hw .wel small{display:block;font-size:15px;opacity:.9;margin-top:2px}
+.hw .hfoot{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.2)}
+.hw .hfoot small{flex:1;opacity:.9;font-size:14px}
+.hw button,.bar button,.bar a{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;min-height:40px;flex:none;text-decoration:none;display:inline-flex;align-items:center}
+.bar{position:sticky;top:0;z-index:5;background:var(--hd);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px}
+.bar h1{font-size:18px;margin:0;flex:1;line-height:1.2}.bar small{display:block;font-weight:400;opacity:.85;font-size:13px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:700;font-size:17px;min-height:52px;background:var(--hd);color:#fff;margin-top:14px;text-align:center;text-decoration:none}
+.btn.gold{background:var(--gold);color:#111}.btn.ghost{background:#fff;color:var(--hd);border:1px solid var(--hd)}.btn.red{background:#fff;color:var(--red);border:1px solid var(--red)}
+.btn.big{font-size:20px;min-height:64px}
+.btn:disabled{opacity:.6}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
+input,textarea,select{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid #b9c3d6;border-radius:10px;background:#fff;color:var(--ink);min-height:48px}
+textarea{min-height:80px}
+input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid #7aa2ff;outline-offset:1px}
+.err{color:var(--red);font-weight:600;min-height:1.2em;margin-top:8px}
+.people{display:grid;gap:10px;margin-top:12px}
+.person{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;font:inherit;font-size:17px;font-weight:600;color:var(--ink);text-align:left;min-height:60px;width:100%}
+.person i{width:40px;height:40px;border-radius:50%;background:var(--hd);color:#fff;display:grid;place-items:center;font-style:normal;flex:none}
+.state{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:700}
+.state i{font-style:normal;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:22px;flex:none}
+.state.ok i{background:#e3f4ea;color:var(--ok)}.state.late i{background:#fff1d6;color:var(--late)}.state.no i{background:#eceff4;color:var(--mute)}
+.state small{display:block;font-weight:400;color:var(--mute);font-size:14px}
+.soon{background:#fffbea;border:1px dashed #e5c55a;border-radius:14px;padding:14px;color:#5c4a00}
+.shot{width:100%;max-height:340px;object-fit:cover;border-radius:12px;display:block;margin-top:10px;background:#eef1f6}
+.step{display:flex;gap:10px;align-items:flex-start;margin:10px 0}.step b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--hd);color:#fff;display:grid;place-items:center;font-size:14px}
+.step.done b{background:var(--ok)}
+.row{display:flex;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid var(--line);background:none;border-left:0;border-right:0;border-top:0;width:100%;font:inherit;color:var(--ink);text-align:left}
+.row:last-child{border-bottom:0}.row .nm{flex:1}.row .nm b{display:block;font-size:16px}.row .nm small{color:var(--mute);font-size:13px}
+.chip{font-size:13px;font-weight:700;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.chip.ok{background:#e3f4ea;color:var(--ok)}.chip.late{background:#fff1d6;color:var(--late)}.chip.no{background:#eceff4;color:var(--mute)}.chip.away{background:#fde8e8;color:var(--red)}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-bottom:12px}
+.sum div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 4px}.sum b{display:block;font-size:24px}.sum span{font-size:13px;color:var(--mute)}
+.daynav{display:flex;align-items:center;gap:8px;margin-bottom:12px}.daynav b{flex:1;text-align:center}
+.daynav button{min-width:48px;min-height:44px;border:1px solid var(--line);background:#fff;border-radius:10px;font:inherit;font-size:20px}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.apps{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sec{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 8px 4px;margin:0 0 12px;box-shadow:0 1px 2px rgba(20,33,61,.05)}
+.sec h3{margin:0 6px 10px;font-size:16px;display:flex;align-items:center;gap:8px}.sec h3::before{content:'';width:4px;height:18px;border-radius:2px;background:var(--sc)}
+.sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}.sgrid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sb{background:none;border:0;padding:6px 2px 12px;font:inherit;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;min-height:108px;border-radius:12px}.sb:active{background:var(--sbg)}
+.sb i{font-style:normal;font-size:28px;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:var(--sbg);position:relative}
+.sb span{font-size:13.5px;font-weight:700;line-height:1.15;text-align:center}.sb small{font-size:12px;color:var(--mute);line-height:1.15;text-align:center}
+.sb .cnt{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font-size:12px;font-style:normal;font-weight:700;display:grid;place-items:center;padding:0 5px;border:2px solid #fff}
+.sb.later{opacity:.55}.sb.later i{background:none;border:1.5px dashed #9aa4b8}
+.sec-green{--sc:#0f5132;--sbg:#e2f4e8}.sec-blue{--sc:#1a3e8c;--sbg:#e3ecfb}.sec-orange{--sc:#b26a00;--sbg:#fff1d6}.sec-grey{--sc:#9aa4b8;--sbg:#eceff4}
+.chip.lv{background:#e3ecfb;color:#1a3e8c}.chip.pd{background:#fff1d6;color:var(--late)}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.choices button{border:1.5px solid #b9c3d6;background:#fff;border-radius:12px;padding:10px 8px;font:inherit;font-size:15px;font-weight:600;color:var(--ink);min-height:52px;line-height:1.2}
+.choices button small{display:block;font-weight:400;color:var(--mute);font-size:12.5px}
+.choices button.on{border-color:var(--hd);background:#e2f4e8;box-shadow:inset 0 0 0 1px var(--hd)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two .btn{margin-top:10px;font-size:15px;min-height:48px;padding:10px}
+.lv{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 10px}
+.lvh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}.lvh b{font-size:16px}
+.lv .note{font-size:13.5px;margin-top:3px}
+.h3{font-size:15px;margin:18px 2px 8px;color:var(--mute)}
+.mini{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #eef1f6;font-size:14.5px}.mini:last-of-type{border:0}
+.mini button{border:0;background:none;color:var(--red);font:inherit;font-size:13px;text-decoration:underline;padding:4px}
+.app{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 12px;text-align:left;font:inherit;color:var(--ink);min-height:150px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.app i{font-style:normal;width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font-size:27px;background:#e3f1ea;margin-bottom:4px}
+.app b{font-size:16px;line-height:1.25}.app small{font-size:13px}.app .badge{margin-top:auto;font-size:13px;font-weight:700;color:var(--hd);line-height:1.3}
+.app.later{opacity:.6;border-style:dashed;background:#fbfcfe}.app.later .badge{color:var(--mute)}
+.pvs{margin:22px 0 6px}.pvs h3{font-size:16px;margin:0 0 2px;display:flex;gap:10px;align-items:flex-start;line-height:1.35}
+.pvs p{margin:0 0 10px 38px;color:var(--mute);font-size:14px}
+.pvn{flex:none;width:28px;height:28px;border-radius:50%;background:var(--gold);color:#111;display:grid;place-items:center;font-size:14px}
+.pv{border:7px solid #1f2933;border-radius:26px;overflow:hidden;background:var(--bg);pointer-events:none;user-select:none;box-shadow:0 6px 18px rgba(0,0,0,.15)}
+.pv .bar{position:static}.pv .hero{padding-top:20px}.pv .pad{padding-bottom:18px}
+.tools button{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 8px;font:inherit;font-weight:700;color:var(--ink);min-height:72px}
+.tools button span{display:block;font-size:24px}
+.map{width:100%;height:240px;border:0;border-radius:12px;display:block;margin-top:10px;background:#eef1f6}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #eef1f6}.kv:last-child{border:0}.kv span{color:var(--mute)}
+.pinbox{font-size:24px!important;letter-spacing:8px;text-align:center}
+.offline{background:#fff3cd;color:#7a5a00;text-align:center;padding:8px;font-weight:600;font-size:14px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14213d;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:50;max-width:90%;text-align:center}
+
+/* PRs One colours (Prem, 8 Dec): cream boxes like the logo tile, gold outline like the leaf, green icons like the "1" */
+:root{--cream:#F8F1E3;--gl:#E2AE3F;--green:#0F4D2F;--bg:#ffffff}
+.card,.sec,.lv{background:var(--cream)!important;border:1.5px solid var(--gl)!important}
+.sum div,.daynav button,.person{background:var(--cream);border:1.5px solid var(--gl)}
+.sag{display:grid;grid-template-columns:30px 1fr 52px 52px 34px;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid #ead9b0}
+.sag.hd{font-size:12px;font-weight:700;color:var(--mute);border-bottom:2px solid var(--gl);text-align:center}.sag.hd span:nth-child(2){text-align:left}
+.sag .nmx{min-width:0}.sag .nmx button{background:none;border:0;padding:0;font:inherit;font-weight:700;font-size:15.5px;color:var(--ink);text-align:left}
+.sag .nmx button.lnk{color:#1f4e9c;text-decoration:underline}.sag .nmx small{display:block;font-size:12px;color:var(--mute)}
+.cb{width:44px;height:40px;justify-self:center;border-radius:10px;border:2px solid #cdb67a;background:#fff;font-size:20px;font-weight:800;color:transparent;line-height:1}
+.cb.on{background:#1b7a43;border-color:#1b7a43;color:#fff}.cb.off{background:#c62828;border-color:#c62828;color:#fff}.cb.lk{opacity:.5;filter:grayscale(.35)}.cb:disabled{cursor:default}
+.dv{text-align:center;font-weight:800;font-size:14px}.dv.p{color:#1b7a43}.dv.h{color:#b26a00}.dv.a{color:#c62828}
+.allb{font-size:11.5px;padding:4px 2px;border-radius:8px;border:1.5px solid var(--gl);background:#fff;color:var(--green);font-weight:700;width:52px}
+.rsn{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.rsn button{padding:8px 10px;border-radius:999px;border:1.5px solid var(--gl);background:#fff;font:inherit;font-size:13.5px;font-weight:700;color:var(--ink)}
+.rsn button.on{background:var(--green);border-color:var(--green);color:#fff}
+.sarow{border-bottom:1px solid #ead9b0}.sarow .row{border-bottom:0}.sarow input{margin:0 0 10px 42px;width:calc(100% - 42px);padding:8px 10px;font-size:14px}
+.sch{flex:none;padding:5px 10px;border-radius:999px;font-size:13px;font-weight:700;border:1.5px solid}
+.sch.p{color:#1b7a43;background:#e8f5ec;border-color:#a7d7b6}.sch.absent{color:#c62828;background:#fdecec;border-color:#f2b1b1}
+.sch.hostel{color:#8a5a00;background:#fff4dc;border-color:#f0cf86}.sch.leave{color:#1f4e9c;background:#e9f0fc;border-color:#aac2ee}
+.seg{display:flex;gap:8px;margin:0 0 12px}.seg button{flex:1;padding:12px 6px;border-radius:12px;border:1.5px solid var(--gl);background:#fff;font:inherit;font-weight:700;color:var(--green)}
+.seg button.on{background:var(--green);color:#fff;border-color:var(--green)}
+.savebar{position:sticky;bottom:0;padding:10px 0 14px;background:linear-gradient(transparent,#fff 30%)}
+.ttbrk{text-align:center;font-size:12.5px;font-weight:700;letter-spacing:.06em;color:#8a6a1a;background:#fbf3df;border-radius:8px;padding:4px;margin:6px 0}
+.roll{flex:none;width:32px;height:32px;border-radius:50%;background:#fff;border:1.5px solid var(--gl);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:var(--green)}
+.soon{background:var(--cream);border:1.5px dashed var(--gl);color:#4a3b10}
+.sec h3::before{background:var(--green)!important}
+.sb i{background:#FFFDF8!important;box-shadow:inset 0 0 0 1.5px var(--gl);color:var(--green)}
+.sb.later i{box-shadow:none;border:1.5px dashed var(--gl)!important;color:#7d8a80}
+.sb i.pic{box-shadow:none;background:none!important}
+.mini{border-bottom-color:#ead9b0}.row{border-bottom-color:#ead9b0}.kv{border-bottom-color:#ead9b0}
+.btn svg{margin-right:6px}
+.sec h3{color:var(--green)}.sb span{color:var(--green)}.sb .sub{color:var(--green);font-weight:700}
+.sb .num{position:absolute;top:-5px;left:-5px;width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid var(--green);color:var(--green);font-size:12px;font-weight:800;font-style:normal;display:grid;place-items:center;line-height:1}
+.sb.on i{background:var(--gold)!important;box-shadow:0 0 0 4px #fdf0c2,inset 0 0 0 1.5px var(--gl)}
+.sb.done i{background:#e2f4e8!important}
+.today{display:flex;align-items:center;gap:12px}
+.vabar{position:sticky;top:0;z-index:20;background:#8b1d1d;color:#fff;display:flex;gap:10px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+.viewing .bar{position:static}
+.reg{padding:8px 6px;overflow-x:auto}.reg table{width:100%;border-collapse:collapse;font-size:13px}
+.reg th{font-weight:700;color:var(--green);padding:4px 1px;font-size:11.5px;text-align:center;line-height:1.15}.reg th.off{color:#9aa4b8}
+.reg th:first-child,.reg td.nm{text-align:left;padding-left:4px}
+.reg td{padding:3px 1px;border-top:1px solid #ead9b0;text-align:center}
+.reg td.nm{font-weight:600;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
+.reg td.pt,.reg th.pt{font-weight:800;color:var(--green);white-space:nowrap;padding-left:4px}
+.reg tr.tap{cursor:pointer}
+.rc{width:28px;height:28px;border-radius:8px;border:0;font:inherit;font-weight:800;font-size:12.5px;padding:0;position:relative;display:inline-grid;place-items:center}
+.rc:disabled{opacity:1}
+.c-ok{background:#d9f0e2;color:#1b7a43}.c-late{background:#fff1d6;color:#b26a00}.c-lv{background:#e3ecfb;color:#1a3e8c}.c-away{background:#fde8e8;color:#c62828}
+.c-nr{background:#fff;color:#c62828;box-shadow:inset 0 0 0 1.5px #f0b8b8}.c-no{background:#fff;color:#5b6478;box-shadow:inset 0 0 0 1px #d8dee8}.c-off{background:#eceae4;color:#9aa4b8}.c-fut{background:transparent;color:transparent}
+.rc sup{position:absolute;top:-5px;right:-4px;font-size:10px;color:var(--green)}
+.legend{font-size:12.5px;color:var(--mute);margin:8px 4px 0;line-height:1.7}.legend .rc{width:22px;height:22px;font-size:11px;vertical-align:middle;margin-right:2px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}.cal b{font-size:12px;color:var(--green)}
+.cal .rc{width:100%;height:46px;flex-direction:column;font-size:14px}.cal .rc small{font-size:10.5px;font-weight:600;opacity:.8;display:block}
+.cal .rc.c-fut{color:#b8bfcc;background:#fbfaf6;box-shadow:inset 0 0 0 1px #ece8dd}
+.mtab td{padding:9px 2px}.mtab td.nr{color:#c62828;font-weight:800}
+.viewing input,.viewing textarea,.viewing select{pointer-events:none;background:#f4f1ea}
+.vabar div{flex:1}.vabar b{display:flex;gap:8px;align-items:center;font-size:16px;line-height:1.25}.vabar small{display:block;opacity:.92;font-size:13px;margin-top:2px}
+.vabar button{background:#fff;color:#8b1d1d;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;min-height:44px;flex:none}
+</style>
+</head>
+<body>
+<div id="app"><div class="hero"><img class="hlogo" src="logo.webp" alt="Joyful Home"><span class="tag">Girls Home · బాలికల గృహం</span><span>loading…</span></div></div>
+<div id="toast"></div>
+<script>
+{
+/* ---------- settings ----------
+   Same site as PVBG and PRs One (pvbharatgas.github.io), so the login on the phone is shared. */
+const SB = 'https://fxbbiftwuzvjwhtiaroa.supabase.co';
+const KEY = 'sb_publishable_tnODMV5rlcZYrTuYSqb0mg_J4DUVDeg';
+const PLACE = 'home';
+// The same app serves Joyful Home (home/index.html is made from this file by tools/make_home.py with PLACE = 'home')
+const HOME = PLACE === 'home';
+const CFG = HOME ? {name: 'Joyful Home', tag: 'Girls Home · బాలికల గృహం'} : {name: 'PV Schools', tag: 'From Nothing to Everything'};
+const HOME_WORDS = [['School location & times', 'Home location & times'], ['పాఠశాల లొకేషన్, సమయాలు', 'హోమ్ లొకేషన్, సమయాలు'], ['School location', 'Home location'], ['school point', 'home point'],
+  ['School on Google Maps', 'Home on Google Maps'], ['School time', 'Duty time'], ['set by the school', 'set by the main office'], ['PV Schools', 'Joyful Home'],
+  ['Head Master', 'In-charge'], ['ప్రధానోపాధ్యాయులు', 'ఇన్‌చార్జ్'], ['the HM', 'the in-charge'], ['The HM', 'The in-charge']];
+const LOCK_MIN = 15;
+const INCHARGE_ON = false; // Prem, 8 Dec: "teacher in charge while the HM is away" is hidden for now – set true to bring it back
+const PRS_URL = '../';
+
+/* ---------- small helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+const touch = () => store.set('pvbg_active', Date.now());
+const IST = {timeZone: 'Asia/Kolkata'};
+const todayISO = () => new Intl.DateTimeFormat('en-CA', IST).format(new Date());
+const dayText = iso => new Intl.DateTimeFormat('en-IN', {...IST, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'}).format(new Date(iso + 'T12:00:00+05:30')).replace(/,/g, '');
+const timeText = ts => new Intl.DateTimeFormat('en-IN', {...IST, hour: 'numeric', minute: '2-digit', hour12: true}).format(new Date(ts)).replace(/\s?([ap])\.?m\.?/i, (m, a) => ' ' + a.toLowerCase() + 'm');
+const hhmm12 = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
+const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00+05:30'); d.setDate(d.getDate() + n); return new Intl.DateTimeFormat('en-CA', IST).format(d); };
+const metres = m => m == null ? '' : m < 1000 ? m + ' m' : (m / 1000).toFixed(1) + ' km';
+function toast(msg) { const t = $('#toast'); t.textContent = tr(msg); t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 3000); }
+
+/* ---------- Supabase calls (no library, same as PVBG) ---------- */
+let session = store.get('pvbg_session', null);
+async function authCall(grant, body) {
+  const r = await fetch(`${SB}/auth/v1/token?grant_type=${grant}`, {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(grant === 'password' ? 'Wrong mobile number or PIN. / మొబైల్ నంబర్ లేదా పిన్ తప్పు.' : 'Please log in again.');
+  const s = {access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at || (Math.floor(Date.now() / 1000) + (j.expires_in || 3600)), uid: j.user && j.user.id};
+  session = s; store.set('pvbg_session', s); return s;
+}
+async function token() {
+  if (!session) throw new Error('Please log in again.');
+  if (Date.now() / 1000 > session.expires_at - 60) await authCall('refresh_token', {refresh_token: session.refresh_token});
+  return session.access_token;
+}
+async function rpc(name, args) {
+  const t = await token();
+  const r = await fetch(`${SB}/rest/v1/rpc/${name}`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'}, body: JSON.stringify(args || {})});
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((j && (j.message || j.error)) || 'Something went wrong. Please try again.');
+  return j;
+}
+async function fn(action, args) {
+  const t = await token();
+  const r = await fetch(`${SB}/functions/v1/sec-admin`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'}, body: JSON.stringify({action, ...args})});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error(j.error || 'Something went wrong. Please try again.');
+  return j;
+}
+async function upload(path, blob) {
+  const t = await token();
+  const r = await fetch(`${SB}/storage/v1/object/sec-attendance/${path}`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'image/jpeg', 'x-upsert': 'false'}, body: blob});
+  if (!r.ok) throw new Error('The photo did not upload. Check the internet and try again.');
+}
+async function photoUrl(path) {
+  const t = await token();
+  const r = await fetch(`${SB}/storage/v1/object/sign/sec-attendance/${path}`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'}, body: JSON.stringify({expiresIn: 900})});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !(j.signedURL || j.signedUrl)) return null;
+  return SB + '/storage/v1' + (j.signedURL || j.signedUrl);
+}
+
+const TA = {"బాలికల గృహం": "பெண்கள் இல்லம்", "అమ్మాయిల జాబితా": "பெண்கள் பட்டியல்", "అమ్మాయిలు": "பெண்கள்", "హాజరు పట్టిక": "வருகைப் பட்டியல்", "సెలవు పాస్": "விடுப்பு அனுமதிச் சீட்டு", "సందర్శకులు": "பார்வையாளர்கள்", "హోమ్ లొకేషన్, సమయాలు": "இல்லம் இடம், நேரங்கள்", "ఇన్‌చార్జ్": "பொறுப்பாளர்", "విద్యార్థులు – రోజు ముగింపు": "மாணவர்கள் – நாள் முடிவு", "విద్యార్థులు – ఉదయం": "மாணவர்கள் – காலை", "మార్పుకు కారణం.": "மாற்றத்திற்கான காரணம்.", "మార్పులు": "மாற்றங்கள்", "సెలవు దినాలు": "விடுமுறை நாட்கள்", "ఎందుకు రాలేదు?": "ஏன் வரவில்லை?", "ఇంటికి సెలవు": "வீட்டுக்கு விடுப்பு", "అనారోగ్యం": "உடல்நலக்குறைவு", "విద్యార్థి వివరాలు": "மாணவி விவரங்கள்", "గమనికలు": "குறிப்புகள்", "రోజు": "நாள்", "భోజన విరామం": "உணவு இடைவேளை", "విరామం": "இடைவேளை", "నేను బోధించేవి": "நான் கற்பிப்பவை", "నా పీరియడ్లు": "என் பாடவேளைகள்", "తరగతిలో లేనివారు": "வகுப்பில் இல்லாதவர்கள்", "గైర్హాజరు": "வரவில்லை", "హాస్టల్‌లో": "விடுதியில்", "మధ్యాహ్నం": "மதியம்", "ఉదయం": "காலை", "ఉదయం–మధ్యాహ్నం హాజరు, మార్కులు త్వరలో ఇక్కడ వస్తాయి.": "காலை–மதியம் வருகை, மதிப்பெண்கள் விரைவில் இங்கே வரும்.", "విద్యార్థిని చేర్చండి": "மாணவியைச் சேர்க்கவும்", "విద్యార్థులు": "மாணவர்கள்", "విద్యార్థి": "மாணவி", "ఇనిషియల్": "இனிஷியல்", "రోల్ నంబర్": "வரிசை எண்", "పేరు": "பெயர்", "మీ విద్యార్థుల జాబితా, ఉదయం–మధ్యాహ్నం హాజరు, మార్కులు త్వరలో ఇక్కడ వస్తాయి.": "உங்கள் மாணவர் பட்டியல், காலை–மதியம் வருகை, மதிப்பெண்கள் விரைவில் இங்கே வரும்.", "మీరు క్లాస్ టీచర్": "நீங்கள் வகுப்பு ஆசிரியர்", "క్లాస్ ఇన్‌చార్జ్": "வகுப்பு பொறுப்பாளர்", "క్లాస్ టీచర్": "வகுப்பு ஆசிரியர்", "ఈరోజు హాజరు": "இன்று வருகை", "మొదటిసారి పిన్ <b>1234</b>. తర్వాత మీ సొంత పిన్ ఎంచుకోవాలి.": "முதல் முறை பின் <b>1234</b>. பிறகு உங்கள் சொந்த பின்னைத் தேர்ந்தெடுக்க வேண்டும்.", "మీకు మాత్రమే తెలిసిన 4 అంకెలు ఎంచుకోండి.": "உங்களுக்கு மட்டும் தெரிந்த 4 இலக்கங்களைத் தேர்ந்தெடுக்கவும்.", "ఈ యాప్ పీవీ పాఠశాలల సిబ్బందికి మాత్రమే.": "இந்த ஆப் PV பள்ளி ஊழியர்களுக்கு மட்டுமே.", "మీరు పాఠశాలకు దూరంగా ఉన్నారు. ఎందుకు?": "நீங்கள் பள்ளியிலிருந்து தொலைவில் இருக்கிறீர்கள். ஏன்?", "పిన్ పూర్తవగానే లాగిన్ అవుతుంది": "பின் முடிந்ததும் தானாக உள்நுழையும்", "మీరు లేనప్పుడు ఇన్‌చార్జ్ ఎవరు?": "நீங்கள் இல்லாதபோது பொறுப்பாளர் யார்?", "మొబైల్ నంబర్ లేదా పిన్ తప్పు.": "மொபைல் எண் அல்லது பின் தவறு.", "ఇంటికి వెళ్ళే సమయం నమోదైంది": "புறப்படும் நேரம் பதிவானது", "బూడిద రంగువి త్వరలో వస్తాయి": "சாம்பல் நிறமானவை விரைவில் வரும்", "మీ ముఖం స్పష్టంగా కనబడాలి.": "உங்கள் முகம் தெளிவாகத் தெரிய வேண்டும்.", "రెండు పిన్‌లు ఒకేలా లేవు.": "இரண்டு பின்களும் ஒன்றாக இல்லை.", "ఈరోజు ఇంకా హాజరు వేయలేదు": "இன்று இன்னும் வருகை பதிவு செய்யவில்லை", "లొకేషన్ అనుమతి ఇవ్వండి.": "இருப்பிட அனுமதி கொடுக்கவும்.", "మీ సొంత పిన్ ఎంచుకోండి": "உங்கள் சொந்த பின்னைத் தேர்ந்தெடுக்கவும்", "తరగతులు, ఇన్‌చార్జ్‌లు": "வகுப்புகள், பொறுப்பாளர்கள்", "ఇన్‌చార్జ్‌ను పెట్టండి": "பொறுப்பாளரை நியமிக்கவும்", "పాఠశాల లొకేషన్, సమయాలు": "பள்ளி இருப்பிடம், நேரங்கள்", "సెలవు / అనుమతి అడగండి": "விடுப்பு / அனுமதி கேளுங்கள்", "ప్రస్తుత పిన్ రాయండి.": "தற்போதைய பின்னை எழுதவும்.", "మీ పిన్ నమోదు చేయండి": "உங்கள் பின்னை உள்ளிடவும்", "సిబ్బంది యాప్ చూడండి": "ஊழியர் ஆப்பைப் பார்க்கவும்", "HM లేనప్పుడు ఇన్‌చార్జ్": "HM இல்லாதபோது பொறுப்பாளர்", "కొత్త పిన్ 4 అంకెలు.": "புதிய பின் 4 இலக்கங்கள்.", "మళ్ళీ ప్రయత్నించండి": "மீண்டும் முயற்சிக்கவும்", "లొకేషన్ ఆన్ చేయండి.": "இருப்பிடத்தை (GPS) இயக்கவும்.", "పాఠశాల పని మీద బయట": "பள்ளி பணிக்காக வெளியே", "వారం లోడ్ అవుతోంది": "வாரம் ஏற்றப்படுகிறது", "ఇటీవలివి, రాబోయేవి": "சமீபத்தியவை, வரவிருப்பவை", "ప్రధానోపాధ్యాయులు": "தலைமை ஆசிரியர்", "సెలవులు, అనుమతులు": "விடுப்புகள், அனுமதிகள்", "విద్యార్థుల హాజరు": "மாணவர் வருகை", "ఈరోజు హాజరు లేదు.": "இன்று வருகை இல்லை.", "మీ పేరు నొక్కండి": "உங்கள் பெயரைத் தொடவும்", "మళ్ళీ కొత్త పిన్": "புதிய பின் மீண்டும்", "పిన్ సేవ్ చేయండి": "பின்னைச் சேமிக்கவும்", "ఈరోజు ఇన్‌చార్జ్": "இன்றைய பொறுப்பாளர்", "ఆలస్యంగా వస్తాను": "தாமதமாக வருவேன்", "ముందుగా వెళ్తాను": "முன்னதாகச் செல்வேன்", "మీకు ఏమి కావాలి?": "உங்களுக்கு என்ன வேண்டும்?", "టీచర్ కోసం నమోదు": "ஆசிரியருக்காகப் பதிவு", "పిన్ సేవ్ అయింది": "பின் சேமிக்கப்பட்டது", "సిబ్బంది జాబితా": "ஊழியர் பட்டியல்", "ప్రాథమిక పాఠశాల": "தொடக்கப் பள்ளி", "లొకేషన్, సమయాలు": "இருப்பிடம், நேரங்கள்", "రోజు ఎంచుకోండి.": "நாளைத் தேர்ந்தெடுக்கவும்.", "ఇంటర్నెట్ లేదు": "இணையம் இல்லை", "సిబ్బంది హాజరు": "ஊழியர் வருகை", "ఇంకా ఏమీ లేవు.": "இன்னும் எதுவும் இல்லை.", "కెమెరా తెరవండి": "கேமராவைத் திறக்கவும்", "హాజరు నమోదైంది": "வருகை பதிவானது", "సగం రోజు సెలవు": "அரை நாள் விடுப்பு", "పిన్ 4 అంకెలు.": "பின் 4 இலக்கங்கள்.", "ప్రస్తుత పిన్": "தற்போதைய பின்", "సెలవు, అనుమతి": "விடுப்பு, அனுமதி", "నా అభ్యర్థనలు": "என் கோரிக்கைகள்", "సెల్ఫీ తీయండి": "செல்ஃபி எடுக்கவும்", "సిబ్బంది యాప్": "ஊழியர் ஆப்", "నెల రిజిస్టర్": "மாதப் பதிவேடு", "కొత్త వ్యక్తి": "புதிய நபர்", "ఇది HM కి వెళ్తుంది.": "இது HM-க்குச் செல்லும்.", "కారణం రాయండి.": "காரணத்தை எழுதவும்.", "సేవ్ అవుతోంది": "சேமிக்கிறது", "మొబైల్ నంబర్": "மொபைல் எண்", "సెలవు దినాలు": "விடுமுறை நாட்கள்", "మళ్ళీ తీయండి": "மீண்டும் எடுக்கவும்", "HM నిర్ణయం కోసం": "HM முடிவுக்காக", "నిర్ణయం కోసం": "முடிவுக்காக", "ఉన్నత పాఠశాల": "உயர்நிலைப் பள்ளி", "రద్దు చేశారు": "ரத்து செய்யப்பட்டது", "పేరు రాయండి.": "பெயரை எழுதவும்.", "టైమ్‌టేబుల్": "கால அட்டவணை", "వెతుకుతోంది": "தேடுகிறது", "ఆమోదించలేదు": "அனுமதிக்கப்படவில்லை", "సెట్టింగ్స్": "அமைப்புகள்", "వెళ్ళే సమయం": "புறப்படும் நேரம்", "సేవ్ అయింది": "சேமிக்கப்பட்டது", "కొత్త పిన్": "புதிய பின்", "ని. ఆలస్యం": "நிமி. தாமதம்", "నా తరగతులు": "என் வகுப்புகள்", "హాజరు సేవ్": "வருகையைச் சேமி", "ఆమోదించారు": "அனுமதிக்கப்பட்டது", "వచ్చే సమయం": "வரும் நேரம்", "ఇన్‌చార్జ్": "பொறுப்பாளர்", "పాఠశాల పని": "பள்ளி பணி", "రోజు నమోదు": "நாள் பதிவு", "హాజరు సమయం": "வருகை நேரம்", "నేను కాదు": "நான் இல்லை", "బయలుదేరడం": "புறப்படுதல்", "దొరికింది": "கிடைத்தது", "గైర్హాజరు": "வரவில்லை", "మధ్యాహ్నం": "மதியம்", "HM కి పంపండి": "HM-க்கு அனுப்பவும்", "HM కి పంపారు": "HM-க்கு அனுப்பப்பட்டது", "ఏమీ లేవు.": "எதுவும் இல்லை.", "సమయానికి": "நேரத்திற்கு", "మార్కులు": "மதிப்பெண்கள்", "హోంవర్క్": "வீட்டுப்பாடம்", "నమోదైంది": "பதிவானது", "సిబ్బంది": "ஊழியர்கள்", "మార్చండి": "மாற்றவும்", "సగం రోజు": "அரை நாள்", "తొలగించు": "நீக்கு", "స్వాగతం": "வரவேற்கிறோம்", "నా రోజు": "என் நாள்", "సమాచారం": "தகவல்", "లొకేషన్": "இருப்பிடம்", "వచ్చారు": "வந்தனர்", "ఇప్పుడు": "இப்போது", "చూపించు": "காட்டு", "మరొకరు": "வேறு ஒருவர்", "లాగిన్": "உள்நுழைவு", "తర్వాత": "அடுத்து", "సూచనలు": "அறிவிப்புகள்", "నా నెల": "என் மாதம்", "అనుమతి": "அனுமதி", "ఈ వారం": "இந்த வாரம்", "ఆలస్యం": "தாமதம்", "రాలేదు": "வரவில்லை", "మొబైల్": "மொபைல்", "త్వరలో": "விரைவில்", "హాజరు": "வருகை", "బయటకు": "புறப்பாடு", "సెలవు": "விடுப்பு", "రద్దు": "ரத்து", "నుండి": "முதல்", "కారణం": "காரணம்", "గమనిక": "குறிப்பு", "టీచర్": "ஆசிரியர்", "ఏమిటి": "என்ன", "పిన్": "பின்", "సేవ్": "சேமி", "పేరు": "பெயர்", "హోదా": "பதவி", "వరకు": "வரை", "రోజు": "நாள்", "ఉదయం": "காலை", "సరే": "சரி", "పిన్ 4 అంకెలు ఉండాలి.": "பின் 4 இலக்கங்களாக இருக்க வேண்டும்.", "ఇది సులభమైన పిన్. వేరేది ఎంచుకోండి.": "இது எளிதான பின். வேறு ஒன்றைத் தேர்ந்தெடுக்கவும்.", "పాత పిన్ కాకుండా వేరేది ఎంచుకోండి.": "பழைய பின் அல்லாமல் வேறு ஒன்றைத் தேர்ந்தெடுக்கவும்.", "ప్రస్తుత పిన్ తప్పు.": "தற்போதைய பின் தவறு."};
+// Prem, 8 Dec: each person's second language (Telugu for everyone, Tamil for Selvi). The English stays.
+const TA_KEYS = Object.keys(TA).sort((a, b) => b.length - a.length);
+const lang = () => { if (S.me && S.me.owner && !S.viewing) return 'te'; return (S.me && S.me.lang) || ((store.get('pvbg_people', []).find(p => p.mobile === (S.form || {}).mobile) || {}).lang) || 'te'; };
+const homeWords = h => HOME_WORDS.reduce((x, [a, b]) => x.split(a).join(b), String(h)).replace(/\bHM\b/g, 'In-charge');
+const tr = h => { const x = HOME ? homeWords(h) : h; return lang() === 'ta' ? TA_KEYS.reduce((y, k) => y.split(k).join(TA[k]), String(x)) : x; };
+/* ---------- state ---------- */
+const S = {view: 'boot', me: null, form: {}, day: null, list: null, mark: null};
+const isOwner = () => !!(S.me && S.me.owner);
+const isStaff = () => !!(S.me && S.me.staff_id);
+
+async function loadLv() { S.lv = await rpc('sec_leaves', {p_place: PLACE}); }
+async function loadMe() {
+  if (S.viewing) { const v = await rpc('sec_staff_view', {p_staff: S.viewing.id}); S.viewing.data = v; S.me = v.me; S.myLeaves = v.leaves; return; }
+  S.me = await rpc('sec_me');
+  S.myLeaves = S.me.staff_id ? await rpc('sec_my_leaves').catch(() => []) : [];
+  if (!isStaff() && !isOwner()) throw new Error(`This app is for ${CFG.name} staff. Please ask the main office. / ఈ యాప్ ఈ సిబ్బందికి మాత్రమే.`);
+  if (isStaff() && S.me.place && S.me.place.id && S.me.place.id !== PLACE) { location.replace(S.me.place.id === 'home' ? '../home/' : '../school/'); await new Promise(() => {}); }
+  if (isStaff()) {
+    const all = store.get('pvbg_people', []), old = all.find(p => p.mobile === S.me.mobile) || {}, people = all.filter(p => p.mobile !== S.me.mobile);
+    people.unshift({mobile: S.me.mobile, name: S.me.name, len: S.pinTyped ? S.pinTyped.length : old.len || 4, lang: S.me.lang || old.lang || 'te'});
+    store.set('pvbg_people', people.slice(0, 8));
+  }
+}
+
+/* ---------- screens ---------- */
+const V = {};
+const offline = () => navigator.onLine ? '' : '<div class="offline">No internet · ఇంటర్నెట్ లేదు</div>';
+const brand = sub => `<div class="hero"><img class="hlogo" src="logo.webp" alt="${CFG.name}"><span class="tag">${CFG.tag}</span>${sub ? `<span>${sub}</span>` : ''}</div>`;
+const bar = (title, sub, back) => `<div class="bar"><button data-go="${back || 'home'}">‹ Back</button><h1>${title}${sub ? `<small>${sub}</small>` : ''}</h1></div>${offline()}`;
+
+V.pick = () => {
+  const people = store.get('pvbg_people', []);
+  return brand('') + `<div class="pad"><h2 style="margin:6px 0 4px">Who is using the app?</h2><p class="note" style="margin-top:0">మీ పేరు నొక్కండి</p>
+    <div class="people">${people.map(p => `<button class="person" data-person="${esc(p.mobile)}"><i>${esc((p.name || '?')[0])}</i>${esc(p.name)}</button>`).join('')}
+    <button class="person" data-go="mobile"><i>+</i>Another person · మరొకరు</button></div></div>`;
+};
+V.mobile = () => brand('Log in · లాగిన్') + `<div class="pad"><div class="card">
+  <label for="mob">Mobile number · మొబైల్ నంబర్</label><input id="mob" type="tel" inputmode="numeric" maxlength="10" placeholder="10 digits" autocomplete="off">
+  <p class="note" style="margin:8px 0 0">First time? Your PIN is <b>1234</b>. You will then choose your own. · మొదటిసారి పిన్ <b>1234</b>. తర్వాత మీ సొంత పిన్ ఎంచుకోవాలి.</p>
+  <div id="loginerr" class="err"></div>
+  <button class="btn" data-act="tomobilepin">Next · తర్వాత</button>${store.get('pvbg_people', []).length ? '<button class="btn ghost" data-go="pick">Back</button>' : ''}</div></div>`;
+V.pin = () => {
+  const m = S.form.mobile, p = store.get('pvbg_people', []).find(x => x.mobile === m);
+  return `<div class="hero"><b style="font-size:26px;display:block">${esc(p ? p.name : m)}</b><span>Enter your PIN · మీ పిన్ నమోదు చేయండి</span></div><div class="pad"><div class="card">
+  <label for="pin">PIN · పిన్</label><input id="pin" class="pinbox" type="password" inputmode="numeric" maxlength="${p && p.len ? p.len : 6}" data-len="${p && p.len ? p.len : ''}" placeholder="${p && p.len ? p.len + ' digits' : '4 digits'}" autocomplete="off">
+  <p class="note" style="text-align:center;margin:6px 0 0">It logs in by itself when the PIN is complete · పిన్ పూర్తవగానే లాగిన్ అవుతుంది</p>
+  <div id="loginerr" class="err"></div><button class="btn gold" data-act="login">Log in · లాగిన్</button><button class="btn ghost" data-go="pick">Not me</button></div></div>`;
+};
+V.newpin = () => brand('') + `<div class="pad"><div class="card"><h2>Choose your own PIN · మీ సొంత పిన్ ఎంచుకోండి</h2>
+  <p class="note" style="margin-top:0">Your PIN is still the temporary one. Choose 4 digits that only you know.<br>మీకు మాత్రమే తెలిసిన 4 అంకెలు ఎంచుకోండి.</p>
+  ${S.pinTyped ? '' : '<label for="op">Current PIN · ప్రస్తుత పిన్</label><input id="op" class="pinbox" type="password" inputmode="numeric" maxlength="4" autocomplete="off">'}
+  <label for="np1">New PIN · కొత్త పిన్</label><input id="np1" class="pinbox" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+  <label for="np2">New PIN again · మళ్ళీ కొత్త పిన్</label><input id="np2" class="pinbox" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+  <div id="loginerr" class="err"></div><button class="btn gold" data-act="savepin">Save PIN · పిన్ సేవ్ చేయండి</button><button class="btn ghost" data-act="switch">Not me · నేను కాదు</button></div></div>`;
+
+const hdr = () => {
+  const name = String(S.me.name || '').trim();
+  return `<div class="hero hw"><div class="hrow"><div class="hl"><img src="icon-192.png" alt=""></div>
+    <div class="hn"><b>${CFG.name}</b><span class="tag">${CFG.tag}</span></div></div>
+    <div class="wel"><span>Welcome · స్వాగతం,</span><b>${esc(name)}</b>${S.me.designation ? `<small>${esc(S.me.designation)}</small>` : ''}</div>
+    <div class="hfoot"><small>${esc(dayText(todayISO()))}</small>${isOwner() ? `<a href="${PRS_URL}" data-keep="1" style="background:rgba(255,255,255,.15);color:#fff;border-radius:10px;padding:8px 12px;font-size:14px;text-decoration:none">PRs One</a>` : ''}<button data-act="switch">Switch user</button></div></div>${offline()}`;
+};
+
+// ----- staff home: Welcome, name, attendance, coming soon
+const markState = t => {
+  if (!t || !t.in) return `<div class="state no"><i>•</i><div>Not marked yet today<small>ఈరోజు ఇంకా హాజరు వేయలేదు</small></div></div>`;
+  if (t.in.excused) return `<div class="state ok"><i>✓</i><div>Present today<small>ఈరోజు హాజరు</small></div></div>`;
+  const a = t.in, late = a.late ? `Late by ${a.late_min} min · ${a.late_min} ని. ఆలస్యం` : 'On time · సమయానికి';
+  return `<div class="state ${a.late ? 'late' : 'ok'}"><i>${a.late ? '⏰' : '✓'}</i><div>Checked in at ${esc(timeText(a.at))}<small>${late}${a.inside === false ? ' · away from school' : ''}</small></div></div>` +
+    (t.out ? `<div class="state ok" style="margin-top:10px"><i>✓</i><div>Checked out at ${esc(timeText(t.out.at))}<small>ఇంటికి వెళ్ళే సమయం నమోదైంది</small></div></div>` : '');
+};
+const st = (num, icon, name, te, sub, o = {}) => `<button class="sb ${o.on ? 'on' : ''} ${o.done ? 'done' : ''} ${o.later ? 'later' : ''}" ${o.later ? `data-act="later"${o.msg ? ` data-msg="${esc(o.msg)}"` : ''}` : o.attrs || ''}><i>${IC(icon)}${num ? `<b class="num">${num}</b>` : ''}${o.badge ? `<em class="cnt">${o.badge}</em>` : ''}</i><span>${name}</span><small>${te}</small>${sub ? `<small class="sub">${sub}</small>` : ''}</button>`;
+const schoolBox = () => `<div class="sec"><h3>My classes <span class="te">నా తరగతులు</span></h3><div class="sgrid four">
+      ${(S.me.my_classes || []).length ? st(0, 'school', 'My classes', 'నా తరగతులు', 'Class teacher: ' + esc(S.me.my_classes.map(c => c.name + (c.students ? ` · ${c.students} students` : '')).join(', ')), {on: 0, attrs: 'data-go="myclass"'}) : st(0, 'school', 'My classes', 'నా తరగతులు', '', {later: 1})}${(S.me.my_classes || []).length ? st(0, 'check', 'Students’ attendance', 'విద్యార్థుల హాజరు', (S.me.my_classes || []).map(c => `${S.me.my_classes.length > 1 ? c.name + ': ' : ''}Morning ${c.am ? '✓' : '–'} · Afternoon ${c.pm ? '✓' : '–'}`).join(' | '), {on: (S.me.my_classes || []).some(c => !c.am || !c.pm) ? 1 : 0, attrs: 'data-go="satt"'}) : st(0, 'check', 'Students’ attendance', 'విద్యార్థుల హాజరు', '', {later: 1})}${st(0, 'pen', 'Marks', 'మార్కులు', '', {later: 1})}${st(0, 'book', 'Homework', 'హోంవర్క్', '', {later: 1})}</div></div>`;
+V.home = () => {
+  if (isOwner() && !isStaff()) return V.office();
+  const p = S.me.place || {}, t = S.me.today || {}, lt = S.me.leave_today, off = lt && ['leave', 'on_duty', 'absent'].includes(lt.kind) && !t.in;
+  const mine = S.myLeaves || [], wait = mine.filter(l => l.status === 'pending').length, outSet = !!p.check_out;
+  const attTile = off ? st(1, 'clock', 'Attendance', 'హాజరు', esc(KIND[lt.kind][0]) + ' today', {done: 1, attrs: `data-act="info" data-msg="${esc(KIND[lt.kind][0])} today – approved"`})
+    : t.in && t.in.excused ? st(1, 'clock', 'Attendance', 'హాజరు', 'Present ✓', {done: 1, attrs: 'data-act="info" data-msg="Present today"'})
+    : t.in ? st(1, 'clock', 'Attendance', 'హాజరు', esc(timeText(t.in.at)) + (t.in.late ? ' · late' : ' ✓'), {done: 1, attrs: `data-act="info" data-msg="Checked in at ${esc(timeText(t.in.at))}"`})
+    : st(1, 'clock', 'Attendance', 'హాజరు', 'Check in', {on: 1, attrs: 'data-act="startmark" data-kind="in"'});
+  const mc = S.me.my_classes || [], ct = mc.length > 0, amDone = ct && mc.every(c => c.am), pmDone = ct && mc.every(c => c.pm), oN = ct ? 4 : 3;
+  const halfOff = lt && ['half_day', 'permission', 'on_duty', 'leave', 'absent'].includes(lt.kind), needEnd = ct && !(amDone && pmDone) && !halfOff;
+  const leaveTile = st(ct ? 0 : 2, 'leave', 'Leave & permission', 'సెలవు, అనుమతి', wait ? `${wait} waiting` : 'Ask', {attrs: 'data-go="myleave"'});
+  const stuTiles = !ct ? '' : st(2, 'check', 'Students – Morning', 'విద్యార్థులు – ఉదయం', amDone ? 'Saved ✓' : 'Mark at 9:15', {done: amDone, on: !amDone && !!t.in, attrs: 'data-go="satt"'})
+    + st(3, 'check', 'Students – Day end', 'విద్యార్థులు – రోజు ముగింపు', pmDone ? 'Saved ✓' : 'Mark after lunch', {done: pmDone, on: amDone && !pmDone, attrs: 'data-go="satt"'});
+  const outTile = !outSet ? st(oN, 'door', 'Check out', 'బయటకు', 'Time not set yet', {later: 1, msg: 'The check-out time will be set by the school.'})
+    : t.out ? st(oN, 'door', 'Check out', 'బయటకు', esc(timeText(t.out.at)) + ' ✓', {done: 1, attrs: `data-act="info" data-msg="Checked out at ${esc(timeText(t.out.at))}"`})
+    : !t.in ? st(oN, 'door', 'Check out', 'బయటకు', 'After ' + esc(hhmm12(p.check_out)), {attrs: 'data-act="info" data-msg="Check in first."'})
+    : needEnd ? st(oN, 'door', 'Check out', 'బయటకు', 'Save day-end attendance first', {attrs: 'data-act="info" data-msg="First save your class attendance – Morning and Day end (steps 2 and 3)."'})
+    : st(oN, 'door', 'Check out', 'బయటకు', 'After ' + esc(hhmm12(p.check_out)), {on: 1, attrs: 'data-act="startmark" data-kind="out"'});
+  const boss = S.me.approver ? `<div class="sec"><h3>${S.me.hm ? 'Head Master' : 'In charge today'} <span class="te">${S.me.hm ? 'ప్రధానోపాధ్యాయులు' : 'ఈరోజు ఇన్‌చార్జ్'}</span></h3><div class="sgrid four">
+      ${st(0, 'clock', 'Staff attendance', 'సిబ్బంది హాజరు', '', {attrs: 'data-go="att"'})}${st(0, 'leave', 'Leaves & permissions', 'సెలవులు, అనుమతులు', '', {badge: S.me.waiting || 0, attrs: 'data-go="leaves"'})}${HOME ? '' : st(0, 'school', 'Classes & in-charge', 'తరగతులు, ఇన్‌చార్జ్‌లు', '', {attrs: 'data-go="classes"'}) + st(0, 'check', 'Students’ attendance', 'విద్యార్థుల హాజరు', '', {attrs: 'data-go="sday"'})}</div></div>` : '';
+  const todayCard = off ? `<div class="state ok"><i>${IC('leave', 24)}</i><div>${esc(KIND[lt.kind][0])} today<small>${esc(KIND[lt.kind][1])} · ${lt.kind === 'absent' ? 'written by the HM' : 'approved'}</small></div></div>`
+    : markState(t) + (lt ? `<p class="note" style="margin:8px 0 0">Today: ${esc(leaveWhat(lt))} (approved)</p>` : '') + (!t.in ? `<p class="note" style="margin:8px 0 0">Tap <b>1 · Attendance</b> to check in. School time ${esc(hhmm12(p.check_in))}.</p>` : '');
+  return hdr() + `<div class="pad"><div class="card">${todayCard}</div>
+    <div class="sec"><h3>My day <span class="te">నా రోజు – step by step</span></h3><div class="sgrid">${attTile}${ct ? stuTiles + outTile + leaveTile : leaveTile + outTile}</div></div>
+    ${boss}
+    ${HOME ? `<div class="sec"><h3>Girls <span class="te">అమ్మాయిలు</span></h3><div class="sgrid four">${st(0, 'people', 'Roll call', 'హాజరు పట్టిక', '', {later: 1})}${st(0, 'leave', 'Sick in hostel', 'అనారోగ్యం', '', {later: 1})}${st(0, 'door', 'Leave passes', 'సెలవు పాస్', '', {later: 1})}${st(0, 'family', 'Visitors', 'సందర్శకులు', '', {later: 1})}</div></div>` : schoolBox()}
+    <div class="sec"><h3>Information <span class="te">సమాచారం</span></h3><div class="sgrid four">
+      ${st(0, 'bell', 'Notices', 'సూచనలు', '', {later: 1})}${HOME ? '' : st(0, 'calendar', 'Holidays', 'సెలవు దినాలు', '', {attrs: 'data-go="hols"'}) + st(0, 'clock', 'Timetable', 'టైమ్‌టేబుల్', '', {attrs: 'data-go="tt"'})}${st(0, 'chart', 'My month', 'నా నెల', '', {later: 1})}</div></div>
+    <p class="note" style="text-align:center">Greyed icons are coming soon · బూడిద రంగువి త్వరలో వస్తాయి</p></div>`;
+};
+V.myleave = () => {
+  const mine = S.myLeaves || [];
+  return bar('Leave & permission', 'సెలవు, అనుమతి', 'home') + `<div class="pad">
+    <button class="btn gold big" data-go="ask" style="margin-top:0">${IC('leave', 24)} Ask for leave or permission</button>
+    <h3 class="h3">My requests · నా అభ్యర్థనలు</h3>
+    ${mine.map(l => leaveCard(l, l.status === 'pending' ? `<button class="btn red" data-act="cancelmine" data-id="${l.id}" style="margin-top:8px;min-height:44px;font-size:15px">${S.confirmId === l.id ? 'Tap again to cancel' : 'Cancel this request'}</button>` : '')).join('') || '<div class="card note">No requests yet. · ఇంకా ఏమీ లేవు.</div>'}</div>`;
+};
+
+// ----- marking: selfie + location + save
+V.mark = () => {
+  const m = S.mark, out = m.kind === 'out';
+  return bar(out ? 'Check out · బయలుదేరడం' : 'Mark attendance · హాజరు', esc(S.me.name)) + `<div class="pad"><div class="card">
+    <div class="step ${m.photo ? 'done' : ''}"><b>${m.photo ? '✓' : '1'}</b><div><b style="width:auto;height:auto;background:none;color:inherit;display:inline;font-size:16px">Take a selfie · సెల్ఫీ తీయండి</b>
+      <p class="note" style="margin:2px 0 0">Your face should be clear. · మీ ముఖం స్పష్టంగా కనబడాలి.</p></div></div>
+    <input id="cam" type="file" accept="image/*" capture="user" hidden>
+    ${m.photo ? `<img class="shot" src="${m.photo}" alt="Your selfie">` : ''}
+    <button class="btn ${m.photo ? 'ghost' : 'gold'}" data-act="cam">${IC('camera', 22)} ${m.photo ? 'Take again · మళ్ళీ తీయండి' : 'Open camera · కెమెరా తెరవండి'}</button>
+    <div class="step ${m.pos ? 'done' : ''}" style="margin-top:16px"><b>${m.pos ? '✓' : '2'}</b><div><b style="width:auto;height:auto;background:none;color:inherit;display:inline;font-size:16px">Location · లొకేషన్</b>
+      <p class="note" style="margin:2px 0 0">${m.pos ? `Found (within ${Math.round(m.pos.acc)} m) · దొరికింది` : m.posErr ? esc(m.posErr) : 'Finding your location… · వెతుకుతోంది…'}</p></div></div>
+    ${m.posErr ? '<button class="btn ghost" data-act="relocate">Try location again · మళ్ళీ ప్రయత్నించండి</button>' : ''}
+    ${m.needReason ? `<label for="why">You are ${esc(metres(m.needReason))} away from the school. Why? · మీరు పాఠశాలకు దూరంగా ఉన్నారు. ఎందుకు?</label><textarea id="why" placeholder="e.g. Exam duty at another school">${esc(m.reason || '')}</textarea>` : ''}
+    <div id="markerr" class="err"></div>
+    <button class="btn big" data-act="savemark" ${m.photo && m.pos ? '' : 'disabled'}>${out ? 'Save check out · సేవ్' : 'Save attendance · హాజరు సేవ్'}</button></div></div>`;
+};
+V.marked = () => {
+  const r = S.mark.result, out = S.mark.kind === 'out';
+  return hdr() + `<div class="pad"><div class="card" style="text-align:center"><div style="font-size:54px;line-height:1">${r.late ? '⏰' : '✅'}</div>
+    <h2 style="font-size:20px;margin:10px 0 4px">${out ? 'Checked out · నమోదైంది' : 'Attendance marked · హాజరు నమోదైంది'}</h2>
+    <p style="margin:0;font-size:17px">at ${esc(timeText(r.at))}</p>
+    ${out ? '' : `<p style="margin:6px 0 0;font-weight:700;color:${r.late ? 'var(--late)' : 'var(--ok)'}">${r.late ? `Late by ${r.late_min} min · ${r.late_min} ని. ఆలస్యం` : 'On time · సమయానికి'}</p>`}
+    <button class="btn" data-go="home">Done · సరే</button></div></div>`;
+};
+
+// ----- main office: today's attendance
+const chip = s => {
+  if (!s.in) return s.leave ? leaveChip(s.leave) : '<span class="chip no">Not yet</span>';
+  if (s.in.excused) return '<span class="chip ok">Present ✓</span>';
+  const t = timeText(s.in.at);
+  if (s.in.inside === false) return `<span class="chip away">${esc(t)} · away</span>`;
+  return s.in.late ? `<span class="chip late">${esc(t)} · late ${s.in.late_min}m</span>` : `<span class="chip ok">${esc(t)} ✓</span>`;
+};
+const IC = (() => {
+  const P = {
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    leave: '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M9 14.8l2 2 4-4"/>',
+    people: '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M15.8 13.6c2.7.2 4.7 2.3 4.7 5"/>',
+    phone: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M10.5 17.5h3"/>',
+    school: '<path d="M3.5 10.5L12 5l8.5 5.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-4.5h4V20"/><path d="M12 5V2.5h2.5"/>',
+    check: '<rect x="5.5" y="4.5" width="13" height="16" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M9 12.5l2 2 4-4"/>',
+    pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
+    camera: '<path d="M4 8.5h3l1.5-2.5h7L17 8.5h3v10.5H4z"/><circle cx="12" cy="13.5" r="3.3"/>',
+    book: '<path d="M5 4.5h11.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h11.5"/><path d="M9 8.5h6M9 11.5h4"/>',
+    grad: '<path d="M2.5 9.5L12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5v4c0 1.5 2.5 3 5.5 3s5.5-1.5 5.5-3v-4"/><path d="M21.5 9.5v5"/>',
+    office: '<rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M9 7.5h2M13 7.5h2M9 11h2M13 11h2M9 14.5h2M13 14.5h2"/><path d="M10.5 20.5v-3h3v3"/>',
+    door: '<path d="M6 21V4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21"/><path d="M4 21h16"/><circle cx="14.5" cy="12.5" r=".9"/>',
+    bell: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+    calendar: '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M8 13.5h2M12 13.5h2M16 13.5h.5M8 16.5h2M12 16.5h2"/>',
+    chart: '<path d="M4 20h16"/><rect x="6" y="11" width="3" height="7" rx=".8"/><rect x="11" y="7" width="3" height="11" rx=".8"/><rect x="16" y="13" width="3" height="5" rx=".8"/>',
+    pen: '<path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13.5 6.5l4 4"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    family: '<circle cx="8" cy="7.5" r="2.5"/><circle cx="16" cy="7.5" r="2.5"/><circle cx="12" cy="13" r="2"/><path d="M3.5 18.5c0-2.8 2-4.8 4.5-4.8M20.5 18.5c0-2.8-2-4.8-4.5-4.8M9 20c0-1.9 1.3-3.3 3-3.3s3 1.4 3 3.3"/>'
+  };
+  return (n, s = 30) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;vertical-align:-.2em">${P[n] || ''}</svg>`;
+})();
+const KIND = {leave: ['Leave', 'సెలవు'], half_day: ['Half day', 'సగం రోజు సెలవు'], permission: ['Permission', 'అనుమతి'], on_duty: ['On school duty', 'పాఠశాల పని మీద బయట'], absent: ['Absent', 'గైర్హాజరు']};
+const STATUS = {pending: ['Waiting for HM', 'HM నిర్ణయం కోసం', 'pd'], approved: ['Approved', 'ఆమోదించారు', 'ok'], rejected: ['Not approved', 'ఆమోదించలేదు', 'away'], cancelled: ['Cancelled', 'రద్దు', 'no']};
+const shortDay = iso => new Intl.DateTimeFormat('en-IN', {...IST, weekday: 'short', day: 'numeric', month: 'short'}).format(new Date(iso + 'T12:00:00+05:30')).replace(/,/g, '');
+const whenText = ts => new Intl.DateTimeFormat('en-IN', {...IST, day: 'numeric', month: 'short'}).format(new Date(ts)) + ', ' + timeText(ts);
+const days = l => { const n = Math.round((new Date(l.to + 'T12:00:00Z') - new Date(l.from + 'T12:00:00Z')) / 864e5) + 1; return l.from === l.to ? shortDay(l.from) : `${shortDay(l.from)} – ${shortDay(l.to)} (${n} days)`; };
+const leaveWhat = l => l.kind === 'half_day' ? (l.part ? `Half day (${l.part === 'morning' ? 'morning' : 'afternoon'})` : 'Half day')
+  : l.kind === 'permission' ? (l.perm === 'come_late' ? `Permission: coming late, by ${hhmm12(l.perm_time)}` : `Permission: leaving early, at ${hhmm12(l.perm_time)}`) : KIND[l.kind][0];
+const stChip = l => `<span class="chip ${STATUS[l.status][2]}">${STATUS[l.status][0]}</span>`;
+const leaveCard = (l, actions) => `<div class="lv"><div class="lvh"><b>${esc(l.name)}</b>${stChip(l)}</div>
+  <div><b style="font-weight:600">${esc(leaveWhat(l))}</b> · ${esc(days(l))}</div>
+  ${l.reason ? `<div class="note">“${esc(l.reason)}”</div>` : ''}
+  <div class="note">${l.asked_by_owner ? 'Written by Prem' : l.asked_by && l.asked_by !== l.name ? 'Written by ' + esc(l.asked_by) : 'Asked'} · ${esc(whenText(l.asked_at))}${l.decided_at && l.status !== 'pending' && !(l.asked_by && l.asked_by !== l.name) && !l.asked_by_owner ? ` · ${STATUS[l.status][0]} ${l.decided_by_owner ? 'by Prem' : l.decided_by ? 'by ' + esc(l.decided_by) : ''}${l.overruled ? ' (changed by Prem)' : ''}` : ''}${l.decision_note ? ` – “${esc(l.decision_note)}”` : ''}</div>
+  ${actions || ''}</div>`;
+const leaveChip = l => l.kind === 'absent' ? '<span class="chip away">Absent</span>' : l.kind === 'leave' ? '<span class="chip lv">On leave</span>'
+  : l.kind === 'on_duty' ? '<span class="chip lv">On duty</span>' : l.kind === 'half_day' ? `<span class="chip lv">Half day (${l.part === 'morning' ? 'am' : 'pm'})</span>` : '<span class="chip lv">Permission</span>';
+const CODE = {P: ['P', 'ok', 'Present'], PL: ['P', 'late', 'Late'], D: ['OD', 'ok', 'On school duty'], L: ['L', 'lv', 'Leave'], HD: ['½', 'lv', 'Half day'],
+  A: ['A', 'away', 'Absent'], N: ['–', 'nr', 'No record'], T: ['·', 'no', 'Not yet today'], H: ['H', 'off', 'Holiday'], F: ['', 'fut', '']};
+const mondayOf = iso => addDays(iso, -((new Date(iso + 'T12:00:00+05:30').getUTCDay() + 6) % 7));
+const wdName = iso => new Intl.DateTimeFormat('en-IN', {...IST, weekday: 'short'}).format(new Date(iso + 'T12:00:00+05:30')).slice(0, 2);
+const num = n => { n = +n || 0; return n % 1 ? n.toFixed(1) : String(n); };
+const monthName = (y, m) => new Intl.DateTimeFormat('en-IN', {month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(Date.UTC(y, m - 1, 15)));
+const canEdit = () => isOwner() || (S.me && S.me.approver);
+const cellBtn = (r, day, c, back, withDay) => { const [code, manual] = c, k = CODE[code] || CODE.N, tap = canEdit() && !['H', 'F'].includes(code);
+  return `<button class="rc c-${k[1]}" ${tap ? `data-act="setday" data-id="${r.id}" data-day="${day}" data-code="${code}" data-back="${back}"` : 'disabled'} aria-label="${esc(r.name)} ${day}: ${k[2]}">${withDay ? `${+day.slice(8)}<small>${k[0]}</small>` : k[0]}${manual ? '<sup>✎</sup>' : ''}</button>`; };
+const legend = () => `<p class="legend"><span class="rc c-ok">P</span>Present <span class="rc c-late">P</span>Late <span class="rc c-lv">L</span>Leave <span class="rc c-lv">½</span>Half day <span class="rc c-ok">OD</span>On duty <span class="rc c-away">A</span>Absent <span class="rc c-nr">–</span>No record <span class="rc c-off">H</span>Holiday · ✎ entered by hand${canEdit() ? ' · <b>Tap a box to enter or correct a day.</b>' : ''}</p>`;
+const tile = (go, icon, name, te, opt = {}) => `<button class="sb ${opt.later ? 'later' : ''}" ${opt.later ? 'data-act="later"' : `data-go="${go}"`}><i>${IC(icon)}${opt.badge ? `<em class="cnt">${opt.badge}</em>` : ''}</i><span>${name}</span><small>${te}</small>${opt.sub ? `<small><b style="color:var(--hd)">${opt.sub}</b></small>` : ''}</button>`;
+const SELFIE = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 340"><rect width="300" height="340" fill="#e8edf3"/><circle cx="150" cy="128" r="62" fill="#b8c2cf"/><path d="M36 340c0-72 52-116 114-116s114 44 114 116z" fill="#b8c2cf"/><text x="150" y="322" text-anchor="middle" font-family="sans-serif" font-size="20" fill="#5b6478">her selfie</text></svg>');
+
+const clsSub = lv => { if (!S.cls) return ''; const cs = S.cls.classes.filter(c => c.level === lv); const n = cs.reduce((a, c) => a + (c.students || 0), 0); return `${cs.filter(c => c.in_charge).length}/${cs.length} set${n ? ' · ' + n + ' students' : ''}`; };
+const schoolBoxes = p => `<div class="sec sec-blue"><h3>High School <span class="te">ఉన్నత పాఠశాల</span></h3><div class="sgrid">
+      ${tile('classes:high', 'school', 'Classes & in-charge', 'తరగతులు, ఇన్‌చార్జ్‌లు', {sub: clsSub('high')})}${tile('sday:high', 'check', 'Attendance', 'విద్యార్థుల హాజరు', {sub: 'Students · today'})}${tile('tt', 'clock', 'Timetable', 'టైమ్‌టేబుల్', {sub: '2026–27'})}</div></div>
+    <div class="sec sec-orange"><h3>Primary School <span class="te">ప్రాథమిక పాఠశాల</span></h3><div class="sgrid">
+      ${tile('classes:primary', 'school', 'Classes & in-charge', 'తరగతులు, ఇన్‌చార్జ్‌లు', {sub: clsSub('primary')})}${tile('sday:primary', 'check', 'Attendance', 'విద్యార్థుల హాజరు', {sub: 'Students · today'})}</div></div>`;
+// main office home: boxes like PVBG (PhonePe style)
+V.office = () => {
+  const L = S.list, staff = L ? L.staff.filter(s => s.active) : [], inn = staff.filter(s => s.in);
+  const p = (L && L.place) || {}, waiting = L ? L.waiting : S.me.waiting;
+  return hdr() + `<div class="pad">
+    <div class="sec sec-green"><h3>Staff <span class="te">సిబ్బంది</span></h3><div class="sgrid four">
+      ${tile('att', 'clock', 'Attendance', 'హాజరు', {sub: L ? `${inn.length}/${staff.length} today` : ''})}
+      ${tile('leaves', 'leave', 'Leaves & permissions', 'సెలవులు, అనుమతులు', {badge: waiting || 0})}
+      ${tile('staff', 'people', 'Staff list', 'సిబ్బంది జాబితా')}
+      ${tile('preview', 'phone', 'See staff app', 'సిబ్బంది యాప్')}</div></div>
+    ${HOME ? `<div class="sec sec-blue"><h3>Girls <span class="te">అమ్మాయిలు</span></h3><div class="sgrid four">${tile('', 'people', 'Girls register', 'అమ్మాయిల జాబితా', {later: 1})}${tile('', 'check', 'Roll call', 'హాజరు పట్టిక', {later: 1})}${tile('', 'leave', 'Sick in hostel', 'అనారోగ్యం', {later: 1})}${tile('', 'door', 'Leave passes', 'సెలవు పాస్', {later: 1})}</div></div>` : schoolBoxes(p)}
+    <div class="sec sec-grey"><h3>Settings <span class="te">సెట్టింగ్స్</span></h3><div class="sgrid">
+      ${tile('place', 'pin', 'School location & times', 'లొకేషన్, సమయాలు', {sub: 'In by ' + esc(hhmm12((p.check_in || '09:15').slice(0, 5)))})}</div></div>
+  </div>`;
+};
+
+// main office: everyone's attendance for a day
+const weekTable = () => {
+  const R = S.wk;
+  if (!R) return '<div class="card note">Loading the week… · వారం లోడ్ అవుతోంది…</div>';
+  return `<h3 class="h3">This week · ఈ వారం <span style="font-weight:400">(${esc(shortDay(R.from))} – ${esc(shortDay(R.to))})</span></h3>
+  <div class="card reg"><table><thead><tr><th>Name</th>${R.days.map(d => `<th class="${d.off ? 'off' : ''}">${wdName(d.day)}<br>${+d.day.slice(8)}</th>`).join('')}<th class="pt">P/T</th></tr></thead>
+  <tbody>${R.staff.map(r => `<tr><td class="nm">${esc(r.name)}</td>${r.cells.map((c, i) => `<td>${cellBtn(r, R.days[i].day, c, 'att')}</td>`).join('')}<td class="pt">${num(r.present)}/${R.working}</td></tr>`).join('')}</tbody></table>
+  ${legend()}<p class="legend" style="margin-top:2px">P/T = days present / working days so far (Sundays and holidays not counted).</p>
+  <button class="btn ghost" data-go="month">Month register · నెల రిజిస్టర్</button></div>`;
+};
+V.att = () => {
+  const L = S.list, staff = L ? L.staff.filter(s => s.active) : [], inn = staff.filter(s => s.in), late = inn.filter(s => s.in.late && !(s.leave && s.leave.kind === 'permission' && s.leave.perm === 'come_late'));
+  const away = staff.filter(s => !s.in && s.leave);
+  const p = L && L.place;
+  return bar('Staff attendance · సిబ్బంది హాజరు', 'PV Schools', 'office') + `<div class="pad">${L && L.holiday ? `<div class="soon" style="margin-bottom:12px"><b>Holiday: ${esc(L.holiday)}</b></div>` : ''}
+    <div class="daynav"><button data-act="day" data-n="-1" aria-label="Day before">‹</button><b>${esc(dayText(S.day))}${S.day === todayISO() ? ' · Today' : ''}</b><button data-act="day" data-n="1" aria-label="Next day" ${S.day >= todayISO() ? 'disabled' : ''}>›</button></div>
+    ${!L ? '<div class="card note">Loading…</div>' : `
+    <div class="sum" style="grid-template-columns:repeat(4,1fr)"><div><b>${inn.length}/${staff.length}</b><span>Came · వచ్చారు</span></div><div><b style="color:var(--late)">${late.length}</b><span>Late · ఆలస్యం</span></div><div><b style="color:#1a3e8c">${away.length}</b><span>Leave · సెలవు</span></div><div><b>${staff.length - inn.length - away.length}</b><span>Not yet · రాలేదు</span></div></div>
+    ${p && p.lat == null && isOwner() ? '<div class="soon" style="margin-bottom:12px"><b>School location is not set yet.</b> Attendance is saved with each person’s location; set the school point to see who is at school. <button class="btn gold" data-go="place" style="margin-top:10px">Set school location</button></div>' : ''}
+    <div class="card" style="padding:4px 12px">${staff.map(s => `<button class="row" data-person-id="${s.id}"><div class="nm"><b>${esc(s.name)}</b><small>${esc(s.designation || '')}${s.has_login ? '' : ' · no login yet'}${s.in && s.leave ? ' · ' + esc(leaveWhat(s.leave)) : ''}</small></div>${chip(s)}</button>`).join('') || '<p class="note">No staff yet.</p>'}</div>
+    <p class="note" style="text-align:center;margin-top:-4px">Check-in time ${esc(hhmm12(p && p.check_in && p.check_in.slice(0, 5)))}${p && p.check_out ? ' · Check-out ' + esc(hhmm12(p.check_out.slice(0, 5))) : ' · Check-out time not set yet'}. ${isOwner() ? 'Tap a name to see the selfie.' : 'Tap a name for details.'}</p>`}
+    ${weekTable()}</div>`;
+};
+
+// main office: pick a teacher, then see her app exactly as she sees it now (view only, like PVBG's "Viewing … app")
+V.preview = () => {
+  const L = S.list, staff = L ? L.staff.filter(s => s.active) : [];
+  return bar('See staff app', 'సిబ్బంది యాప్ చూడండి', 'office') + `<div class="pad"><p class="note" style="margin:0 0 10px">Tap a name to open her app exactly as she sees it now. View only – nothing can be changed.</p>
+    <div class="card" style="padding:4px 12px">${staff.map(s => `<button class="row" data-act="viewas" data-id="${s.id}"><div class="nm"><b>${esc(s.name)}</b><small>${esc(s.designation || '')} · ${!s.has_login ? 'no login yet' : s.last_login ? 'opened ' + esc(whenText(s.last_login)) : 'not opened yet'}${s.has_login && s.must_change_pin ? ' · PIN 1234' : ''}</small></div>${chip(s)}</button>`).join('') || '<p class="note">No staff yet.</p>'}</div></div>`;
+};
+const vaBar = () => { const v = S.viewing && S.viewing.data; if (!v) return '';
+  const seen = !v.has_login ? 'No login yet' : (v.last_login ? 'Opened ' + whenText(v.last_login) : 'Not opened yet') + (v.pin_chosen ? ' · own PIN' : ' · PIN 1234');
+  return `<div class="vabar"><div><b>${IC('eye', 20)} Viewing ${esc(v.me.name)}’s app – view only</b><small>You can open every screen. Nothing can be saved. ${esc(seen)}.</small></div><button data-act="vaexit">Exit</button></div>`; };
+function exitView() { if (S.ownerState) Object.assign(S, S.ownerState); S.viewing = null; S.ownerState = null; }
+
+V.who = () => {
+  const s = S.list.staff.find(x => x.id === S.pid); if (!s) return V.office();
+  const part = (k, a) => !a ? '' : `<div class="card"><h2>${k === 'in' ? 'Check in' : 'Check out'} · ${a.excused ? 'Present' : esc(timeText(a.at))}</h2>
+    ${k === 'in' ? (a.excused ? `<div class="kv"><span>Time</span><b style="color:var(--ok)">Not counted${a.excuse_note ? ' – ' + esc(a.excuse_note) : ''}</b></div>` : `<div class="kv"><span>Time</span><b style="color:${a.late ? 'var(--late)' : 'var(--ok)'}">${a.late ? 'Late by ' + a.late_min + ' min' : 'On time'}</b></div>`) : ''}
+    ${a.manual ? `<div class="kv"><span>Written</span><b>By hand in the register${a.note ? ' – “' + esc(a.note) + '”' : ''}</b></div>` : `<div class="kv"><span>Place</span><b>${a.inside == null ? 'School location not set' : a.inside ? 'At school' : 'Away from school'}${a.distance_m != null ? ' · ' + esc(metres(a.distance_m)) : ''}</b></div>`}
+    ${a.reason ? `<div class="kv"><span>Reason</span><b>${esc(a.reason)}</b></div>` : ''}
+    ${a.photo ? `<img class="shot" data-photo="${esc(a.photo)}" alt="Selfie of ${esc(s.name)}">` : ''}</div>`;
+  return bar(esc(s.name), esc(s.designation || ''), 'att') + `<div class="pad">${s.leave ? `<div class="card"><h2>${esc(leaveWhat(s.leave))}</h2>${s.leave.reason ? `<p class="note" style="margin:0">“${esc(s.leave.reason)}”</p>` : ''}</div>` : ''}
+    ${part('in', s.in) || '<div class="card note">Not marked on this day. · ఈరోజు హాజరు లేదు.</div>'}${part('out', s.out)}
+    ${!s.in && !s.leave ? `<button class="btn ghost" data-act="recfor" data-id="${s.id}">Write leave or absent for this day</button>` : ''}
+    ${isOwner() ? `<button class="btn ghost" data-act="editp" data-id="${s.id}">Edit name or designation</button>` : ''}</div>`;
+};
+
+// ----- main office: staff list with edit
+V.staff = () => {
+  const all = S.list ? S.list.staff : [];
+  const row = s => `<button class="row" data-act="editp" data-id="${s.id}"><div class="nm"><b>${esc(s.name)}</b><small>${esc(s.designation || 'No designation')} · ${s.mobile ? esc(s.mobile.replace(/(\d{5})(\d{5})/, '$1 $2')) : 'no mobile'}${s.check_out ? ' · Out ' + esc(hhmm12(s.check_out)) : ''}${s.has_login && s.must_change_pin ? ' · PIN not chosen yet' : ''}</small></div><span class="chip no">Edit</span></button>`;
+  const on = all.filter(s => s.active), off = all.filter(s => !s.active);
+  return bar('Staff list · సిబ్బంది', 'PV Schools', 'office') + `<div class="pad"><div class="card" style="padding:4px 12px">${on.map(row).join('') || '<p class="note">No staff yet.</p>'}</div>
+    <button class="btn gold" data-act="editp" data-id="">+ Add a person · కొత్త వ్యక్తి</button>
+    ${off.length ? `<h3 style="margin:18px 0 8px;font-size:15px;color:var(--mute)">Taken off the list</h3><div class="card" style="padding:4px 12px">${off.map(row).join('')}</div>` : ''}</div>`;
+};
+V.editp = () => {
+  const s = S.edit || {};
+  return bar(s.id ? 'Edit · మార్చండి' : 'Add a person · కొత్త వ్యక్తి', esc(s.name || ''), 'staff') + `<div class="pad"><div class="card">
+    <label for="en">Name · పేరు</label><input id="en" value="${esc(s.name || '')}" autocomplete="off">
+    <label for="ed">Designation · హోదా</label><input id="ed" value="${esc(s.designation || '')}" placeholder="e.g. English teacher" autocomplete="off">
+    <label for="em">Mobile number (for the login) · మొబైల్</label><input id="em" type="tel" inputmode="numeric" maxlength="10" value="${esc(s.mobile || '')}" placeholder="10 digits" autocomplete="off">
+    <p class="note" style="margin:6px 0 0">A new or changed number gets a login. The first PIN is 1234; the person must choose their own at the first login.</p>
+    ${s.id ? `<label for="elang">Second language in her app</label><select id="elang"><option value="te" ${s.lang !== 'ta' ? 'selected' : ''}>English + Telugu</option><option value="ta" ${s.lang === 'ta' ? 'selected' : ''}>English + Tamil</option></select>` : ''}
+    ${s.id ? `<label style="display:flex;gap:10px;align-items:center;font-weight:600;margin-top:16px"><input id="ehm" type="checkbox" ${s.hm ? 'checked' : ''} style="width:24px;min-height:24px;height:24px"> Head Master – approves leaves and permissions</label>` : ''}
+    ${s.id ? `<label for="eout">Own check-out time (leave empty = school time${S.list && S.list.place && S.list.place.check_out ? ' ' + esc(hhmm12(S.list.place.check_out.slice(0, 5))) : ''})</label><input id="eout" type="time" value="${esc(s.check_out || '')}">` : ''}
+    <div id="editerr" class="err"></div>
+    <button class="btn gold" data-act="savep">Save · సేవ్</button>
+    ${s.id && s.has_login ? '<button class="btn ghost" data-act="resetpin">Forgot PIN: reset to 1234</button>' : ''}
+    ${s.id ? (s.active ? `<button class="btn red" data-act="offp">${S.confirmOff ? 'Tap again to take off the list' : 'Take off the list (left the school)'}</button>` : '<button class="btn ghost" data-act="onp">Put back on the list</button>') : ''}
+    </div></div>`;
+};
+
+// ----- leave and permission forms
+const kindChoices = (f, kinds) => `<div class="choices">${kinds.map(k => `<button type="button" data-act="fset" data-k="kind" data-v="${k}" class="${f.kind === k ? 'on' : ''}">${KIND[k][0]}<small>${KIND[k][1]}</small></button>`).join('')}</div>`;
+const leaveFields = (f, minDay) => {
+  const k = f.kind, d = (id, v, lab) => `<label for="f_${id}">${lab}</label><input id="f_${id}" type="date" value="${esc(v || '')}" ${minDay ? `min="${minDay}"` : ''}>`;
+  if (k === 'leave' || k === 'on_duty') return `<div class="two">${d('from', f.from, 'From · నుండి')}${d('to', f.to || f.from, 'To · వరకు')}</div>`;
+  if (k === 'half_day') return d('from', f.from, 'Day · రోజు') + `<div class="choices" style="margin-top:10px">${['morning', 'afternoon'].map(v => `<button type="button" data-act="fset" data-k="part" data-v="${v}" class="${f.part === v ? 'on' : ''}">${v === 'morning' ? 'Morning<small>ఉదయం</small>' : 'Afternoon<small>మధ్యాహ్నం</small>'}</button>`).join('')}</div>`;
+  if (k === 'permission') return d('from', f.from, 'Day · రోజు') + `<div class="choices" style="margin-top:10px">${['come_late', 'leave_early'].map(v => `<button type="button" data-act="fset" data-k="perm" data-v="${v}" class="${f.perm === v ? 'on' : ''}">${v === 'come_late' ? 'Coming late<small>ఆలస్యంగా వస్తాను</small>' : 'Leaving early<small>ముందుగా వెళ్తాను</small>'}</button>`).join('')}</div>
+    <label for="f_time">${f.perm === 'leave_early' ? 'Leaving at · వెళ్ళే సమయం' : 'Will come by · వచ్చే సమయం'}</label><input id="f_time" type="time" value="${esc(f.time || (f.perm === 'leave_early' ? '15:00' : '10:00'))}">`;
+  return d('from', f.from, 'Day · రోజు');
+};
+const newForm = () => ({kind: 'leave', from: todayISO(), to: todayISO(), part: 'morning', perm: 'come_late', time: '', reason: '', incharge: '', staff: ''});
+V.ask = () => {
+  const f = S.f || (S.f = newForm()), hm = S.me.hm, needIc = INCHARGE_ON && hm && ['leave', 'half_day', 'on_duty'].includes(f.kind);
+  const others = ((S.lv && S.lv.staff) || []).filter(x => x.id !== S.me.staff_id);
+  return bar('Ask for leave or permission', 'సెలవు / అనుమతి అడగండి', 'myleave') + `<div class="pad"><div class="card">
+    <label style="margin-top:0">What do you need? · మీకు ఏమి కావాలి?</label>${kindChoices(f, ['leave', 'half_day', 'permission', 'on_duty'])}
+    ${leaveFields(f, addDays(todayISO(), -7))}
+    <label for="f_reason">Reason · కారణం</label><textarea id="f_reason" placeholder="e.g. Going to the bank">${esc(f.reason || '')}</textarea>
+    ${needIc ? `<label for="f_incharge">Who will be in charge while you are away? · మీరు లేనప్పుడు ఇన్‌చార్జ్ ఎవరు?</label><select id="f_incharge"><option value="">Choose a teacher</option>${others.map(x => `<option value="${x.id}" ${f.incharge === x.id ? 'selected' : ''}>${esc(x.name)}${x.designation ? ' – ' + esc(x.designation) : ''}</option>`).join('')}</select>
+      <p class="note" style="margin:6px 0 0">She can approve leaves and see staff attendance on those days only. Prem sees your leave.</p>` : `<p class="note" style="margin:10px 0 0">It goes to the Head Master. Prem also sees it. · ఇది HM కి వెళ్తుంది.</p>`}
+    <div id="formerr" class="err"></div>
+    <button class="btn gold big" data-act="sendask">${hm ? 'Save · సేవ్' : 'Send to HM · HM కి పంపండి'}</button></div></div>`;
+};
+V.leaves = () => {
+  const L = S.lv, own = isOwner(), hm = own || (S.me && S.me.hm);
+  if (!L) return bar('Leaves & permissions', 'సెలవులు, అనుమతులు', 'office') + '<div class="pad"><div class="card note">Loading…</div></div>';
+  const act = l => {
+    if (l.status === 'pending') return l.staff_id === S.me.staff_id ? '<p class="note">Your own request – Prem will see it.</p>'
+      : `<input id="note-${l.id}" placeholder="Note (optional) · గమనిక" style="margin-top:8px;min-height:42px;padding:8px 10px"><div class="two"><button class="btn" data-act="decide" data-id="${l.id}" data-ok="1">✓ Approve</button><button class="btn red" data-act="decide" data-id="${l.id}" data-ok="0">✗ Not approve</button></div>`;
+    if (own && l.status === 'approved') return `<div class="two"><button class="btn red" data-act="cancellv" data-id="${l.id}">${S.confirmId === l.id ? 'Tap again' : 'Cancel it'}</button><button class="btn ghost" data-act="decide" data-id="${l.id}" data-ok="0">Not approve</button></div>`;
+    if (own && l.status === 'rejected') return `<div class="two"><button class="btn" data-act="decide" data-id="${l.id}" data-ok="1">Approve instead</button><span></span></div>`;
+    if (!own && l.status === 'approved' && !l.decided_by_owner && l.to >= todayISO()) return `<button class="btn red" data-act="cancellv" data-id="${l.id}" style="margin-top:8px;min-height:44px;font-size:15px">${S.confirmId === l.id ? 'Tap again to cancel' : 'Cancel it'}</button>`;
+    return '';
+  };
+  return bar('Leaves & permissions', 'సెలవులు, అనుమతులు', 'office') + `<div class="pad">
+    <h3 class="h3" style="margin-top:4px">Waiting for a decision · నిర్ణయం కోసం (${L.waiting.length})</h3>
+    ${L.waiting.map(l => leaveCard(l, act(l))).join('') || '<div class="card note">Nothing waiting. · ఏమీ లేవు.</div>'}
+    <button class="btn gold" data-act="newrec">+ Write leave, permission or absent for a teacher</button>
+    ${INCHARGE_ON ? `<h3 class="h3">In charge when the HM is away · HM లేనప్పుడు ఇన్‌చార్జ్</h3>
+    <div class="card">${L.incharge.map(i => `<div class="mini"><span><b>${esc(i.name)}</b> · ${esc(days(i))}</span>${hm ? `<button data-act="cancelic" data-id="${i.id}">${S.confirmId === i.id ? 'Tap again' : 'Remove'}</button>` : ''}</div>`).join('') || '<p class="note" style="margin:0">No one is set.</p>'}
+      ${hm ? '<button class="btn ghost" data-go="incharge">Put a teacher in charge · ఇన్‌చార్జ్‌ను పెట్టండి</button>' : ''}</div>` : ''}
+    <h3 class="h3">Last 2 weeks and coming · ఇటీవలివి, రాబోయేవి</h3>
+    ${L.recent.map(l => leaveCard(l, act(l))).join('') || '<div class="card note">None yet.</div>'}
+    ${own ? '<p class="note" style="text-align:center">You see everything and can change any decision. Nothing waits for you.</p>' : ''}</div>`;
+};
+V.record = () => {
+  const f = S.f || (S.f = newForm()), staff = ((S.lv && S.lv.staff) || []).filter(x => isOwner() || x.id !== S.me.staff_id);
+  return bar('Write for a teacher', 'టీచర్ కోసం నమోదు', 'leaves') + `<div class="pad"><div class="card">
+    <label for="f_staff" style="margin-top:0">Teacher · టీచర్</label><select id="f_staff"><option value="">Choose</option>${staff.map(x => `<option value="${x.id}" ${f.staff === x.id ? 'selected' : ''}>${esc(x.name)}${x.designation ? ' – ' + esc(x.designation) : ''}</option>`).join('')}</select>
+    <label>What · ఏమిటి</label>${kindChoices(f, ['leave', 'half_day', 'permission', 'on_duty', 'absent'])}
+    ${leaveFields(f, '')}
+    <label for="f_reason">Reason · కారణం${f.kind === 'absent' ? ' (optional)' : ''}</label><textarea id="f_reason" placeholder="e.g. Asked on WhatsApp – going to the bank">${esc(f.reason || '')}</textarea>
+    <p class="note" style="margin:8px 0 0">This is saved as approved at once.${isOwner() ? '' : ' Prem also sees it.'}</p>
+    <div id="formerr" class="err"></div>
+    <button class="btn gold big" data-act="saverec">Save · సేవ్</button></div></div>`;
+};
+V.incharge = () => {
+  const f = S.f || (S.f = newForm()), staff = ((S.lv && S.lv.staff) || []).filter(x => !x.hm);
+  return bar('Put a teacher in charge', 'ఇన్‌చార్జ్', 'leaves') + `<div class="pad"><div class="card">
+    <label for="f_staff" style="margin-top:0">Teacher · టీచర్</label><select id="f_staff"><option value="">Choose</option>${staff.map(x => `<option value="${x.id}" ${f.staff === x.id ? 'selected' : ''}>${esc(x.name)}${x.designation ? ' – ' + esc(x.designation) : ''}</option>`).join('')}</select>
+    <div class="two"><label for="f_from">From · నుండి<input id="f_from" type="date" value="${esc(f.from)}" min="${todayISO()}"></label><label for="f_to">To · వరకు<input id="f_to" type="date" value="${esc(f.to || f.from)}" min="${todayISO()}"></label></div>
+    <p class="note" style="margin:8px 0 0">On these days she can approve leaves and permissions and see staff attendance. It ends by itself.</p>
+    <div id="formerr" class="err"></div>
+    <button class="btn gold big" data-act="saveic">Save · సేవ్</button></div></div>`;
+};
+
+// ----- register: month, one person's month, enter a day
+V.month = () => {
+  const R = S.mreg, {y, m} = S.mon;
+  return bar('Month register · నెల రిజిస్టర్', 'PV Schools', 'att') + `<div class="pad">
+    <div class="daynav"><button data-act="mon" data-n="-1" aria-label="Month before">‹</button><b>${esc(monthName(y, m))}</b><button data-act="mon" data-n="1" aria-label="Next month" ${R && R.to >= todayISO() ? 'disabled' : ''}>›</button></div>
+    ${!R ? '<div class="card note">Loading…</div>' : `
+    <p class="note" style="margin:0 2px 8px">Working days so far: <b>${R.working}</b> (Sundays and holidays not counted). Tap a name to see and fill her days.</p>
+    <div class="card reg mtab"><table><thead><tr><th>Name</th><th class="pt">P/T</th><th>Late</th><th>Leave</th><th>Absent</th><th>No rec.</th></tr></thead>
+    <tbody>${R.staff.map(r => `<tr class="tap" data-act="pmonth" data-id="${r.id}"><td class="nm">${esc(r.name)}</td><td class="pt">${num(r.present)}/${R.working}</td><td>${r.late || ''}</td><td>${+r.leave ? num(r.leave) : ''}</td><td>${r.absent || ''}</td><td class="${r.norec ? 'nr' : ''}">${r.norec || ''}</td></tr>`).join('')}</tbody></table>
+    <p class="legend">No rec. = working days with nothing written yet.${canEdit() ? ' Tap the name and fill those days.' : ''}</p></div>
+    <h3 class="h3">Holidays this month · సెలవు దినాలు</h3>
+    <div class="card">${R.holidays.map(h => `<div class="mini"><span><b>${esc(shortDay(h.day))}</b> · ${esc(h.name)}</span>${canEdit() ? `<button data-act="delhol" data-day="${h.day}">${S.confirmId === h.day ? 'Tap again' : 'Remove'}</button>` : ''}</div>`).join('') || '<p class="note" style="margin:0">None marked. Sundays are always off.</p>'}
+      ${canEdit() ? `<div class="two" style="margin-top:6px"><label for="hd_day">Day<input id="hd_day" type="date" value="${esc((S.hol && S.hol.day) || '')}" min="${R.from}" max="${R.to}"></label><label for="hd_name">Holiday name<input id="hd_name" value="${esc((S.hol && S.hol.name) || '')}" placeholder="e.g. Christmas"></label></div>
+      <button class="btn ghost" data-act="addhol">Mark as holiday for everyone</button>` : ''}</div>`}</div>`;
+};
+V.pmonth = () => {
+  const R = S.mreg, r = R && R.staff.find(x => x.id === S.pmid);
+  if (!r) return V.month();
+  const lead = (new Date(R.from + 'T12:00:00Z').getUTCDay() + 6) % 7;
+  return bar(esc(r.name), esc(monthName(S.mon.y, S.mon.m)), 'month') + `<div class="pad">
+    <div class="sum" style="grid-template-columns:repeat(4,1fr)"><div><b>${num(r.present)}/${R.working}</b><span>Present</span></div><div><b style="color:var(--late)">${r.late}</b><span>Late</span></div><div><b style="color:#1a3e8c">${num(r.leave)}</b><span>Leave</span></div><div><b style="color:var(--red)">${r.absent + r.norec}</b><span>Absent / no rec.</span></div></div>
+    <div class="card"><div class="cal">${['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(w => `<b>${w}</b>`).join('')}${'<span></span>'.repeat(lead)}
+      ${r.cells.map((c, i) => cellBtn(r, R.days[i].day, c, 'pmonth', true)).join('')}</div>${legend()}</div></div>`;
+};
+V.setday = () => {
+  const x = S.sd, opts = [['present', 'Present', 'హాజరు'], ['late', 'Late', 'ఆలస్యం'], ['absent', 'Absent', 'గైర్హాజరు'], ['leave', 'Leave', 'సెలవు'], ['half_day', 'Half day', 'సగం రోజు'], ['on_duty', 'On school duty', 'పాఠశాల పని'], ['clear', 'Remove what is written', 'తొలగించు']];
+  return bar('Enter a day · రోజు నమోదు', `${esc(x.name)} · ${esc(dayText(x.day))}`, x.back) + `<div class="pad"><div class="card">
+    <div class="kv"><span>Now · ఇప్పుడు</span><b>${esc((CODE[x.code] || CODE.N)[2])}</b></div>
+    <label>Change to · మార్చండి</label><div class="choices">${opts.map(o => `<button type="button" data-act="sdset" data-v="${o[0]}" class="${x.status === o[0] ? 'on' : ''}">${o[1]}<small>${o[2]}</small></button>`).join('')}</div>
+    <label for="sd_note">Note (optional) · గమనిక</label><input id="sd_note" value="${esc(x.note || '')}" placeholder="e.g. From the old register">
+    <p class="note" style="margin:8px 0 0">Selfie marks cannot be changed here. A day inside a longer leave is changed in Leaves & permissions.</p>
+    <div id="formerr" class="err"></div><button class="btn gold big" data-act="saveday">Save · సేవ్</button></div></div>`;
+};
+
+// ----- classes and class in-charge (HM and main office); the teacher's own classes
+V.classes = () => {
+  const C = S.cls, lv = S.lvl;
+  if (!C) return bar('Classes & in-charge', 'తరగతులు, ఇన్‌చార్జ్‌లు', 'home') + '<div class="pad"><div class="card note">Loading…</div></div>';
+  const group = (level, label, te) => { const cs = C.classes.filter(c => c.level === level), set = cs.filter(c => c.in_charge).length;
+    return `<h3 class="h3">${label} · ${te} <span style="font-weight:400">(${set}/${cs.length} set)</span></h3>
+    <div class="card" style="padding:4px 12px">${cs.map(c => `<button class="row" data-act="editclass" data-id="${c.id}"><div class="nm"><b>${esc(c.name)}</b><small>${c.students || 0} students · విద్యార్థులు</small></div>${c.in_charge_name ? `<span class="chip ok">${esc(c.in_charge_name)}</span>` : '<span class="chip away">Not set</span>'}</button>`).join('')}</div>`; };
+  return bar('Classes & in-charge', 'తరగతులు, ఇన్‌చార్జ్‌లు', 'home') + `<div class="pad">
+    ${!lv || lv === 'high' ? group('high', 'High School', 'ఉన్నత పాఠశాల') : ''}
+    ${!lv || lv === 'primary' ? group('primary', 'Primary School', 'ప్రాథమిక పాఠశాల') : ''}
+    <p class="note" style="margin:0 2px 12px">Tap a class to choose its class in-charge. Sections (A, B) can be added inside a class.</p>
+    <h3 class="h3">Teachers and their classes</h3>
+    <div class="card">${C.staff.map(x => `<div class="mini"><span><b>${esc(x.name)}</b>${x.designation ? ' · ' + esc(x.designation) : ''}</span><span>${x.classes.length ? esc(x.classes.join(', ')) : '–'}</span></div>`).join('')}</div></div>`;
+};
+V.editclass = () => {
+  const C = S.cls, c = C && C.classes.find(x => x.id === S.cid);
+  if (!c) return V.classes();
+  const base = c.name.split(' ')[0];
+  return bar(esc(c.name), 'Class in-charge · క్లాస్ ఇన్‌చార్జ్', 'classes') + `<div class="pad"><div class="card">
+    <label for="ci_staff" style="margin-top:0">Class in-charge (class teacher) · క్లాస్ టీచర్</label>
+    <select id="ci_staff"><option value="">– Not set –</option>${C.staff.map(x => `<option value="${x.id}" ${c.in_charge === x.id ? 'selected' : ''}>${esc(x.name)}${x.designation ? ' – ' + esc(x.designation) : ''}${x.classes.length && !x.classes.includes(c.name) ? ' (already ' + esc(x.classes.join(', ')) + ')' : ''}</option>`).join('')}</select>
+    <div id="formerr" class="err"></div>
+    <button class="btn gold big" data-act="saveclass">Save · సేవ్</button></div>
+    <div class="card"><h2>Students · విద్యార్థులు</h2><p class="note" style="margin-top:0">${c.students || 0} students in ${esc(c.name)}.</p>
+      <button class="btn ghost" data-act="students" data-id="${c.id}">See the students' list ›</button></div>
+    <div class="card"><h2>Sections</h2><p class="note" style="margin-top:0">${c.section ? `${esc(base)} has ${c.sections} sections.` : 'This class has no sections.'}</p>
+      <button class="btn ghost" data-act="addsec" data-grade="${c.grade}">${c.section ? `Add one more section to ${esc(base)}` : `Split ${esc(base)} into sections A and B`}</button>
+      ${c.section ? `<button class="btn red" data-act="remsec" data-id="${c.id}">${S.confirmId === c.id ? 'Tap again to remove ' + esc(c.name) : 'Remove section ' + esc(c.name)}</button>` : ''}</div></div>`;
+};
+V.myclass = () => {
+  const mc = S.me.my_classes || [];
+  return bar('My classes · నా తరగతులు', esc(S.me.name), 'home') + `<div class="pad"><div class="card"><h2>Class teacher of · మీరు క్లాస్ టీచర్</h2>
+    ${mc.map(c => `<button class="row" data-act="students" data-id="${c.id}"><i style="color:var(--green)">${IC('school', 24)}</i><div class="nm"><b>${esc(c.name)}</b><small>${c.students || 0} students · ${c.level === 'high' ? 'High School · ఉన్నత పాఠశాల' : 'Primary School · ప్రాథమిక పాఠశాల'}</small></div><span>›</span></button>`).join('') || '<p class="note">No class yet.</p>'}</div></div>`;
+};
+V.students = () => {
+  const X = S.stu, back = S.stuBack || 'home';
+  if (!X) return bar('Students · విద్యార్థులు', '', back) + '<div class="pad"><div class="card note">Loading…</div></div>';
+  const c = X.class, st = X.students;
+  return bar(esc(c.name) + ' class', `${st.length} students · విద్యార్థులు${c.in_charge_name ? ' · Class teacher: ' + esc(c.in_charge_name) : ''}`, back) + `<div class="pad">
+    <div class="card" style="padding:4px 12px">${st.map(x => `<button class="row" data-act="editstu" data-id="${x.id}"><span class="roll">${x.roll}</span><div class="nm"><b>${esc(x.name)}${x.initial ? ' ' + esc(x.initial) : ''}</b></div><span style="color:var(--mute)">›</span></button>`).join('') || '<p class="note">No students yet.</p>'}</div>
+    <button class="btn ghost" data-act="newstu">+ Add a student · విద్యార్థిని చేర్చండి</button>
+    <p class="note" style="margin:10px 2px">Roll number, then the name and initial. Tap a name to correct it.</p>
+    <div class="soon"><b>Coming next · త్వరలో</b><p style="margin:6px 0 0">Attendance in the morning and afternoon, marks and progress cards will come here step by step.<br>ఉదయం–మధ్యాహ్నం హాజరు, మార్కులు త్వరలో ఇక్కడ వస్తాయి.</p></div></div>`;
+};
+const SST = {absent: ['Absent', 'గైర్హాజరు'], sick: ['Sick (in hostel)', 'అనారోగ్యం'], hostel: ['In hostel – other', 'హాస్టల్‌లో'], leave: ['Gone home (leave)', 'ఇంటికి సెలవు']};
+const schip = st => st ? `<span class="sch ${st === 'sick' ? 'hostel' : st}">${SST[st][0]}</span>` : '<span class="sch p">Present</span>';
+const DVAL = (am, pm, id) => { const a = am && am[id], b = pm && pm[id]; if (!a || !b) return ['–', '']; const v = (a === 'p' ? .5 : 0) + (b === 'p' ? .5 : 0); return v === 1 ? ['P', 'p'] : v === .5 ? ['½', 'h'] : ['A', 'a']; };
+const half = n => String(n).replace('.5', '½').replace(/^0½$/, '½');
+const EDITR = ['Marked wrong by mistake', 'Came late (after attendance)', 'Went out after attendance (sick / sent)'];
+const SV = v => v === 'p' ? '✓' : v === 'absent' || !v ? '✗' : '✗ ' + SST[v][0];
+// one class: ✓ / ✗ for morning and afternoon (day end); saved columns are locked, a change needs a reason
+V.satt = () => {
+  const A = S.sa, back = S.saBack || 'home';
+  if (!A) return bar('Students’ attendance', 'విద్యార్థుల హాజరు', back) + '<div class="pad"><div class="card note">Loading…</div></div>';
+  const st = A.students, V2 = S.saV, boss = S.viewing ? !!(S.me && S.me.approver) : A.boss, mc = (S.me && S.me.my_classes) || [], ed = A.can_save, T = st.length;
+  const locked = k => A[k].taken && !S.saEdit[k], cnt = (k, f) => st.filter(x => f(V2[k][x.id])).length;
+  const head = k => { const p = cnt(k, v => v === 'p'), x = cnt(k, v => v && v !== 'p'), left = T - p - x;
+    return left === T ? '–' : left ? `${p}✓ ${x}✗ <small style="font-size:12px;color:var(--late)">${left} left</small>` : `${p}/${T}`; };
+  const full = k => st.every(x => V2[k][x.id]);
+  const dayTot = full('am') && full('pm') ? st.reduce((a, x) => a + (V2.am[x.id] === 'p' ? .5 : 0) + (V2.pm[x.id] === 'p' ? .5 : 0), 0) : null;
+  const dirty = ['am', 'pm'].filter(k => S.saDirty[k]);
+  const lab = k => k === 'am' ? 'Morning' : 'Afternoon (day end)';
+  const sline = k => A[k].taken ? `saved ${esc(timeText(A[k].at))} · ${esc(A[k].by)}${S.saEdit[k] ? ' · <b style="color:var(--late)">editing – ' + esc(S.saEdit[k]) + '</b>' : ' · 🔒'}` : S.saDirty[k] ? '<b style="color:var(--late)">not saved yet</b>' : 'not marked';
+  const away = (x, k) => { const v = A[k].taken && !S.saDirty[k] && V2[k][x.id]; return v && v !== 'p' ? `${k === 'am' ? 'M' : 'A'}: ${SST[v.s][0]}${v.n ? ' – ' + esc(v.n) : ''}` : ''; };
+  const quick = k => !ed ? '<span></span>' : A[k].taken ? (S.saEdit[k] ? '<span class="note" style="margin:0;font-size:11px;text-align:center">editing</span>' : `<button class="allb" data-act="saedit" data-ses="${k}">✎ Edit</button>`)
+    : k === 'pm' && full('am') ? `<button class="allb" data-act="sacopy" data-ses="pm">Same as M</button>` : `<button class="allb" data-act="saall" data-ses="${k}">✓ All</button>`;
+  const ask = S.saAsk ? `<div class="card" style="border-color:var(--late)"><h2>Why change the saved ${lab(S.saAsk).toLowerCase()} attendance?</h2><p class="note" style="margin-top:0">This is saved with your name and the time. మార్పుకు కారణం.</p>
+      <div class="rsn">${[...EDITR, 'Other'].map(r => `<button data-act="sapick" data-v="${esc(r)}" class="${S.saPick === r ? 'on' : ''}">${esc(r)}</button>`).join('')}</div>
+      ${S.saPick === 'Other' ? `<input id="sa_other" maxlength="120" value="${esc(S.saOther || '')}" placeholder="Write the reason">` : ''}
+      <div id="formerr" class="err"></div><button class="btn gold" data-act="saeditgo">Start changing</button><button class="btn ghost" data-act="saeditno">Cancel</button></div>` : '';
+  return bar(esc(A.class.name) + ' class · Attendance', 'విద్యార్థుల హాజరు' + (A.class.in_charge_name ? ' · Class teacher: ' + esc(A.class.in_charge_name) : ''), back) + `<div class="pad">
+    ${!boss && mc.length > 1 ? `<div class="seg">${mc.map(c => `<button data-act="saclass" data-id="${c.id}" class="${c.id === S.clsId ? 'on' : ''}">${esc(c.name)}</button>`).join('')}</div>` : ''}
+    <div class="daynav"><button data-act="saday" data-n="-1" aria-label="Day before" ${boss || (A.open_from && A.day > A.open_from) ? '' : 'disabled'}>‹</button><b>${esc(dayText(A.day))}${A.day === A.today ? ' · Today' : ''}</b><button data-act="saday" data-n="1" aria-label="Next day" ${A.day >= A.today ? 'disabled' : ''}>›</button></div>
+    ${!boss && A.open_from && A.open_from < A.today && A.day === A.today ? `<p class="note" style="margin:-4px 2px 10px">Earlier days from ${esc(dayText(A.open_from))} are open – tap ‹ to enter them from your register.</p>` : ''}
+    ${A.off ? `<div class="soon"><b>Holiday: ${esc(A.off)}</b><p style="margin:6px 0 0">No attendance on this day.</p></div></div>` : `
+    ${A.checked_out ? '<div class="state late" style="margin-bottom:10px"><i>🔒</i><div>You have checked out<small>Today’s attendance is closed for you. The HM can correct it.</small></div></div>' : ''}
+    ${ask}
+    <div class="sum" style="grid-template-columns:repeat(3,1fr)"><div><b>${head('am')}</b><span>Morning · ఉదయం</span></div><div><b>${head('pm')}</b><span>Day end · మధ్యాహ్నం</span></div><div><b style="color:var(--ok)">${dayTot == null ? '–' : half(dayTot) + '/' + T}</b><span>Day · రోజు</span></div></div>
+    <p class="note" style="margin:0 2px 4px">Morning: ${sline('am')}<br>Afternoon: ${sline('pm')}</p>
+    ${ed && (!A.am.taken || !A.pm.taken || S.saEdit.am || S.saEdit.pm) ? '<p class="note" style="margin:0 2px 8px">Tap once for ✓ (in class), again for ✗ (not in class). Every girl needs ✓ or ✗ before saving. Tap a ✗ girl’s name for the reason.</p>' : ''}
+    <div class="card" style="padding:2px 10px">
+      <div class="sag hd"><span>No.</span><span>Name</span><span>Morning</span><span>Day end</span><span>Day</span></div>
+      ${ed ? `<div class="sag" style="padding:6px 0"><span></span><span></span>${quick('am')}${quick('pm')}<span></span></div>` : ''}
+      ${st.map(x => { const dv = DVAL(V2.am, V2.pm, x.id), sub = [away(x, 'am'), away(x, 'pm')].filter(Boolean).join(' · '), out = [V2.am[x.id], V2.pm[x.id]].some(v => v && v !== 'p');
+        const box = k => { const v = V2[k][x.id], lk = locked(k) || !ed; return `<button class="cb ${v === 'p' ? 'on' : v ? 'off' : ''} ${lk ? 'lk' : ''}" data-act="satick" data-id="${x.id}" data-ses="${k}" aria-label="${k === 'am' ? 'Morning' : 'Afternoon'} ${esc(x.name)}" ${lk ? 'disabled' : ''}>${v === 'p' ? '✓' : v ? '✗' : ''}</button>`; };
+        return `<div class="sag"><span class="roll" style="width:28px;height:28px;font-size:13px">${x.roll}</span><div class="nmx"><button class="${out ? 'lnk' : ''}" data-act="child" data-id="${x.id}">${esc(x.name)}${x.initial ? ' ' + esc(x.initial) : ''}</button>${sub ? `<small>${sub}</small>` : ''}</div>${box('am')}${box('pm')}<span class="dv ${dv[1]}">${dv[0]}</span></div>`; }).join('') || '<p class="note">No students in this class yet.</p>'}
+    </div>
+    ${ed && st.length && dirty.length ? `<div class="savebar"><button class="btn gold big" data-act="savesatt">Save ${dirty.map(k => k === 'am' ? 'morning' : 'day end').join(' & ')} · సేవ్</button></div>` : ''}
+    ${!ed && !A.checked_out && st.length ? '<p class="note">This day is closed for you. The HM can correct it.</p>' : ''}
+    ${A.log && A.log.length ? `<h3 class="h3">Changes after saving · మార్పులు</h3><div class="card">${A.log.map(l => `<div class="mini" style="display:block"><b>${l.session === 'am' ? 'Morning' : 'Day end'} · ${esc(timeText(l.at))} · ${esc(l.by || '')}</b><br><small>${esc(l.reason)}: ${l.changes.map(c => `${esc(c.name)} ${SV(c.from)} → ${SV(c.to)}`).join(', ')}</small></div>`).join('')}</div>` : ''}
+    </div>`}`;
+};
+// one girl's record: reason for the day, this month, remarks
+V.child = () => {
+  const R = S.ch, back = S.chBack || 'satt';
+  if (!R) return bar('Student record', 'విద్యార్థి వివరాలు', back) + '<div class="pad"><div class="card note">Loading…</div></div>';
+  const x = R.student, day = S.chDay || R.today, dd = R.days.find(d => d.day === day), away = dd && ((dd.am && dd.am.s !== 'present') || (dd.pm && dd.pm.s !== 'present'));
+  const cur = away ? ((dd.am && dd.am.s !== 'present' && dd.am) || dd.pm) : null, pick = S.chPick || (cur && cur.s) || 'absent';
+  let tot = 0, got = 0; R.days.forEach(d => ['am', 'pm'].forEach(k => { if (d[k]) { tot += .5; if (d[k].s === 'present') got += .5; } }));
+  const offDays = R.days.filter(d => (d.am && d.am.s !== 'present') || (d.pm && d.pm.s !== 'present'));
+  const sw = v => v && v.s !== 'present' ? `${SST[v.s][0]}${v.n ? ' – ' + esc(v.n) : ''}` : v ? 'Present' : '–';
+  const [yy, mm] = R.from.split('-').map(Number), canEditDay = R.boss || (day === R.today ? !R.checked_out : !!(S.sa && S.sa.day === day && S.sa.can_save));
+  return bar(esc(x.name + (x.initial ? ' ' + x.initial : '')), `${esc(x.class)} class · Roll ${x.roll}${x.in_charge_name ? ' · Class teacher: ' + esc(x.in_charge_name) : ''}`, back) + `<div class="pad">
+    <div class="card"><h2>${esc(dayText(day))}${day === R.today ? ' · Today' : ''}</h2>
+      ${!dd ? '<p class="note" style="margin:0">Attendance not saved for this day yet.</p>' : `<div class="mini"><span>Morning · ఉదయం</span><span>${sw(dd.am)}</span></div><div class="mini"><span>Afternoon · మధ్యాహ్నం</span><span>${sw(dd.pm)}</span></div>`}
+      ${away && !canEditDay && R.checked_out ? '<p class="note" style="margin:10px 0 0">You have checked out – the HM can change the reason.</p>' : ''}
+      ${away && canEditDay ? `<p class="note" style="margin:10px 0 0"><b>Why was she not in class?</b> · ఎందుకు రాలేదు?</p>
+      <div class="rsn">${Object.keys(SST).map(k => `<button data-act="chpick" data-v="${k}" class="${pick === k ? 'on' : ''}">${SST[k][0]}</button>`).join('')}</div>
+      <input id="ch_note" maxlength="120" value="${esc(S.chNote != null ? S.chNote : (cur && cur.n) || '')}" placeholder="${pick === 'leave' ? 'With whom, till when' : pick === 'sick' ? 'e.g. fever – nurse informed' : 'Reason / details'}">
+      <div id="formerr" class="err"></div><button class="btn gold big" data-act="savechday">Save reason · సేవ్</button>` : ''}</div>
+    <div class="card"><h2>Remarks · గమనికలు</h2>
+      <textarea id="ch_rem" rows="3" maxlength="500" placeholder="Write a remark about her – health, behaviour, studies, parents' visit…"></textarea>
+      <div id="remerr" class="err"></div><button class="btn ghost" data-act="addrem">+ Add remark</button>
+      ${R.notes.map(n => `<div class="mini" style="display:block"><small style="color:var(--mute)">${esc(dayText(n.day))} · ${esc(n.by || '')}</small><br>${esc(n.note)}${n.mine && n.day === R.today || R.boss ? ` <button class="btn ghost" style="display:inline-block;width:auto;padding:2px 8px;margin:4px 0 0;font-size:12px" data-act="delrem" data-id="${n.id}">${S.confirmId === n.id ? 'Tap again to remove' : 'Remove'}</button>` : ''}</div>`).join('') || '<p class="note" style="margin:8px 0 0">No remarks yet.</p>'}</div>
+    <div class="card"><div class="daynav" style="margin:0 0 8px"><button data-act="chmon" data-n="-1" aria-label="Month before">‹</button><b>${monthName(yy, mm)}</b><button data-act="chmon" data-n="1" aria-label="Next month" ${R.from.slice(0, 7) >= R.today.slice(0, 7) ? 'disabled' : ''}>›</button></div>
+      <div class="sum" style="grid-template-columns:repeat(2,1fr);margin:0 0 8px"><div><b style="color:var(--ok)">${half(got)}/${half(tot)}</b><span>Days present · హాజరు</span></div><div><b style="color:var(--red)">${offDays.length}</b><span>Days not in class</span></div></div>
+      ${offDays.map(d => `<div class="mini" style="display:block"><b>${esc(dayText(d.day))}</b><br><small>Morning: ${sw(d.am)} · Afternoon: ${sw(d.pm)}</small></div>`).join('') || '<p class="note" style="margin:0">In class every day this month.</p>'}
+      ${(R.edits || []).length ? `<p class="note" style="margin:10px 0 4px"><b>Changes after saving</b></p>${R.edits.map(e => `<div class="mini" style="display:block"><small>${esc(dayText(e.day))} · ${e.session === 'am' ? 'Morning' : 'Day end'} · ${SV(e.from)} → ${SV(e.to)} · ${esc(e.reason)} · ${esc(e.by || '')}</small></div>`).join('')}` : ''}</div>
+  </div>`;
+};
+// whole school (or one level) for a day: HM and main office
+V.sday = () => {
+  const D = S.sd2, lv = S.sdLvl;
+  const t = lv === 'high' ? 'High School' : lv === 'primary' ? 'Primary School' : 'Students’ attendance';
+  if (!D) return bar(t, 'విద్యార్థుల హాజరు', 'home') + '<div class="pad"><div class="card note">Loading…</div></div>';
+  const cs = D.classes.filter(c => !lv || c.level === lv), ab = D.absentees.filter(a => !lv || a.level === lv);
+  const tot = cs.reduce((a, c) => a + c.total, 0), sumS = k => cs.reduce((a, c) => a + (c[k].taken ? c[k].present : 0), 0), done = k => cs.filter(c => c[k].taken).length;
+  const cell = x => x.taken ? `<b style="color:${x.present === x.total ? 'var(--ok)' : 'var(--ink)'}">${x.present}/${x.total}</b>` : '<span class="chip away">Not marked</span>';
+  const how = x => x ? `${SST[x.s][0]}${x.n ? ' – ' + esc(x.n) : ''}` : '';
+  return bar(t, 'విద్యార్థుల హాజరు · Students', 'home') + `<div class="pad">
+    <div class="daynav"><button data-act="sdday" data-n="-1" aria-label="Day before">‹</button><b>${esc(dayText(D.day))}${D.day === D.today ? ' · Today' : ''}</b><button data-act="sdday" data-n="1" aria-label="Next day" ${D.day >= D.today ? 'disabled' : ''}>›</button></div>
+    ${D.off ? `<div class="soon"><b>Holiday: ${esc(D.off)}</b></div></div>` : `
+    <div class="sum" style="grid-template-columns:repeat(2,1fr)"><div><b>${sumS('am')}/${tot}</b><span>Morning present (${done('am')}/${cs.length} classes)</span></div><div><b>${sumS('pm')}/${tot}</b><span>Afternoon present (${done('pm')}/${cs.length} classes)</span></div></div>
+    <div class="card" style="padding:4px 12px">${cs.map(c => `<button class="row" data-act="satclass" data-id="${c.id}"><div class="nm"><b>${esc(c.name)}</b><small>${esc(c.in_charge_name || 'No class teacher')}</small></div><div style="text-align:right;font-size:13px;line-height:1.7">Morning ${cell(c.am)}<br>Afternoon ${cell(c.pm)}</div></button>`).join('') || '<p class="note">No classes with students.</p>'}</div>
+    <h3 class="h3">Not in class · తరగతిలో లేనివారు (${ab.length})</h3>
+    <div class="card">${ab.map(a => `<div class="mini" style="display:block"><b>${esc(a.name)}${a.initial ? ' ' + esc(a.initial) : ''}</b> · ${esc(a.class)}, roll ${a.roll}<br><small>${a.am ? 'Morning: ' + how(a.am) : 'Morning: present'}${a.pm ? ' · Afternoon: ' + how(a.pm) : D.classes.find(c => c.name === a.class && c.pm.taken) ? ' · Afternoon: present' : ''}</small></div>`).join('') || '<p class="note" style="margin:0">Everyone marked is in class.</p>'}</div>
+    <p class="note">Tap a class to see or correct its attendance.</p></div>`}`;
+};
+const BRK = {'Break': 'Break · విరామం', 'Lunch break': 'Lunch break · భోజన విరామం'};
+V.tt = () => {
+  const T = S.tt, back = 'home';
+  if (!T) return bar('Timetable', 'టైమ్‌టేబుల్ · 2026–27', back) + '<div class="pad"><div class="card note">Loading…</div></div>';
+  const me = isStaff() && S.me ? S.me.staff_id : null, mine = T.rows.filter(r => r.staff_id === me);
+  const mode = S.ttMode || (mine.length ? 'me' : 'class');
+  const what = r => r.subject ? esc(r.subject) : r.duty ? esc(r.duty) : '<span style="color:var(--mute)">(subject not given)</span>';
+  const brk = pn => T.breaks && T.breaks[pn] && pn < T.periods ? `<div class="ttbrk">${esc(BRK[T.breaks[pn]] || T.breaks[pn])}</div>` : '';
+  const list = (rows, label) => { let h = ''; for (let pn = 1; pn <= T.periods; pn++) { const rs = rows.filter(r => r.period === pn);
+      h += rs.map(r => `<div class="mini"><span><b>Period ${pn}</b></span><span style="text-align:right">${label(r)}</span></div>`).join('') || `<div class="mini"><span><b>Period ${pn}</b></span><span style="color:var(--mute)">Free</span></div>`; h += brk(pn); } return h; };
+  const groupBy = (rows, key) => rows.reduce((m, r) => { (m[r[key]] = m[r[key]] || []).push(r); return m; }, {});
+  let body = '';
+  if (mode === 'me') {
+    const subj = groupBy(mine.filter(r => r.subject), 'subject');
+    body = `<div class="card"><h2>What I teach · నేను బోధించేవి</h2>${Object.entries(subj).map(([k, rs]) => `<div class="mini"><span><b>${esc(k)}</b></span><span style="text-align:right">${esc([...new Set(rs.map(r => r.class))].join(', '))}</span></div>`).join('') || '<p class="note">No subjects yet.</p>'}
+      ${mine.filter(r => r.duty).map(r => `<div class="mini"><span><b>${esc(r.duty)}</b></span><span>${esc(r.class)}</span></div>`).join('')}</div>
+      <div class="card"><h2>My periods – every day · నా పీరియడ్లు</h2>${list(mine, r => `<b>${esc(r.class)}</b> · ${what(r)}`)}</div>`;
+  } else if (mode === 'class') {
+    const byC = groupBy(T.rows, 'class');
+    body = Object.entries(byC).sort((a, b) => a[1][0].sort - b[1][0].sort).map(([c, rs]) => `<div class="card"><h2>${esc(c)}</h2>${list(rs, r => `${what(r)} · <b>${esc(r.staff || '–')}</b>`)}</div>`).join('');
+  } else {
+    const byT = groupBy(T.rows, 'staff');
+    body = Object.keys(byT).sort().map(k => `<div class="card"><h2>${esc(k)}</h2>${list(byT[k], r => `<b>${esc(r.class)}</b> · ${what(r)}`)}</div>`).join('');
+  }
+  return bar('Timetable', 'టైమ్‌టేబుల్ · 2026–27', back) + `<div class="pad">
+    <div class="seg">${mine.length ? `<button data-act="ttmode" data-v="me" class="${mode === 'me' ? 'on' : ''}">Mine</button>` : ''}<button data-act="ttmode" data-v="class" class="${mode === 'class' ? 'on' : ''}">By class</button><button data-act="ttmode" data-v="teacher" class="${mode === 'teacher' ? 'on' : ''}">By teacher</button></div>
+    ${T.rows.length ? body : '<div class="soon">The timetable is not set yet.</div>'}
+    <p class="note">Same timetable every working day. Changes: tell the HM.</p></div>`;
+};
+V.hols = () => {
+  const H = S.hols;
+  if (!H) return bar('Holidays · సెలవు దినాలు', '2026–27', 'home') + '<div class="pad"><div class="card note">Loading…</div></div>';
+  const runs = []; H.days.forEach(h => { const l = runs[runs.length - 1]; if (l && l.name === h.name && (addDays(l.to, 1) === h.day || addDays(l.to, 2) === h.day)) l.to = h.day; else runs.push({name: h.name, from: h.day, to: h.day}); });
+  const fmt = d => new Intl.DateTimeFormat('en-IN', {...IST, weekday: 'short', day: 'numeric', month: 'short'}).format(new Date(d + 'T12:00:00+05:30')).replace(/,/g, '');
+  const up = runs.filter(r => r.to >= H.today);
+  return bar('Holidays · సెలవు దినాలు', '2026–27 · Sundays are holidays too', 'home') + `<div class="pad"><div class="card" style="padding:4px 14px">
+    ${up.map(r => `<div class="mini"><span><b>${esc(fmt(r.from))}${r.to !== r.from ? ' – ' + esc(fmt(r.to)) : ''}</b></span><span style="text-align:right">${esc(r.name)}</span></div>`).join('') || '<p class="note">No more holidays this year.</p>'}</div>
+    <p class="note">From the Government of AP academic calendar, with the school's own Christmas (24–26 Dec) and Sankranti (13–17 Jan) holidays. ${isOwner() || (S.me && S.me.approver) ? 'To add or remove a day: Staff attendance → Month register.' : 'Any change will be told by the HM.'}</p></div>`;
+};
+V.editstu = () => {
+  const X = S.stu; if (!X) return V.students();
+  const x = S.sid ? X.students.find(y => y.id === S.sid) : null, next = Math.max(0, ...X.students.map(y => y.roll)) + 1;
+  return bar(x ? esc(x.name + (x.initial ? ' ' + x.initial : '')) : 'Add a student', esc(X.class.name) + ' class · విద్యార్థి', 'students') + `<div class="pad"><div class="card">
+    <label for="su_name" style="margin-top:0">Name · పేరు</label><input id="su_name" value="${x ? esc(x.name) : ''}" maxlength="60" autocomplete="off" placeholder="e.g. Anitha">
+    <label for="su_init">Initial · ఇనిషియల్</label><input id="su_init" value="${x ? esc(x.initial) : ''}" maxlength="6" autocomplete="off" placeholder="e.g. K" style="text-transform:uppercase">
+    <label for="su_roll">Roll number · రోల్ నంబర్</label><input id="su_roll" type="number" inputmode="numeric" min="1" max="999" value="${x ? x.roll : next}">
+    <div id="formerr" class="err"></div>
+    <button class="btn gold big" data-act="savestu">Save · సేవ్</button></div>
+    ${x ? `<button class="btn ghost" data-act="child" data-id="${x.id}">Open her record (attendance, remarks) ›</button>` : ''}
+    ${x ? `<button class="btn red" data-act="remstu" data-id="${x.id}">${S.confirmId === x.id ? 'Tap again to remove ' + esc(x.name) : 'Remove from this class (left school)'}</button>` : ''}</div>`;
+};
+
+// ----- main office: school location and times
+V.place = () => {
+  const p = (S.list && S.list.place) || {}, d = S.pl || {};
+  const lat = d.lat ?? p.lat, lng = d.lng ?? p.lng, has = lat != null;
+  const radius = d.radius ?? p.radius_m ?? 100;
+  return bar('School location & times', 'పాఠశాల లొకేషన్, సమయాలు', 'office') + `<div class="pad">
+    <div class="card"><h2>${IC('pin', 20)} School location</h2>
+      ${has ? `<div class="kv"><span>Point</span><b>${(+lat).toFixed(6)}, ${(+lng).toFixed(6)}</b></div>${d.lat != null ? '<p class="note" style="margin:6px 0 0;color:var(--late);font-weight:700">New point – not saved yet. Check the map, then Save.</p>' : ''}
+        <iframe class="map" title="School on Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${lat},${lng}&z=18&output=embed"></iframe>
+        <a class="btn ghost" href="https://www.google.com/maps/search/?api=1&query=${lat},${lng}" target="_blank" rel="noopener">Open in Google Maps to check</a>` : '<p class="note" style="margin-top:0">Not set yet. Choose one way below.</p>'}
+      <h3 style="font-size:15px;margin:18px 0 4px">Way 1 – Choose on Google Maps</h3>
+      <p class="note" style="margin:0">Open Google Maps, find the school, <b>press and hold</b> on it to drop a red pin, then tap <b>Share → Copy link</b> (or copy the numbers shown at the top). Come back and paste here.</p>
+      <a class="btn ghost" href="https://www.google.com/maps/search/?api=1&query=${has ? lat + ',' + lng : 'Pichatur'}" target="_blank" rel="noopener">Open Google Maps</a>
+      <label for="gl">Paste the link or the numbers</label><textarea id="gl" placeholder="https://maps.app.goo.gl/…   or   13.39349, 79.73310">${esc(d.paste || '')}</textarea>
+      <button class="btn" data-act="findpoint">Find this point · చూపించు</button>
+      <h3 style="font-size:15px;margin:18px 0 4px">Way 2 – Standing at the school now</h3>
+      <button class="btn ghost" data-act="herepoint">${IC('pin', 20)} Use my current location</button>
+      <div id="placeerr" class="err"></div>
+      <label for="rad">Staff count as “at school” within</label><select id="rad">${[50, 100, 150, 200, 300].map(r => `<option value="${r}" ${+radius === r ? 'selected' : ''}>${r} metres</option>`).join('')}</select>
+    </div>
+    <div class="card"><h2>${IC('clock', 20)} Times</h2>
+      <label for="cin">Check in by · హాజరు సమయం</label><input id="cin" type="time" value="${esc(d.cin ?? (p.check_in || '09:15').slice(0, 5))}">
+      <p class="note" style="margin:6px 0 0">After this time it shows as late.</p>
+      <label for="cout">Check out time · వెళ్ళే సమయం</label><input id="cout" type="time" value="${esc(d.cout ?? (p.check_out ? p.check_out.slice(0, 5) : ''))}">
+      <p class="note" style="margin:6px 0 0">Leave empty until you decide. The Check out button appears for staff once this is set.</p>
+    </div>
+    <button class="btn gold big" data-act="saveplace">Save · సేవ్</button></div>`;
+};
+
+/* ---------- moving between screens ---------- */
+async function render(keep) {
+  const y = window.scrollY, app = $('#app'); app.classList.toggle('viewing', !!S.viewing);
+  app.innerHTML = tr((S.viewing ? vaBar() : '') + V[S.view]()); window.scrollTo(0, keep ? y : 0); wire();
+  document.querySelectorAll('img[data-photo]').forEach(async im => { const u = await photoUrl(im.dataset.photo).catch(() => null); if (u) im.src = u; else im.replaceWith(Object.assign(document.createElement('p'), {className: 'note', textContent: 'Photo not available.'})); });
+}
+function go(view, replace) {
+  S.view = view; render();
+  try { replace || view === 'home' ? history.replaceState({view}, '') : history.pushState({view}, ''); } catch (e) {}
+}
+window.addEventListener('popstate', () => { if (S.me && S.view !== 'home') { S.view = S.view === 'child' ? (S.chBack || 'satt') : S.view === 'satt' ? (S.saBack || 'home') : S.view === 'editstu' ? 'students' : S.view === 'students' ? (S.stuBack || 'home') : S.view === 'editclass' ? 'classes' : S.view === 'setday' ? (S.sd ? S.sd.back : 'att') : S.view === 'pmonth' ? 'month' : S.view === 'month' ? 'att' : S.view === 'who' ? 'att' : S.view === 'editp' ? 'staff' : ['record', 'incharge'].includes(S.view) ? 'leaves' : S.view === 'ask' && isStaff() ? 'myleave' : 'home'; render(); } });
+function wire() {
+  const chn = $('#ch_note'); if (chn) chn.oninput = () => { S.chNote = chn.value; };
+  const sao = $('#sa_other'); if (sao) sao.oninput = () => { S.saOther = sao.value; };
+  const i = $('#pin'); if (i) {
+    i.focus(); let tmr; const len = +i.dataset.len || 0;
+    const submit = n => { if (!document.body.contains(i) || i.value.length !== n) return; const b = document.querySelector('[data-act="login"]'); if (b && !b.disabled) b.click(); };
+    i.oninput = () => { clearTimeout(tmr); const v = i.value.replace(/\D/g, '').slice(0, 6); if (v !== i.value) i.value = v; const n = v.length; if (n) $('#loginerr').textContent = '';
+      if (len ? n === len : n === 6) submit(n); else if (!len && n === 4) tmr = setTimeout(() => submit(4), 1200); };
+  }
+  const m = $('#mob'); if (m) m.focus();
+  const cam = $('#cam'); if (cam) cam.onchange = () => cam.files && cam.files[0] && takePhoto(cam.files[0]);
+  const why = $('#why'); if (why) why.oninput = () => { S.mark.reason = why.value; };
+}
+
+/* ---------- attendance: photo and location ---------- */
+async function takePhoto(file) {
+  try {
+    const img = await new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = u; });
+    const k = Math.min(1, 720 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    S.mark.blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.75));
+    S.mark.photo = c.toDataURL('image/jpeg', 0.6);
+    render();
+  } catch (e) { toast('Could not read the photo. Please take it again.'); }
+}
+function locate() {
+  const m = S.mark; m.pos = null; m.posErr = null;
+  if (!navigator.geolocation) { m.posErr = 'This phone cannot give its location.'; return; }
+  let best = null, done = false;
+  const finish = () => { if (done) return; done = true; navigator.geolocation.clearWatch(w); clearTimeout(tm);
+    if (best) m.pos = best; else m.posErr = 'Location not found. Turn on Location (GPS) and allow it for this app, then try again. · లొకేషన్ ఆన్ చేయండి.';
+    if (S.view === 'mark') render(); };
+  const w = navigator.geolocation.watchPosition(p => {
+    const c = p.coords; if (!best || c.accuracy < best.acc) best = {lat: c.latitude, lng: c.longitude, acc: c.accuracy};
+    if (c.accuracy <= 30) finish(); else if (S.view === 'mark') { m.pos = best; render(); }
+  }, e => { if (e.code === 1) { m.posErr = 'Location is blocked. Allow Location for this app in the phone settings. · లొకేషన్ అనుమతి ఇవ్వండి.'; done = true; navigator.geolocation.clearWatch(w); clearTimeout(tm); if (S.view === 'mark') render(); } },
+  {enableHighAccuracy: true, maximumAge: 0, timeout: 20000});
+  const tm = setTimeout(finish, 15000);
+}
+
+/* ---------- Google Maps link or numbers → a point ---------- */
+function parsePoint(s) {
+  s = decodeURIComponent(String(s || '')).replace(/\s+/g, ' ');
+  let m = s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) ||
+    s.match(/[?&](?:q|query|ll|center|destination)=(-?\d+\.\d+)\s*,\s*\+?(-?\d+\.\d+)/) || s.match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);
+  let lat, lng;
+  if (m) { lat = +m[1]; lng = +m[2]; }
+  else { const d = s.match(/(\d+)°\s*(\d+)'\s*([\d.]+)"?\s*([NS])\s*,?\s*(\d+)°\s*(\d+)'\s*([\d.]+)"?\s*([EW])/i);
+    if (d) { lat = (+d[1] + d[2] / 60 + d[3] / 3600) * (/s/i.test(d[4]) ? -1 : 1); lng = (+d[5] + d[6] / 60 + d[7] / 3600) * (/w/i.test(d[8]) ? -1 : 1); } }
+  if (lat == null || !(lat > 6 && lat < 37 && lng > 68 && lng < 98)) return null;
+  return {lat: +lat.toFixed(7), lng: +lng.toFixed(7)};
+}
+function keepPlaceForm() {
+  const d = S.pl = S.pl || {};
+  const g = $('#gl'), r = $('#rad'), ci = $('#cin'), co = $('#cout');
+  if (g) d.paste = g.value; if (r) d.radius = +r.value; if (ci) d.cin = ci.value; if (co) d.cout = co.value;
+  return d;
+}
+
+/* ---------- start ---------- */
+async function loadWeek() { const from = mondayOf(S.day); S.wk = await rpc('sec_register', {p_place: PLACE, p_from: from, p_to: addDays(from, 5)}); }
+async function loadMonth() { const {y, m} = S.mon, last = new Date(Date.UTC(y, m, 0)).getUTCDate(), mm = String(m).padStart(2, '0');
+  S.mreg = await rpc('sec_register', {p_place: PLACE, p_from: `${y}-${mm}-01`, p_to: `${y}-${mm}-${last}`}); }
+async function loadTt() { S.tt = await rpc('sec_timetable', {p_place: PLACE}); }
+async function loadSatt() { const a = await rpc('sec_class_att', {p_class: S.clsId, p_day: S.saDay || null}); S.sa = a; S.saDay = a.day; saFill(); }
+function saFill() { const a = S.sa, mk = k => { const o = {}; if (a[k].taken) a.students.forEach(x => o[x.id] = a[k].marks && a[k].marks[x.id] ? {...a[k].marks[x.id]} : 'p'); return o; };
+  S.saV = {am: mk('am'), pm: mk('pm')}; S.saDirty = {am: false, pm: false}; S.saEdit = {am: null, pm: null}; S.saAsk = null; S.saPick = null; S.saOther = ''; }
+async function loadChild() { S.ch = await rpc('sec_student_record', {p_student: S.chId, p_month: S.chMonth || null}); }
+async function loadSday() { S.sd2 = await rpc('sec_school_att', {p_place: PLACE, p_day: S.sdDay || null}); S.sdDay = S.sd2.day; }
+async function loadStu() { S.stu = await rpc('sec_class_students', {p_class: S.clsId}); }
+async function loadCls() { S.cls = await rpc('sec_classes', {p_place: PLACE}); }
+async function loadDay() {
+  if (!S.day) S.day = todayISO();
+  const L = await rpc('sec_day', {p_place: PLACE, p_day: S.day});
+  if (S.viewing) { // show it the way the Head Master sees it: no selfies, no mobile numbers
+    L.owner = false;
+    L.staff = L.staff.filter(x => x.active).map(x => ({...x, mobile: null, last_login: null, in: x.in && {...x.in, photo: null}, out: x.out && {...x.out, photo: null}}));
+  }
+  S.list = L;
+  if (isOwner() || (S.me && S.me.approver)) { S.wk = null; await Promise.all([loadWeek().catch(() => {}), HOME ? null : loadCls().catch(() => {})]); }
+}
+async function enter() {
+  await loadMe();
+  S.day = todayISO();
+  if (isStaff() && S.me.must_change_pin) return go('newpin', true);
+  if (isOwner() && !isStaff()) { S.list = null; go('home', true); await loadDay().catch(e => toast(e.message)); if (S.view === 'home') render(); return; }
+  go('home', true);
+}
+async function start() {
+  if (S.viewing) exitView();
+  const last = store.get('pvbg_active', 0);
+  if (session && Date.now() - last < LOCK_MIN * 60000) { try { return await enter(); } catch (e) { if (/staff/.test(e.message)) { toast(e.message); } session = null; store.del('pvbg_session'); } }
+  if (session) { const p = store.get('pvbg_people', [])[0]; session = null; store.del('pvbg_session'); if (p) { S.form = {mobile: p.mobile}; return go('pin', true); } }
+  go(store.get('pvbg_people', []).length ? 'pick' : 'mobile', true);
+}
+
+/* ---------- taps ---------- */
+document.addEventListener('click', async ev => {
+  const a = ev.target.closest('a'); if (a) { touch(); return; }
+  const t = ev.target.closest('button, tr[data-act]'); if (!t) return; touch();
+  const d = t.dataset, err = (m, id) => { const e = $(id || '#loginerr') || $('#markerr') || $('#editerr') || $('#placeerr') || $('#formerr'); if (e) e.textContent = tr(m); else toast(m); };
+  if (d.person) { S.form = {mobile: d.person}; return go('pin'); }
+  if (d.personId) { S.pid = d.personId; return go('who'); }
+  if (d.go) {
+    if (d.go === 'home' && S.view === 'marked') { await loadMe().catch(() => {}); }
+    if (d.go === 'place') S.pl = null;
+    if (d.go === 'office' && S.day !== todayISO()) { S.day = todayISO(); S.list = null; }
+    if (['staff', 'place', 'office', 'att', 'preview'].includes(d.go) && !S.list && (isOwner() || ['att'].includes(d.go))) await loadDay().catch(e => toast(e.message));
+    if (d.go === 'att' && S.list) await loadDay().catch(e => toast(e.message));
+    if (d.go === 'ask') { S.f = newForm(); if (S.me.hm) await loadLv().catch(() => {}); }
+    if (d.go === 'incharge') S.f = newForm();
+    if (d.go === 'myclass' && (S.me.my_classes || []).length === 1) { S.clsId = S.me.my_classes[0].id; S.stuBack = 'home'; S.stu = null; S.confirmId = null;
+      go('students'); await loadStu().catch(e => toast(e.message)); return render(true); }
+    if (d.go === 'hols') { S.hols = null; go('hols'); S.hols = await rpc('sec_holiday_list', {p_place: PLACE}).catch(e => { toast(e.message); return null; }); return render(true); }
+    if (d.go === 'tt') { S.ttMode = null; go('tt'); await loadTt().catch(e => toast(e.message)); return render(true); }
+    if (d.go === 'satt' && S.view === 'child' && S.sa) return go('satt');
+    if (d.go === 'satt') { const mc = S.me.my_classes || []; if (!mc.length) return toast('Coming soon · త్వరలో');
+      S.clsId = mc.find(c => !c.am || !c.pm) ? mc.find(c => !c.am || !c.pm).id : mc[0].id; S.saBack = 'home'; S.sa = null; S.saDay = null;
+      go('satt'); await loadSatt().catch(e => toast(e.message)); return render(true); }
+    if (d.go === 'sday' || d.go.startsWith('sday:')) { if (d.go.startsWith('sday:')) S.sdLvl = d.go.split(':')[1]; else if (S.view !== 'satt') S.sdLvl = null;
+      if (S.view !== 'satt') S.sdDay = null; go('sday'); await loadSday().catch(e => toast(e.message)); return render(true); }
+    if (d.go === 'students') { S.confirmId = null; await loadStu().catch(e => toast(e.message)); return go('students'); }
+    if (d.go === 'classes' || d.go.startsWith('classes:')) { if (d.go !== 'classes') S.lvl = d.go.split(':')[1]; else if (S.view !== 'editclass') S.lvl = null;
+      S.confirmId = null; go('classes'); await loadCls().catch(e => toast(e.message)); return render(true); }
+    if (d.go === 'month') { if (!S.mon) { const [y, m] = (S.day || todayISO()).split('-').map(Number); S.mon = {y, m}; } S.mreg = null; S.confirmId = null; go('month'); await loadMonth().catch(e => toast(e.message)); return render(true); }
+    if (d.go === 'leaves') { S.lv = null; S.confirmId = null; go('leaves'); await loadLv().catch(e => toast(e.message)); return render(); }
+    if ((d.go === 'home' || d.go === 'office' || d.go === 'myleave') && isStaff()) await loadMe().catch(() => {});
+    return go(d.go === 'office' ? 'home' : d.go);
+  }
+  const SAVES = ['saeditgo', 'savechday', 'addrem', 'delrem', 'savesatt', 'savestu', 'remstu', 'saveclass', 'addsec', 'remsec', 'saveday', 'addhol', 'delhol', 'startmark', 'sendask', 'cancelmine', 'decide', 'cancellv', 'cancelic', 'saverec', 'saveic', 'savepin', 'switch', 'cam', 'savemark', 'relocate'];
+  if (S.viewing && SAVES.includes(d.act)) return toast('View only – nothing is saved here. Tap Exit to work as yourself.');
+  const keepForm = () => { const f = S.f = S.f || newForm(); ['from', 'to', 'time', 'reason', 'incharge', 'staff'].forEach(k => { const e = $('#f_' + k); if (e) f[k] = e.value; }); return f; };
+  const afterLeave = async msg => { await Promise.all([loadMe().catch(() => {}), S.lv || S.view === 'leaves' ? loadLv().catch(() => {}) : null, S.list ? loadDay().catch(() => {}) : null]); toast(msg); };
+  switch (d.act) {
+    case 'later': return toast(d.msg || 'Coming soon · త్వరలో');
+    case 'info': return toast(d.msg);
+    case 'setday': { const src = S.view === 'pmonth' || S.view === 'month' ? S.mreg : S.wk, r = src && src.staff.find(x => x.id === d.id);
+      S.sd = {id: d.id, name: r ? r.name : '', day: d.day, code: d.code, back: d.back || S.view, status: '', note: ''}; return go('setday'); }
+    case 'sdset': { const n = $('#sd_note'); if (n) S.sd.note = n.value; S.sd.status = d.v; return render(true); }
+    case 'saveday': { const x = S.sd, n = $('#sd_note'); if (n) x.note = n.value;
+      if (!x.status) return err('Choose what to write for this day.', '#formerr');
+      t.disabled = true;
+      try { await rpc('sec_set_day', {p_staff: x.id, p_day: x.day, p_status: x.status, p_note: x.note || null});
+        await Promise.all([S.list ? loadDay().catch(() => {}) : null, S.mreg ? loadMonth().catch(() => {}) : null]); toast('Saved · సేవ్ అయింది'); return go(x.back, true); }
+      catch (e) { err(e.message, '#formerr'); } finally { t.disabled = false; } return; }
+    case 'pmonth': S.pmid = d.id; return go('pmonth');
+    case 'editclass': S.cid = d.id; S.confirmId = null; return go('editclass');
+    case 'students': S.clsId = d.id; S.stuBack = S.view; S.stu = null; S.confirmId = null; go('students'); await loadStu().catch(e => toast(e.message)); return render(true);
+    case 'editstu': S.sid = d.id; S.confirmId = null; return go('editstu');
+    case 'ttmode': S.ttMode = d.v; return render();
+    case 'satick': { const k = d.ses, A = S.sa; if (!A.can_save || (A[k].taken && !S.saEdit[k])) return;
+      const v = S.saV[k][d.id], old = A[k].taken && A[k].marks && A[k].marks[d.id];
+      S.saV[k][d.id] = !v ? 'p' : v === 'p' ? (old ? {...old} : {s: 'absent', n: null}) : 'p'; S.saDirty[k] = true; return render(true); }
+    case 'saall': { const k = d.ses; S.sa.students.forEach(x => { if (!S.saV[k][x.id]) S.saV[k][x.id] = 'p'; }); S.saDirty[k] = true; return render(true); }
+    case 'sacopy': { S.sa.students.forEach(x => { const v = S.saV.am[x.id]; if (v) S.saV.pm[x.id] = v === 'p' ? 'p' : {...v}; }); S.saDirty.pm = true; return render(true); }
+    case 'saedit': S.saAsk = d.ses; S.saPick = null; S.saOther = ''; window.scrollTo(0, 0); return render(true);
+    case 'sapick': S.saPick = d.v; return render(true);
+    case 'saeditno': S.saAsk = null; return render(true);
+    case 'saeditgo': { const r = S.saPick === 'Other' ? (S.saOther || '').trim() : S.saPick; if (!r) return err(S.saPick === 'Other' ? 'Write the reason.' : 'Choose a reason.', '#formerr');
+      S.saEdit[S.saAsk] = r; S.saAsk = null; return render(true); }
+    case 'child': if (S.view === 'satt' && (S.saDirty.am || S.saDirty.pm)) return toast('Please save the attendance first.');
+      S.chId = d.id; S.chBack = S.view; S.chDay = S.view === 'satt' && S.sa ? S.sa.day : null; S.chMonth = S.chDay; S.ch = null; S.chPick = null; S.chNote = null; S.confirmId = null;
+      go('child'); await loadChild().catch(e => toast(e.message)); return render(true);
+    case 'chpick': S.chPick = d.v; return render(true);
+    case 'chmon': { const [y, m] = S.ch.from.split('-').map(Number), dt = new Date(Date.UTC(y, m - 1 + +d.n, 1)); S.chMonth = dt.toISOString().slice(0, 10); S.ch = null; render(true); await loadChild().catch(e => toast(e.message)); return render(true); }
+    case 'savechday': { const R = S.ch, day = S.chDay || R.today, dd = R.days.find(x => x.day === day), cur = dd && ((dd.am && dd.am.s !== 'present' && dd.am) || dd.pm);
+      const st = S.chPick || (cur && cur.s) || 'absent', note = (($('#ch_note') || {}).value || '').trim(); t.disabled = true;
+      try { await rpc('sec_set_student_day', {p_student: S.chId, p_day: day, p_status: st, p_note: note || null}); S.chPick = null; S.chNote = null;
+        await Promise.all([loadChild(), S.sa ? loadSatt().catch(() => {}) : null, S.sd2 ? loadSday().catch(() => {}) : null]); toast('Saved · సేవ్ అయింది'); return render(true); }
+      catch (e) { err(e.message, '#formerr'); } finally { t.disabled = false; } return; }
+    case 'addrem': { const v = (($('#ch_rem') || {}).value || '').trim(); if (!v) return err('Write the remark.', '#remerr'); t.disabled = true;
+      try { await rpc('sec_add_student_note', {p_student: S.chId, p_note: v}); await loadChild(); toast('Remark saved'); return render(true); }
+      catch (e) { err(e.message, '#remerr'); } finally { t.disabled = false; } return; }
+    case 'delrem': { if (S.confirmId !== d.id) { S.confirmId = d.id; return render(true); }
+      try { await rpc('sec_delete_student_note', {p_id: d.id}); S.confirmId = null; await loadChild(); toast('Removed'); return render(true); } catch (e) { return toast(e.message); } }
+    case 'saclass': S.clsId = d.id; S.sa = null; render(true); await loadSatt().catch(e => toast(e.message)); return render(true);
+    case 'saday': if (S.saDirty.am || S.saDirty.pm) return toast('Please save the attendance first.'); S.saDay = addDays(S.sa.day, +d.n); S.sa = null; render(true); await loadSatt().catch(e => toast(e.message)); return render(true);
+    case 'satclass': S.clsId = d.id; S.saBack = 'sday'; S.saDay = S.sd2 ? S.sd2.day : null; S.sa = null; go('satt'); await loadSatt().catch(e => toast(e.message)); return render(true);
+    case 'sdday': S.sdDay = addDays(S.sd2.day, +d.n); S.sd2 = null; render(true); await loadSday().catch(e => toast(e.message)); return render(true);
+    case 'savesatt': { const A = S.sa, ses = ['am', 'pm'].filter(k => S.saDirty[k]); if (!ses.length) return;
+      for (const k of ses) { const left = A.students.filter(x => !S.saV[k][x.id]).length;
+        if (left) return toast(`${k === 'am' ? 'Morning' : 'Day end'}: mark ✓ or ✗ for every girl – ${left} left.`); }
+      t.disabled = true;
+      try { const out = [];
+        for (const k of ses) { const marks = Object.entries(S.saV[k]).filter(([, v]) => v !== 'p').map(([id, m]) => ({id, s: m.s, n: m.n || null}));
+          const r = await rpc('sec_save_class_att', {p_class: S.clsId, p_day: A.day, p_session: k, p_marks: marks, p_reason: S.saEdit[k] || null}); out.push(`${k === 'am' ? 'Morning' : 'Day end'} ${r.present}/${r.total}`); }
+        await Promise.all([loadSatt(), isStaff() ? loadMe().catch(() => {}) : null, S.sd2 ? loadSday().catch(() => {}) : null]);
+        toast('Saved: ' + out.join(' · ')); return render(true); }
+      catch (e) { toast(e.message); } finally { t.disabled = false; } return; }
+    case 'newstu': S.sid = null; S.confirmId = null; return go('editstu');
+    case 'savestu': { const v = k => (($('#su_' + k) || {}).value || '').trim(); t.disabled = true;
+      try { await rpc('sec_save_student', {p_class: S.clsId, p_id: S.sid || null, p_name: v('name'), p_initial: v('init'), p_roll: v('roll') ? +v('roll') : null});
+        await Promise.all([loadStu(), S.cls ? loadCls().catch(() => {}) : null, isStaff() ? loadMe().catch(() => {}) : null]); toast('Saved · సేవ్ అయింది'); return go('students', true); }
+      catch (e) { err(e.message, '#formerr'); } finally { t.disabled = false; } return; }
+    case 'remstu': { if (S.confirmId !== d.id) { S.confirmId = d.id; return render(true); }
+      try { await rpc('sec_remove_student', {p_id: d.id}); S.confirmId = null;
+        await Promise.all([loadStu(), S.cls ? loadCls().catch(() => {}) : null, isStaff() ? loadMe().catch(() => {}) : null]); toast('Removed from the list'); return go('students', true); }
+      catch (e) { return toast(e.message); } }
+    case 'saveclass': { const v = ($('#ci_staff') || {}).value || null; t.disabled = true;
+      try { await rpc('sec_set_class_incharge', {p_class: S.cid, p_staff: v}); await loadCls(); toast('Saved · సేవ్ అయింది'); return go('classes', true); }
+      catch (e) { err(e.message, '#formerr'); } finally { t.disabled = false; } return; }
+    case 'addsec': { t.disabled = true;
+      try { await rpc('sec_add_section', {p_place: PLACE, p_grade: +d.grade}); await loadCls(); toast('Section added'); return go('classes', true); }
+      catch (e) { t.disabled = false; return toast(e.message); } }
+    case 'remsec': { if (S.confirmId !== d.id) { S.confirmId = d.id; return render(true); }
+      try { await rpc('sec_remove_section', {p_class: d.id}); S.confirmId = null; await loadCls(); toast('Section removed'); return go('classes', true); }
+      catch (e) { return toast(e.message); } }
+    case 'mon': { let {y, m} = S.mon; m += +d.n; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } S.mon = {y, m}; S.mreg = null; render(true); await loadMonth().catch(e => toast(e.message)); return render(true); }
+    case 'addhol': { const day = ($('#hd_day') || {}).value, name = (($('#hd_name') || {}).value || '').trim(); S.hol = {day, name};
+      if (!day || !name) return toast('Choose the day and write the holiday name.');
+      t.disabled = true;
+      try { await rpc('sec_set_holiday', {p_place: PLACE, p_day: day, p_name: name}); S.hol = null; await Promise.all([loadMonth(), S.wk ? loadWeek() : null]); toast('Holiday saved'); return render(true); }
+      catch (e) { t.disabled = false; return toast(e.message); } }
+    case 'delhol': { if (S.confirmId !== d.day) { S.confirmId = d.day; return render(true); }
+      try { await rpc('sec_set_holiday', {p_place: PLACE, p_day: d.day, p_name: null}); S.confirmId = null; await Promise.all([loadMonth(), S.wk ? loadWeek() : null]); toast('Removed'); return render(true); }
+      catch (e) { return toast(e.message); } }
+    case 'viewas': { S.ownerState = {me: S.me, list: S.list, lv: S.lv, myLeaves: S.myLeaves, day: S.day, f: S.f};
+      S.viewing = {id: d.id}; S.list = null; S.lv = null; S.f = null; S.day = todayISO(); t.disabled = true;
+      try { await loadMe(); } catch (e) { exitView(); t.disabled = false; return toast(e.message); }
+      return go('home', true); }
+    case 'vaexit': exitView(); if (!S.list) await loadDay().catch(() => {}); return go('preview', true);
+    case 'fset': { const f = keepForm(); f[d.k] = d.v; if (d.k === 'perm') f.time = ''; return render(true); }
+    case 'sendask': { const f = keepForm(), k = f.kind, to = ['leave', 'on_duty'].includes(k) ? (f.to || f.from) : f.from;
+      if (!f.from) return err('Choose the day. · రోజు ఎంచుకోండి.', '#formerr');
+      if (to < f.from) return err('The last day is before the first day.', '#formerr');
+      if (!(f.reason || '').trim()) return err('Please write the reason. · కారణం రాయండి.', '#formerr');
+      if (INCHARGE_ON && S.me.hm && ['leave', 'half_day', 'on_duty'].includes(k) && !f.incharge) return err('Choose the teacher who will be in charge.', '#formerr');
+      t.disabled = true;
+      try { const r = await rpc('sec_ask_leave', {p_kind: k, p_from: f.from, p_to: to, p_part: k === 'half_day' ? f.part : null, p_perm: k === 'permission' ? f.perm : null,
+          p_perm_time: k === 'permission' ? (f.time || (f.perm === 'leave_early' ? '15:00' : '10:00')) : null, p_reason: f.reason, p_incharge: INCHARGE_ON ? (f.incharge || null) : null});
+        S.f = null; await loadMe(); toast(r.status === 'approved' ? 'Saved · సేవ్ అయింది' : 'Sent to the HM · HM కి పంపారు'); return go('myleave', true); }
+      catch (e) { err(e.message, '#formerr'); } finally { t.disabled = false; } return; }
+    case 'cancelmine': { if (S.confirmId !== d.id) { S.confirmId = d.id; return render(true); }
+      try { await rpc('sec_cancel_leave', {p_id: d.id}); S.confirmId = null; await afterLeave('Cancelled · రద్దు చేశారు'); return render(true); } catch (e) { return toast(e.message); } }
+    case 'decide': { const note = $('#note-' + d.id); t.disabled = true;
+      try { await rpc('sec_decide_leave', {p_id: d.id, p_ok: d.ok === '1', p_note: note ? note.value : null}); await afterLeave(d.ok === '1' ? 'Approved · ఆమోదించారు' : 'Not approved · ఆమోదించలేదు'); return render(true); }
+      catch (e) { t.disabled = false; return toast(e.message); } }
+    case 'cancellv': { if (S.confirmId !== d.id) { S.confirmId = d.id; return render(true); }
+      try { await rpc('sec_cancel_leave', {p_id: d.id}); S.confirmId = null; await afterLeave('Cancelled · రద్దు చేశారు'); return render(true); } catch (e) { return toast(e.message); } }
+    case 'cancelic': { if (S.confirmId !== d.id) { S.confirmId = d.id; return render(true); }
+      try { await rpc('sec_cancel_incharge', {p_id: d.id}); S.confirmId = null; await afterLeave('Removed'); return render(true); } catch (e) { return toast(e.message); } }
+    case 'newrec': S.f = newForm(); return go('record');
+    case 'recfor': { S.f = {...newForm(), staff: d.id, kind: 'absent', from: S.day, to: S.day}; if (!S.lv) await loadLv().catch(() => {}); return go('record'); }
+    case 'saverec': { const f = keepForm(), k = f.kind, to = ['leave', 'on_duty'].includes(k) ? (f.to || f.from) : f.from;
+      if (!f.staff) return err('Choose the teacher.', '#formerr');
+      if (!f.from) return err('Choose the day.', '#formerr');
+      if (to < f.from) return err('The last day is before the first day.', '#formerr');
+      if (k !== 'absent' && !(f.reason || '').trim()) return err('Please write the reason.', '#formerr');
+      t.disabled = true;
+      try { await rpc('sec_record_leave', {p_staff: f.staff, p_kind: k, p_from: f.from, p_to: to, p_part: k === 'half_day' ? f.part : null, p_perm: k === 'permission' ? f.perm : null,
+          p_perm_time: k === 'permission' ? (f.time || (f.perm === 'leave_early' ? '15:00' : '10:00')) : null, p_reason: f.reason || null});
+        S.f = null; await afterLeave('Saved · సేవ్ అయింది'); return go('leaves', true); }
+      catch (e) { err(e.message, '#formerr'); } finally { t.disabled = false; } return; }
+    case 'saveic': { const f = keepForm();
+      if (!f.staff) return err('Choose the teacher.', '#formerr');
+      if (!f.from || !f.to || f.to < f.from) return err('Check the dates.', '#formerr');
+      t.disabled = true;
+      try { await rpc('sec_set_incharge', {p_place: PLACE, p_staff: f.staff, p_from: f.from, p_to: f.to}); S.f = null; await afterLeave('Saved · సేవ్ అయింది'); return go('leaves', true); }
+      catch (e) { err(e.message, '#formerr'); } finally { t.disabled = false; } return; }
+    case 'tomobilepin': { const m = ($('#mob').value || '').replace(/\D/g, ''); if (!/^[6-9]\d{9}$/.test(m)) return err('Enter a 10-digit mobile number.'); S.form = {mobile: m}; return go('pin'); }
+    case 'login': { const p = ($('#pin').value || '').trim(); if (!/^\d{4}(\d{2})?$/.test(p)) return err('PIN is 4 digits. · పిన్ 4 అంకెలు.');
+      t.disabled = true;
+      try { await authCall('password', {email: `pvbharatgas+${S.form.mobile}@gmail.com`, password: 'pvbg' + p}); S.pinTyped = p; touch(); await enter(); }
+      catch (e) { err(e.message); const pi = $('#pin'); if (pi) { pi.value = ''; pi.focus(); } try { navigator.vibrate && navigator.vibrate(200); } catch (x) {} }
+      finally { t.disabled = false; } return; }
+    case 'savepin': { const op = S.pinTyped || ($('#op') ? $('#op').value : ''), a1 = $('#np1').value, a2 = $('#np2').value;
+      if (!/^\d{4}$/.test(op)) return err('Write your current PIN. · ప్రస్తుత పిన్ రాయండి.');
+      if (!/^\d{4}$/.test(a1)) return err('The new PIN must be 4 digits. · కొత్త పిన్ 4 అంకెలు.');
+      if (a1 !== a2) return err('The two new PINs are not the same. · రెండు పిన్‌లు ఒకేలా లేవు.');
+      t.disabled = true;
+      try { await fn('change_my_pin', {old_pin: op, new_pin: a1}); S.pinTyped = a1; await authCall('password', {email: `pvbharatgas+${S.me.mobile}@gmail.com`, password: 'pvbg' + a1}); await loadMe(); toast('PIN saved · పిన్ సేవ్ అయింది'); go('home', true); }
+      catch (e) { err(e.message); } finally { t.disabled = false; } return; }
+    case 'switch': { try { await fetch(`${SB}/auth/v1/logout`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + (session && session.access_token)}}); } catch (e) {}
+      session = null; store.del('pvbg_session'); S.me = null; S.pinTyped = null; S.list = null; return go('pick', true); }
+
+    // attendance
+    case 'startmark': S.mark = {kind: d.kind}; go('mark'); locate(); return;
+    case 'cam': { const c = $('#cam'); if (c) { c.value = ''; c.click(); } return; }
+    case 'relocate': locate(); return render();
+    case 'savemark': { const m = S.mark; if (!m.blob || !m.pos) return;
+      const why = $('#why'); if (why) m.reason = why.value.trim();
+      if (m.needReason && !m.reason) return err('Please write why. · కారణం రాయండి.', '#markerr');
+      t.disabled = true; t.textContent = 'Saving… · సేవ్ అవుతోంది…';
+      try {
+        if (!m.path) { m.path = `${session.uid}/${todayISO()}-${m.kind}-${Date.now()}.jpg`; await upload(m.path, m.blob); }
+        const r = await rpc('sec_mark_attendance', {p_kind: m.kind, p_lat: m.pos.lat, p_lng: m.pos.lng, p_accuracy: Math.round(m.pos.acc), p_photo: m.path, p_reason: m.reason || null});
+        if (r && r.needs_reason) { m.needReason = r.distance_m || 1; return render(); }
+        m.result = r; await loadMe().catch(() => {}); return go('marked', true);
+      } catch (e) { if (/upload/i.test(e.message)) m.path = null; t.disabled = false; t.textContent = 'Save attendance · హాజరు సేవ్'; err(e.message, '#markerr'); }
+      return; }
+
+    // main office
+    case 'day': { const n = +d.n, nd = addDays(S.day, n); if (nd > todayISO()) return; S.day = nd; S.list = null; render(); await loadDay().catch(e => toast(e.message)); return render(); }
+    case 'editp': { const s = d.id ? (S.list.staff.find(x => x.id === d.id) || {}) : {}; S.edit = {...s}; S.confirmOff = false; return go('editp'); }
+    case 'savep': { const s = S.edit, name = $('#en').value.trim(), job = $('#ed').value.trim(), mob = ($('#em').value || '').replace(/\D/g, '');
+      if (!name) return err('Write the name. · పేరు రాయండి.', '#editerr');
+      if (mob && !/^[6-9]\d{9}$/.test(mob)) return err('Enter a 10-digit mobile number.', '#editerr');
+      if (s.id && s.mobile && !mob) return err('The mobile number cannot be empty. Write the right number.', '#editerr');
+      t.disabled = true;
+      try { const r = await fn('save_staff', {staff_id: s.id || null, place: PLACE, name, designation: job, mobile: mob});
+        const hmBox = $('#ehm'); if (s.id && hmBox && hmBox.checked !== !!s.hm) await rpc('sec_set_hm', {p_id: s.id, p_on: hmBox.checked});
+        const lg = $('#elang'); if (s.id && lg && lg.value !== (s.lang || 'te')) await rpc('sec_set_lang', {p_id: s.id, p_lang: lg.value});
+        const eo = $('#eout'); if (s.id && eo && (eo.value || '') !== (s.check_out || '')) await rpc('sec_set_staff_out', {p_id: s.id, p_time: eo.value || null});
+        await loadDay(); toast(r.temp_pin ? `Saved. Login ready – first PIN: ${r.temp_pin}` : 'Saved · సేవ్ అయింది'); return go('staff', true); }
+      catch (e) { err(e.message, '#editerr'); } finally { t.disabled = false; } return; }
+    case 'resetpin': { t.disabled = true; try { const r = await fn('reset_pin', {staff_id: S.edit.id}); await loadDay(); toast(`PIN reset. First PIN: ${r.temp_pin}`); } catch (e) { err(e.message, '#editerr'); } finally { t.disabled = false; } return; }
+    case 'offp': { if (!S.confirmOff) { S.confirmOff = true; return render(); }
+      try { await rpc('sec_set_active', {p_id: S.edit.id, p_active: false}); await loadDay(); toast('Taken off the list'); return go('staff', true); } catch (e) { return err(e.message, '#editerr'); } }
+    case 'onp': { try { await rpc('sec_set_active', {p_id: S.edit.id, p_active: true}); await loadDay(); toast('Back on the list'); return go('staff', true); } catch (e) { return err(e.message, '#editerr'); } }
+    case 'findpoint': { const f = keepPlaceForm(), txt = (f.paste || '').trim(); if (!txt) return err('Paste the Google Maps link or the numbers first.', '#placeerr');
+      let pt = parsePoint(txt);
+      if (!pt && /https?:\/\//.test(txt)) {
+        t.disabled = true; t.textContent = 'Opening the link…';
+        try { const url = txt.match(/https?:\/\/\S+/)[0], r = await fn('expand_link', {url}); pt = r.lat != null ? {lat: r.lat, lng: r.lng} : parsePoint(r.url); }
+        catch (e) { t.disabled = false; t.textContent = 'Find this point · చూపించు'; return err(e.message, '#placeerr'); }
+      }
+      if (!pt) return err('No exact point in this. In Google Maps, press and hold on the school to drop a red pin, then share that pin (or copy the numbers).', '#placeerr');
+      f.lat = pt.lat; f.lng = pt.lng; return render(); }
+    case 'herepoint': { const f = keepPlaceForm(); if (!navigator.geolocation) return err('This phone cannot give its location.', '#placeerr');
+      t.disabled = true; t.textContent = 'Finding… · వెతుకుతోంది…';
+      navigator.geolocation.getCurrentPosition(p => { f.lat = +p.coords.latitude.toFixed(7); f.lng = +p.coords.longitude.toFixed(7); render(); toast(`Found (within ${Math.round(p.coords.accuracy)} m)`); },
+        e => { t.disabled = false; t.textContent = 'Use my current location'; err(e.code === 1 ? 'Location is blocked. Allow Location for this site.' : 'Location not found. Try again outside.', '#placeerr'); },
+        {enableHighAccuracy: true, timeout: 20000, maximumAge: 0}); return; }
+    case 'saveplace': { const f = keepPlaceForm(), p = S.list.place;
+      if (!f.cin) return err('Write the check-in time.', '#placeerr');
+      t.disabled = true;
+      try { await rpc('sec_set_place', {p_place: PLACE, p_lat: f.lat ?? null, p_lng: f.lng ?? null, p_radius: f.radius || p.radius_m, p_check_in: f.cin, p_check_out: f.cout || null, p_clear_out: !f.cout});
+        S.pl = null; await loadDay(); toast('Saved · సేవ్ అయింది'); return go('home', true); }
+      catch (e) { err(e.message, '#placeerr'); } finally { t.disabled = false; } return; }
+  }
+});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && session && Date.now() - store.get('pvbg_active', 0) > LOCK_MIN * 60000 && S.view !== 'mark') start(); });
+window.addEventListener('online', () => ['home'].includes(S.view) && render());
+window.addEventListener('offline', () => ['home'].includes(S.view) && render());
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+start();
+}
+</script>
+</body>
+</html>
