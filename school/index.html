@@ -696,7 +696,8 @@ V.satt = () => {
       <div id="formerr" class="err"></div><button class="btn gold" data-act="saeditgo">Start changing</button><button class="btn ghost" data-act="saeditno">Cancel</button></div>` : '';
   return bar(esc(A.class.name) + ' class · Attendance', 'విద్యార్థుల హాజరు' + (A.class.in_charge_name ? ' · Class teacher: ' + esc(A.class.in_charge_name) : ''), back) + `<div class="pad">
     ${!boss && mc.length > 1 ? `<div class="seg">${mc.map(c => `<button data-act="saclass" data-id="${c.id}" class="${c.id === S.clsId ? 'on' : ''}">${esc(c.name)}</button>`).join('')}</div>` : ''}
-    <div class="daynav"><button data-act="saday" data-n="-1" aria-label="Day before" ${boss ? '' : 'disabled'}>‹</button><b>${esc(dayText(A.day))}${A.day === A.today ? ' · Today' : ''}</b><button data-act="saday" data-n="1" aria-label="Next day" ${!boss || A.day >= A.today ? 'disabled' : ''}>›</button></div>
+    <div class="daynav"><button data-act="saday" data-n="-1" aria-label="Day before" ${boss || (A.open_from && A.day > A.open_from) ? '' : 'disabled'}>‹</button><b>${esc(dayText(A.day))}${A.day === A.today ? ' · Today' : ''}</b><button data-act="saday" data-n="1" aria-label="Next day" ${A.day >= A.today ? 'disabled' : ''}>›</button></div>
+    ${!boss && A.open_from && A.open_from < A.today && A.day === A.today ? `<p class="note" style="margin:-4px 2px 10px">Earlier days from ${esc(dayText(A.open_from))} are open – tap ‹ to enter them from your register.</p>` : ''}
     ${A.off ? `<div class="soon"><b>Holiday: ${esc(A.off)}</b><p style="margin:6px 0 0">No attendance on this day.</p></div></div>` : `
     ${A.checked_out ? '<div class="state late" style="margin-bottom:10px"><i>🔒</i><div>You have checked out<small>Today’s attendance is closed for you. The HM can correct it.</small></div></div>' : ''}
     ${ask}
@@ -711,7 +712,7 @@ V.satt = () => {
         return `<div class="sag"><span class="roll" style="width:28px;height:28px;font-size:13px">${x.roll}</span><div class="nmx"><button class="${out ? 'lnk' : ''}" data-act="child" data-id="${x.id}">${esc(x.name)}${x.initial ? ' ' + esc(x.initial) : ''}</button>${sub ? `<small>${sub}</small>` : ''}</div>${box('am')}${box('pm')}<span class="dv ${dv[1]}">${dv[0]}</span></div>`; }).join('') || '<p class="note">No students in this class yet.</p>'}
     </div>
     ${ed && st.length && dirty.length ? `<div class="savebar"><button class="btn gold big" data-act="savesatt">Save ${dirty.map(k => k === 'am' ? 'morning' : 'day end').join(' & ')} · సేవ్</button></div>` : ''}
-    ${!ed && !A.checked_out && st.length ? '<p class="note">Only today’s attendance can be marked here. The HM can correct an earlier day.</p>' : ''}
+    ${!ed && !A.checked_out && st.length ? '<p class="note">This day is closed for you. The HM can correct it.</p>' : ''}
     ${A.log && A.log.length ? `<h3 class="h3">Changes after saving · మార్పులు</h3><div class="card">${A.log.map(l => `<div class="mini" style="display:block"><b>${l.session === 'am' ? 'Morning' : 'Day end'} · ${esc(timeText(l.at))} · ${esc(l.by || '')}</b><br><small>${esc(l.reason)}: ${l.changes.map(c => `${esc(c.name)} ${SV(c.from)} → ${SV(c.to)}`).join(', ')}</small></div>`).join('')}</div>` : ''}
     </div>`}`;
 };
@@ -724,7 +725,7 @@ V.child = () => {
   let tot = 0, got = 0; R.days.forEach(d => ['am', 'pm'].forEach(k => { if (d[k]) { tot += .5; if (d[k].s === 'present') got += .5; } }));
   const offDays = R.days.filter(d => (d.am && d.am.s !== 'present') || (d.pm && d.pm.s !== 'present'));
   const sw = v => v && v.s !== 'present' ? `${SST[v.s][0]}${v.n ? ' – ' + esc(v.n) : ''}` : v ? 'Present' : '–';
-  const [yy, mm] = R.from.split('-').map(Number), canEditDay = R.boss || (day === R.today && !R.checked_out);
+  const [yy, mm] = R.from.split('-').map(Number), canEditDay = R.boss || (day === R.today ? !R.checked_out : !!(S.sa && S.sa.day === day && S.sa.can_save));
   return bar(esc(x.name + (x.initial ? ' ' + x.initial : '')), `${esc(x.class)} class · Roll ${x.roll}${x.in_charge_name ? ' · Class teacher: ' + esc(x.in_charge_name) : ''}`, back) + `<div class="pad">
     <div class="card"><h2>${esc(dayText(day))}${day === R.today ? ' · Today' : ''}</h2>
       ${!dd ? '<p class="note" style="margin:0">Attendance not saved for this day yet.</p>' : `<div class="mini"><span>Morning · ఉదయం</span><span>${sw(dd.am)}</span></div><div class="mini"><span>Afternoon · మధ్యాహ్నం</span><span>${sw(dd.pm)}</span></div>`}
