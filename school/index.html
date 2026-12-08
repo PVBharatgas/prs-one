@@ -121,6 +121,8 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
 .sb.done i{background:#e2f4e8!important}
 .today{display:flex;align-items:center;gap:12px}
 .vabar{position:sticky;top:0;z-index:20;background:#8b1d1d;color:#fff;display:flex;gap:10px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+.viewing .bar{position:static}
+.viewing input,.viewing textarea,.viewing select{pointer-events:none;background:#f4f1ea}
 .vabar div{flex:1}.vabar b{display:flex;gap:8px;align-items:center;font-size:16px;line-height:1.25}.vabar small{display:block;opacity:.92;font-size:13px;margin-top:2px}
 .vabar button{background:#fff;color:#8b1d1d;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;min-height:44px;flex:none}
 </style>
@@ -205,6 +207,7 @@ const isStaff = () => !!(S.me && S.me.staff_id);
 
 async function loadLv() { S.lv = await rpc('sec_leaves', {p_place: PLACE}); }
 async function loadMe() {
+  if (S.viewing) { const v = await rpc('sec_staff_view', {p_staff: S.viewing.id}); S.viewing.data = v; S.me = v.me; S.myLeaves = v.leaves; return; }
   S.me = await rpc('sec_me');
   S.myLeaves = S.me.staff_id ? await rpc('sec_my_leaves').catch(() => []) : [];
   if (!isStaff() && !isOwner()) throw new Error('This app is for PV Schools staff. Please ask the main office. / ఈ యాప్ పీవీ పాఠశాలల సిబ్బందికి మాత్రమే.');
@@ -396,7 +399,7 @@ V.att = () => {
     <div class="daynav"><button data-act="day" data-n="-1" aria-label="Day before">‹</button><b>${esc(dayText(S.day))}${S.day === todayISO() ? ' · Today' : ''}</b><button data-act="day" data-n="1" aria-label="Next day" ${S.day >= todayISO() ? 'disabled' : ''}>›</button></div>
     ${!L ? '<div class="card note">Loading…</div>' : `
     <div class="sum" style="grid-template-columns:repeat(4,1fr)"><div><b>${inn.length}/${staff.length}</b><span>Came · వచ్చారు</span></div><div><b style="color:var(--late)">${late.length}</b><span>Late · ఆలస్యం</span></div><div><b style="color:#1a3e8c">${away.length}</b><span>Leave · సెలవు</span></div><div><b>${staff.length - inn.length - away.length}</b><span>Not yet · రాలేదు</span></div></div>
-    ${p && p.lat == null ? '<div class="soon" style="margin-bottom:12px"><b>School location is not set yet.</b> Attendance is saved with each person’s location; set the school point to see who is at school. <button class="btn gold" data-go="place" style="margin-top:10px">Set school location</button></div>' : ''}
+    ${p && p.lat == null && isOwner() ? '<div class="soon" style="margin-bottom:12px"><b>School location is not set yet.</b> Attendance is saved with each person’s location; set the school point to see who is at school. <button class="btn gold" data-go="place" style="margin-top:10px">Set school location</button></div>' : ''}
     <div class="card" style="padding:4px 12px">${staff.map(s => `<button class="row" data-person-id="${s.id}"><div class="nm"><b>${esc(s.name)}</b><small>${esc(s.designation || '')}${s.has_login ? '' : ' · no login yet'}${s.in && s.leave ? ' · ' + esc(leaveWhat(s.leave)) : ''}</small></div>${chip(s)}</button>`).join('') || '<p class="note">No staff yet.</p>'}</div>
     <p class="note" style="text-align:center;margin-top:-4px">Check-in time ${esc(hhmm12(p && p.check_in && p.check_in.slice(0, 5)))}${p && p.check_out ? ' · Check-out ' + esc(hhmm12(p.check_out.slice(0, 5))) : ' · Check-out time not set yet'}. ${isOwner() ? 'Tap a name to see the selfie.' : 'Tap a name for details.'}</p>`}</div>`;
 };
@@ -407,17 +410,10 @@ V.preview = () => {
   return bar('See staff app', 'సిబ్బంది యాప్ చూడండి', 'office') + `<div class="pad"><p class="note" style="margin:0 0 10px">Tap a name to open her app exactly as she sees it now. View only – nothing can be changed.</p>
     <div class="card" style="padding:4px 12px">${staff.map(s => `<button class="row" data-act="viewas" data-id="${s.id}"><div class="nm"><b>${esc(s.name)}</b><small>${esc(s.designation || '')} · ${!s.has_login ? 'no login yet' : s.last_login ? 'opened ' + esc(whenText(s.last_login)) : 'not opened yet'}${s.has_login && s.must_change_pin ? ' · PIN 1234' : ''}</small></div>${chip(s)}</button>`).join('') || '<p class="note">No staff yet.</p>'}</div></div>`;
 };
-V.viewas = () => {
-  const v = S.va;
-  if (!v) return `<div class="vabar"><div><b>${IC('eye', 20)} Opening her app…</b></div><button data-act="vaexit">Exit</button></div>`;
-  const keep = {me: S.me, myLeaves: S.myLeaves, confirmId: S.confirmId}; let body = '';
-  try {
-    S.me = v.me; S.myLeaves = v.leaves; S.confirmId = null;
-    body = V.home() + `<div class="pad" style="padding-top:0"><h3 class="h3">Her leave & permission requests · ఆమె అభ్యర్థనలు</h3>${v.leaves.map(l => leaveCard(l)).join('') || '<div class="card note">No requests yet.</div>'}</div>`;
-  } finally { Object.assign(S, keep); }
+const vaBar = () => { const v = S.viewing && S.viewing.data; if (!v) return '';
   const seen = !v.has_login ? 'No login yet' : (v.last_login ? 'Opened ' + whenText(v.last_login) : 'Not opened yet') + (v.pin_chosen ? ' · own PIN' : ' · PIN 1234');
-  return `<div class="vabar"><div><b>${IC('eye', 20)} Viewing ${esc(v.me.name)}’s app – view only</b><small>Nothing can be saved here. Tap Exit to work as yourself. ${esc(seen)}.</small></div><button data-act="vaexit">Exit</button></div><div inert aria-hidden="true">${body}</div>`;
-};
+  return `<div class="vabar"><div><b>${IC('eye', 20)} Viewing ${esc(v.me.name)}’s app – view only</b><small>You can open every screen. Nothing can be saved. ${esc(seen)}.</small></div><button data-act="vaexit">Exit</button></div>`; };
+function exitView() { if (S.ownerState) Object.assign(S, S.ownerState); S.viewing = null; S.ownerState = null; }
 
 V.who = () => {
   const s = S.list.staff.find(x => x.id === S.pid); if (!s) return V.office();
@@ -553,16 +549,16 @@ V.place = () => {
 
 /* ---------- moving between screens ---------- */
 async function render(keep) {
-  const y = window.scrollY; $('#app').innerHTML = V[S.view](); window.scrollTo(0, keep ? y : 0); wire();
+  const y = window.scrollY, app = $('#app'); app.classList.toggle('viewing', !!S.viewing);
+  app.innerHTML = (S.viewing ? vaBar() : '') + V[S.view](); window.scrollTo(0, keep ? y : 0); wire();
   document.querySelectorAll('img[data-photo]').forEach(async im => { const u = await photoUrl(im.dataset.photo).catch(() => null); if (u) im.src = u; else im.replaceWith(Object.assign(document.createElement('p'), {className: 'note', textContent: 'Photo not available.'})); });
 }
 function go(view, replace) {
   S.view = view; render();
   try { replace || view === 'home' ? history.replaceState({view}, '') : history.pushState({view}, ''); } catch (e) {}
 }
-window.addEventListener('popstate', () => { if (S.me && S.view !== 'home') { S.view = S.view === 'who' ? 'att' : S.view === 'editp' ? 'staff' : ['record', 'incharge'].includes(S.view) ? 'leaves' : S.view === 'viewas' ? 'preview' : S.view === 'ask' && isStaff() ? 'myleave' : 'home'; render(); } });
+window.addEventListener('popstate', () => { if (S.me && S.view !== 'home') { S.view = S.view === 'who' ? 'att' : S.view === 'editp' ? 'staff' : ['record', 'incharge'].includes(S.view) ? 'leaves' : S.view === 'ask' && isStaff() ? 'myleave' : 'home'; render(); } });
 function wire() {
-  if (S.view === 'viewas') return;
   const i = $('#pin'); if (i) {
     i.focus(); let tmr; const len = +i.dataset.len || 0;
     const submit = n => { if (!document.body.contains(i) || i.value.length !== n) return; const b = document.querySelector('[data-act="login"]'); if (b && !b.disabled) b.click(); };
@@ -621,7 +617,14 @@ function keepPlaceForm() {
 }
 
 /* ---------- start ---------- */
-async function loadDay() { S.list = await rpc('sec_day', {p_place: PLACE, p_day: S.day}); }
+async function loadDay() {
+  const L = await rpc('sec_day', {p_place: PLACE, p_day: S.day});
+  if (S.viewing) { // show it the way the Head Master sees it: no selfies, no mobile numbers
+    L.owner = false;
+    L.staff = L.staff.filter(x => x.active).map(x => ({...x, mobile: null, last_login: null, in: x.in && {...x.in, photo: null}, out: x.out && {...x.out, photo: null}}));
+  }
+  S.list = L;
+}
 async function enter() {
   await loadMe();
   if (isStaff() && S.me.must_change_pin) return go('newpin', true);
@@ -630,6 +633,7 @@ async function enter() {
   go('home', true);
 }
 async function start() {
+  if (S.viewing) exitView();
   const last = store.get('pvbg_active', 0);
   if (session && Date.now() - last < LOCK_MIN * 60000) { try { return await enter(); } catch (e) { if (/staff/.test(e.message)) { toast(e.message); } session = null; store.del('pvbg_session'); } }
   if (session) { const p = store.get('pvbg_people', [])[0]; session = null; store.del('pvbg_session'); if (p) { S.form = {mobile: p.mobile}; return go('pin', true); } }
@@ -655,13 +659,18 @@ document.addEventListener('click', async ev => {
     if ((d.go === 'home' || d.go === 'office' || d.go === 'myleave') && isStaff()) await loadMe().catch(() => {});
     return go(d.go === 'office' ? 'home' : d.go);
   }
+  const SAVES = ['startmark', 'sendask', 'cancelmine', 'decide', 'cancellv', 'cancelic', 'saverec', 'saveic', 'savepin', 'switch', 'cam', 'savemark', 'relocate'];
+  if (S.viewing && SAVES.includes(d.act)) return toast('View only – nothing is saved here. Tap Exit to work as yourself.');
   const keepForm = () => { const f = S.f = S.f || newForm(); ['from', 'to', 'time', 'reason', 'incharge', 'staff'].forEach(k => { const e = $('#f_' + k); if (e) f[k] = e.value; }); return f; };
   const afterLeave = async msg => { await Promise.all([loadMe().catch(() => {}), S.lv || S.view === 'leaves' ? loadLv().catch(() => {}) : null, S.list ? loadDay().catch(() => {}) : null]); toast(msg); };
   switch (d.act) {
     case 'later': return toast(d.msg || 'Coming soon · త్వరలో');
     case 'info': return toast(d.msg);
-    case 'viewas': { S.va = null; go('viewas'); try { S.va = await rpc('sec_staff_view', {p_staff: d.id}); } catch (e) { toast(e.message); S.view = 'preview'; } return render(); }
-    case 'vaexit': S.va = null; if (!S.list) await loadDay().catch(() => {}); return go('preview', true);
+    case 'viewas': { S.ownerState = {me: S.me, list: S.list, lv: S.lv, myLeaves: S.myLeaves, day: S.day, f: S.f};
+      S.viewing = {id: d.id}; S.list = null; S.lv = null; S.f = null; S.day = todayISO(); t.disabled = true;
+      try { await loadMe(); } catch (e) { exitView(); t.disabled = false; return toast(e.message); }
+      return go('home', true); }
+    case 'vaexit': exitView(); if (!S.list) await loadDay().catch(() => {}); return go('preview', true);
     case 'fset': { const f = keepForm(); f[d.k] = d.v; if (d.k === 'perm') f.time = ''; return render(true); }
     case 'sendask': { const f = keepForm(), k = f.kind, to = ['leave', 'on_duty'].includes(k) ? (f.to || f.from) : f.from;
       if (!f.from) return err('Choose the day. · రోజు ఎంచుకోండి.', '#formerr');
