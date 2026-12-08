@@ -1,8 +1,8 @@
 {
   "id": "/prs-one/home/",
-  "name": "Joyful Home",
-  "short_name": "Joyful Home",
-  "description": "Joyful Home (Girls Home) – staff app, part of PRs One",
+  "name": "PV Girls Home",
+  "short_name": "PV Girls Home",
+  "description": "PV Girls Home – staff app, part of PRs One",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Joyful Home</title>
+<title>PV Girls Home</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#03442d">
 <link rel="icon" href="icon-192.png">
@@ -24,6 +24,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sa
 .te{font-weight:400;color:var(--mute);font-size:13px}
 .hero{background:var(--hd);color:#fff;padding:calc(28px + env(safe-area-inset-top)) 18px 22px;text-align:center}
 .hero .tag{display:block;color:var(--gold);font-size:15px;margin-top:2px}
+.hlogo.hsq{width:150px;aspect-ratio:1;border-radius:22%}.hname{display:block;font-family:Georgia,'Times New Roman',serif;font-size:28px;color:var(--gold);letter-spacing:.3px}
 .hlogo{width:170px;height:auto;aspect-ratio:608/643;display:block;margin:0 auto 10px;filter:drop-shadow(0 4px 12px rgba(0,0,0,.3))}
 .hw{text-align:left;padding:calc(16px + env(safe-area-inset-top)) 16px 14px}
 .hw .hrow{display:flex;align-items:center;gap:14px}
@@ -165,7 +166,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
 </style>
 </head>
 <body>
-<div id="app"><div class="hero"><img class="hlogo" src="logo.webp" alt="Joyful Home"><span class="tag">Girls Home · బాలికల గృహం</span><span>loading…</span></div></div>
+<div id="app"><div class="hero"><img class="hlogo hsq" src="logo.webp" alt="PV Girls Home"><b class="hname">PV Girls Home</b><span class="tag">బాలికల గృహం</span><span>loading…</span></div></div>
 <div id="toast"></div>
 <script>
 {
@@ -174,11 +175,11 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
 const SB = 'https://fxbbiftwuzvjwhtiaroa.supabase.co';
 const KEY = 'sb_publishable_tnODMV5rlcZYrTuYSqb0mg_J4DUVDeg';
 const PLACE = 'home';
-// The same app serves Joyful Home (home/index.html is made from this file by tools/make_home.py with PLACE = 'home')
+// The same app serves PV Girls Home (home/index.html is made from this file by tools/make_home.py with PLACE = 'home')
 const HOME = PLACE === 'home';
-const CFG = HOME ? {name: 'Joyful Home', tag: 'Girls Home · బాలికల గృహం'} : {name: 'PV Schools', tag: 'From Nothing to Everything'};
+const CFG = HOME ? {name: 'PV Girls Home', tag: 'బాలికల గృహం'} : {name: 'PV Schools', tag: 'From Nothing to Everything'};
 const HOME_WORDS = [['School location & times', 'Home location & times'], ['పాఠశాల లొకేషన్, సమయాలు', 'హోమ్ లొకేషన్, సమయాలు'], ['School location', 'Home location'], ['school point', 'home point'],
-  ['School on Google Maps', 'Home on Google Maps'], ['School time', 'Duty time'], ['set by the school', 'set by the main office'], ['PV Schools', 'Joyful Home'],
+  ['School on Google Maps', 'Home on Google Maps'], ['School time', 'Duty time'], ['set by the school', 'set by the main office'], ['PV Schools', 'PV Girls Home'],
   ['Head Master', 'In-charge'], ['ప్రధానోపాధ్యాయులు', 'ఇన్‌చార్జ్'], ['the HM', 'the in-charge'], ['The HM', 'The in-charge']];
 const LOCK_MIN = 15;
 const INCHARGE_ON = false; // Prem, 8 Dec: "teacher in charge while the HM is away" is hidden for now – set true to bring it back
@@ -271,7 +272,7 @@ async function loadMe() {
 /* ---------- screens ---------- */
 const V = {};
 const offline = () => navigator.onLine ? '' : '<div class="offline">No internet · ఇంటర్నెట్ లేదు</div>';
-const brand = sub => `<div class="hero"><img class="hlogo" src="logo.webp" alt="${CFG.name}"><span class="tag">${CFG.tag}</span>${sub ? `<span>${sub}</span>` : ''}</div>`;
+const brand = sub => `<div class="hero"><img class="hlogo${HOME ? ' hsq' : ''}" src="logo.webp" alt="${CFG.name}">${HOME ? `<b class="hname">${CFG.name}</b>` : ''}<span class="tag">${CFG.tag}</span>${sub ? `<span>${sub}</span>` : ''}</div>`;
 const bar = (title, sub, back) => `<div class="bar"><button data-go="${back || 'home'}">‹ Back</button><h1>${title}${sub ? `<small>${sub}</small>` : ''}</h1></div>${offline()}`;
 
 V.pick = () => {
