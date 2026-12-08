@@ -58,6 +58,18 @@ input:focus,button:focus-visible,a:focus-visible{outline:3px solid #7aa2ff;outli
 ul.soon{margin:0;padding-left:20px}ul.soon li{margin:6px 0}
 .offline{background:#fff3cd;color:#7a5a00;text-align:center;padding:8px;font-weight:600;font-size:14px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14213d;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:50;max-width:90%;text-align:center}
+
+/* PRs One colours (Prem, 8 Dec): cream boxes like the logo tile, gold outline like the leaf, green icons like the "1" */
+:root{--cream:#F8F1E3;--gl:#E2AE3F;--green:#0F4D2F;--bg:#ffffff}
+.card,.sec,.lv{background:var(--cream)!important;border:1.5px solid var(--gl)!important}
+.sum div,.daynav button,.person{background:var(--cream);border:1.5px solid var(--gl)}
+.soon{background:var(--cream);border:1.5px dashed var(--gl);color:#4a3b10}
+.sec h3::before{background:var(--green)!important}
+.sb i{background:#FFFDF8!important;box-shadow:inset 0 0 0 1.5px var(--gl);color:var(--green)}
+.sb.later i{box-shadow:none;border:1.5px dashed var(--gl)!important;color:#7d8a80}
+.sb i.pic{box-shadow:none;background:none!important}
+.mini{border-bottom-color:#ead9b0}.row{border-bottom-color:#ead9b0}.kv{border-bottom-color:#ead9b0}
+.btn svg{margin-right:6px}
 </style>
 </head>
 <body>
@@ -152,14 +164,31 @@ V.newpin = () => brand('') + `<div class="pad"><div class="card"><h2>Please choo
   <p class="note">Your PIN is still the temporary one. Open PVBG once to choose your own PIN, then come back here.</p>
   <a class="btn gold" href="${PVBG_URL}" data-pvbg="1">Open PVBG</a></div></div>`;
 
+const IC = (() => {
+  const P = {
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    leave: '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M9 14.8l2 2 4-4"/>',
+    people: '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M15.8 13.6c2.7.2 4.7 2.3 4.7 5"/>',
+    phone: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M10.5 17.5h3"/>',
+    school: '<path d="M3.5 10.5L12 5l8.5 5.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-4.5h4V20"/><path d="M12 5V2.5h2.5"/>',
+    check: '<rect x="5.5" y="4.5" width="13" height="16" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M9 12.5l2 2 4-4"/>',
+    pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
+    camera: '<path d="M4 8.5h3l1.5-2.5h7L17 8.5h3v10.5H4z"/><circle cx="12" cy="13.5" r="3.3"/>',
+    book: '<path d="M5 4.5h11.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h11.5"/><path d="M9 8.5h6M9 11.5h4"/>',
+    grad: '<path d="M2.5 9.5L12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5v4c0 1.5 2.5 3 5.5 3s5.5-1.5 5.5-3v-4"/><path d="M21.5 9.5v5"/>',
+    office: '<rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M9 7.5h2M13 7.5h2M9 11h2M13 11h2M9 14.5h2M13 14.5h2"/><path d="M10.5 20.5v-3h3v3"/>',
+    family: '<circle cx="8" cy="7.5" r="2.5"/><circle cx="16" cy="7.5" r="2.5"/><circle cx="12" cy="13" r="2"/><path d="M3.5 18.5c0-2.8 2-4.8 4.5-4.8M20.5 18.5c0-2.8-2-4.8-4.5-4.8M9 20c0-1.9 1.3-3.3 3-3.3s3 1.4 3 3.3"/>'
+  };
+  return (n, s = 30) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;vertical-align:-.2em">${P[n] || ''}</svg>`;
+})();
 // The home: the header, then the section tiles. Today: PVBG, Girls Home, PV Schools. Later: the greyed ones.
 V.home = () => {
   const first = String(S.me.name || '').trim().split(/\s+/)[0] || 'there', nf = first.length > 12 ? '18px' : first.length > 8 ? '22px' : '26px';
-  const tile = (cls, act, icon, name, te, sub, later) => `<${act.startsWith('http') || act.startsWith('.') ? `a href="${act}" data-pvbg="1"` : `button data-go="${act}"`} class="sb ${cls} ${later ? 'later' : ''}">${icon.endsWith('.png') ? `<i class="pic"><img src="${icon}" alt=""></i>` : `<i>${icon}</i>`}<span>${name}</span><small>${te}</small>${sub ? `<small>${sub}</small>` : ''}</${act.startsWith('http') || act.startsWith('.') ? 'a' : 'button'}>`;
+  const tile = (cls, act, icon, name, te, sub, later) => `<${act.startsWith('http') || act.startsWith('.') ? `a href="${act}" data-pvbg="1"` : `button data-go="${act}"`} class="sb ${cls} ${later ? 'later' : ''}">${icon.endsWith('.png') ? `<i class="pic"><img src="${icon}" alt=""></i>` : `<i>${/^[a-z]+$/.test(icon) ? IC(icon) : icon}</i>`}<span>${name}</span><small>${te}</small>${sub ? `<small>${sub}</small>` : ''}</${act.startsWith('http') || act.startsWith('.') ? 'a' : 'button'}>`;
   const mine = [tile('t-pvbg', PVBG_URL, 'icon-pvbg.png', 'PVBG', 'పీవీ భారత్‌గ్యాస్', '')];
   if (isOwner()) mine.push(tile('t-home', 'soon-home', 'icon-joyful-home.png', 'Joyful Home', 'బాలికల గృహం', 'coming soon'), tile('t-school', SCHOOL_URL, 'icon-pv-schools.png', 'PV Schools', 'పీవీ పాఠశాలలు', 'Attendance · హాజరు'));
   const later = isOwner() ? `<div class="sec sec-grey"><h3>Coming later <span class="te">తరువాత</span></h3><div class="sgrid four">
-      ${tile('', 'later', '👤', 'PRs Account', 'PRs ఖాతా', '', 1)}${tile('', 'later', '🎓', 'Higher Education', 'ఉన్నత విద్య', '', 1)}${tile('', 'later', '🏢', 'Head Office', 'ప్రధాన కార్యాలయం', '', 1)}${tile('', 'later', '👪', 'Family', 'కుటుంబం', '', 1)}</div></div>` : '';
+      ${tile('', 'later', 'book', 'PRs Account', 'PRs ఖాతా', '', 1)}${tile('', 'later', 'grad', 'Higher Education', 'ఉన్నత విద్య', '', 1)}${tile('', 'later', 'office', 'Head Office', 'ప్రధాన కార్యాలయం', '', 1)}${tile('', 'later', 'family', 'Family', 'కుటుంబం', '', 1)}</div></div>` : '';
   return `<div class="hero hw"><div class="hrow"><div class="hl"><img src="prs-192.png" alt=""></div>
       <div class="hn"><b>PRs <em>One</em></b><span class="tag">One Life – Many Ways</span></div>
       <div class="hg"><span>Welcome,</span><b style="--nf:${nf}">${esc(first)}!</b></div></div>
