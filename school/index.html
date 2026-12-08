@@ -195,6 +195,11 @@ const S = {view: 'boot', me: null, form: {}, day: null, list: null, mark: null};
 const isOwner = () => !!(S.me && S.me.owner);
 const isStaff = () => !!(S.me && S.me.staff_id);
 
+async function loadPv(id) {
+  if (S.pvLoading === id) return; S.pvLoading = id;
+  try { S.pvLive = await rpc('sec_staff_view', {p_staff: id}); } catch (e) { toast(e.message); }
+  S.pvLoading = null; if (S.view === 'preview') render(true);
+}
 async function loadLv() { S.lv = await rpc('sec_leaves', {p_place: PLACE}); }
 async function loadMe() {
   S.me = await rpc('sec_me');
@@ -376,12 +381,19 @@ V.preview = () => {
   const s = staff.find(x => x.id === S.pvid) || staff[0];
   if (!s) return bar('See staff app', '', 'office') + '<div class="pad"><div class="card note">No staff yet.</div></div>';
   S.pvid = s.id;
-  const p = L.place || {}, keep = {me: S.me, mark: S.mark, pinTyped: S.pinTyped, form: S.form, f: S.f, myLeaves: S.myLeaves, lv: S.lv};
+  const p = L.place || {}, keep = {me: S.me, mark: S.mark, pinTyped: S.pinTyped, form: S.form, f: S.f, myLeaves: S.myLeaves, lv: S.lv, confirmId: S.confirmId};
+  const live = S.pvLive && S.pvLive.me.staff_id === s.id ? S.pvLive : null;
+  if (!live) setTimeout(() => loadPv(s.id), 0);
+  let livePanel = '<div class="card note">Opening her app… · ఆమె యాప్ తెరుస్తోంది…</div>';
   const at905 = new Date(todayISO() + 'T09:05:00+05:30').toISOString(), shots = [];
   S.me = {owner: false, staff_id: s.id, name: s.name, designation: s.designation, mobile: s.mobile, must_change_pin: false,
           place: {check_in: (p.check_in || '09:15').slice(0, 5), check_out: p.check_out ? p.check_out.slice(0, 5) : null}, today: {}};
   S.pinTyped = '1234'; S.form = {mobile: s.mobile};
   try {
+    if (live) { S.me = live.me; S.myLeaves = live.leaves; S.confirmId = null; livePanel = `<div class="pv" inert aria-hidden="true">${V.home()}</div>`;
+      S.me = {owner: false, staff_id: s.id, name: s.name, designation: s.designation, mobile: s.mobile, must_change_pin: false,
+              place: {check_in: (p.check_in || '09:15').slice(0, 5), check_out: p.check_out ? p.check_out.slice(0, 5) : null}, today: {}}; S.myLeaves = []; }
+    if (S.pvSteps) {
     shots.push(['First time only: she opens the link, types her mobile number, then the PIN 1234.', 'మొదటిసారి మాత్రమే: మొబైల్ నంబర్, తర్వాత పిన్ 1234.', V.mobile()]);
     shots.push(['First time only: the app makes her choose her own 4-digit PIN.', 'మొదటిసారి మాత్రమే: తన సొంత 4 అంకెల పిన్ ఎంచుకోవాలి.', V.newpin()]);
     shots.push(['Every day: she sees only this – Welcome, her name, and the Mark attendance button.', 'ప్రతిరోజూ ఇది మాత్రమే: స్వాగతం, తన పేరు, హాజరు బటన్.', V.home()]);
@@ -395,10 +407,14 @@ V.preview = () => {
     shots.push(['To ask for leave or permission: she taps “Ask for leave or permission”, chooses what she needs, the day and the reason, and sends it to the HM.', 'సెలవు/అనుమతి: ఏమి కావాలో, రోజు, కారణం రాసి HM కి పంపుతుంది.', V.ask()]);
     S.myLeaves = [{id: 'x', kind: 'leave', from: S.f.from, to: S.f.to, status: 'pending'}, {id: 'y', kind: 'permission', perm: 'come_late', perm_time: '10:00', from: addDays(todayISO(), -3), to: addDays(todayISO(), -3), status: 'approved'}];
     shots.push(['She sees whether the HM approved it. The HM decides in his app; you see every one and can change it.', 'HM ఆమోదించారో లేదో ఇక్కడ కనిపిస్తుంది.', V.home()]);
+    }
   } finally { Object.assign(S, keep); }
+  const loginLine = live ? (!live.has_login ? 'No login yet – add her mobile number in Staff list.' : (live.last_login ? `Last opened the app: ${whenText(live.last_login)}` : 'Has not opened the app yet') + (live.pin_chosen ? ' · own PIN chosen ✓' : ' · still on PIN 1234')) : '';
   return bar('See staff app · సిబ్బంది యాప్', 'What a teacher sees', 'office') + `<div class="pad">
     <div class="card"><label for="pvsel" style="margin-top:0">Show the app as · ఎవరి యాప్ చూడాలి</label><select id="pvsel">${staff.map(x => `<option value="${x.id}" ${x.id === s.id ? 'selected' : ''}>${esc(x.name)}${x.designation ? ' – ' + esc(x.designation) : ''}</option>`).join('')}</select>
-    <p class="note" style="margin:8px 0 0">This is only a picture of her screens. Nothing here can be tapped or saved. ${s.in ? `Today she checked in at ${esc(timeText(s.in.at))}.` : 'She has not marked attendance today yet.'}${s.must_change_pin ? ' She has not chosen her own PIN yet.' : ''}</p></div>
+    <p class="note" style="margin:8px 0 0">${esc(loginLine)}</p></div>
+    <section class="pvs" style="margin-top:14px"><h3><span class="pvn">●</span>${esc(s.name)}’s app right now – exactly what she sees, with her own attendance and requests</h3><p>ఇప్పుడు ఆమె ఫోన్‌లో కనిపించేది ఇదే. ఇక్కడ ఏదీ నొక్కలేరు, మార్చలేరు.</p>${livePanel}</section>
+    <button class="btn ghost" data-act="pvsteps">${S.pvSteps ? 'Hide the step-by-step guide' : 'How it works – step by step (first login, PIN, attendance, leave)'}</button>
     ${shots.map((x, i) => `<section class="pvs"><h3><span class="pvn">${i + 1}</span>${esc(x[0])}</h3><p>${esc(x[1])}</p><div class="pv" inert aria-hidden="true">${x[2]}</div></section>`).join('')}
     <button class="btn" data-go="office">Done · సరే</button></div>`;
 };
@@ -546,7 +562,7 @@ function go(view, replace) {
 }
 window.addEventListener('popstate', () => { if (S.me && S.view !== 'home') { S.view = S.view === 'who' ? 'att' : S.view === 'editp' ? 'staff' : ['record', 'incharge'].includes(S.view) ? 'leaves' : 'home'; render(); } });
 function wire() {
-  if (S.view === 'preview') { const sel = $('#pvsel'); if (sel) sel.onchange = () => { S.pvid = sel.value; render(); }; return; }
+  if (S.view === 'preview') { const sel = $('#pvsel'); if (sel) sel.onchange = () => { S.pvid = sel.value; S.pvLive = null; render(true); }; return; }
   const i = $('#pin'); if (i) {
     i.focus(); let tmr; const len = +i.dataset.len || 0;
     const submit = n => { if (!document.body.contains(i) || i.value.length !== n) return; const b = document.querySelector('[data-act="login"]'); if (b && !b.disabled) b.click(); };
@@ -635,6 +651,7 @@ document.addEventListener('click', async ev => {
     if (d.go === 'att' && S.list) await loadDay().catch(e => toast(e.message));
     if (d.go === 'ask') { S.f = newForm(); if (S.me.hm) await loadLv().catch(() => {}); }
     if (d.go === 'incharge') S.f = newForm();
+    if (d.go === 'preview') { S.pvLive = null; S.pvSteps = false; }
     if (d.go === 'leaves') { S.lv = null; S.confirmId = null; go('leaves'); await loadLv().catch(e => toast(e.message)); return render(); }
     if ((d.go === 'home' || d.go === 'office') && isStaff()) await loadMe().catch(() => {});
     return go(d.go === 'office' ? 'home' : d.go);
@@ -643,6 +660,7 @@ document.addEventListener('click', async ev => {
   const afterLeave = async msg => { await Promise.all([loadMe().catch(() => {}), S.lv || S.view === 'leaves' ? loadLv().catch(() => {}) : null, S.list ? loadDay().catch(() => {}) : null]); toast(msg); };
   switch (d.act) {
     case 'later': return toast('Coming soon · త్వరలో');
+    case 'pvsteps': S.pvSteps = !S.pvSteps; return render(true);
     case 'fset': { const f = keepForm(); f[d.k] = d.v; if (d.k === 'perm') f.time = ''; return render(true); }
     case 'sendask': { const f = keepForm(), k = f.kind, to = ['leave', 'on_duty'].includes(k) ? (f.to || f.from) : f.from;
       if (!f.from) return err('Choose the day. · రోజు ఎంచుకోండి.', '#formerr');
