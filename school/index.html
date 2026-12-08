@@ -66,6 +66,27 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
 .daynav button{min-width:48px;min-height:44px;border:1px solid var(--line);background:#fff;border-radius:10px;font:inherit;font-size:20px}
 .tools{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .apps{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sec{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 8px 4px;margin:0 0 12px;box-shadow:0 1px 2px rgba(20,33,61,.05)}
+.sec h3{margin:0 6px 10px;font-size:16px;display:flex;align-items:center;gap:8px}.sec h3::before{content:'';width:4px;height:18px;border-radius:2px;background:var(--sc)}
+.sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}.sgrid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sb{background:none;border:0;padding:6px 2px 12px;font:inherit;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;min-height:108px;border-radius:12px}.sb:active{background:var(--sbg)}
+.sb i{font-style:normal;font-size:28px;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:var(--sbg);position:relative}
+.sb span{font-size:13.5px;font-weight:700;line-height:1.15;text-align:center}.sb small{font-size:12px;color:var(--mute);line-height:1.15;text-align:center}
+.sb .cnt{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font-size:12px;font-style:normal;font-weight:700;display:grid;place-items:center;padding:0 5px;border:2px solid #fff}
+.sb.later{opacity:.55}.sb.later i{background:none;border:1.5px dashed #9aa4b8}
+.sec-green{--sc:#0f5132;--sbg:#e2f4e8}.sec-blue{--sc:#1a3e8c;--sbg:#e3ecfb}.sec-orange{--sc:#b26a00;--sbg:#fff1d6}.sec-grey{--sc:#9aa4b8;--sbg:#eceff4}
+.chip.lv{background:#e3ecfb;color:#1a3e8c}.chip.pd{background:#fff1d6;color:var(--late)}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.choices button{border:1.5px solid #b9c3d6;background:#fff;border-radius:12px;padding:10px 8px;font:inherit;font-size:15px;font-weight:600;color:var(--ink);min-height:52px;line-height:1.2}
+.choices button small{display:block;font-weight:400;color:var(--mute);font-size:12.5px}
+.choices button.on{border-color:var(--hd);background:#e2f4e8;box-shadow:inset 0 0 0 1px var(--hd)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two .btn{margin-top:10px;font-size:15px;min-height:48px;padding:10px}
+.lv{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 10px}
+.lvh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}.lvh b{font-size:16px}
+.lv .note{font-size:13.5px;margin-top:3px}
+.h3{font-size:15px;margin:18px 2px 8px;color:var(--mute)}
+.mini{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #eef1f6;font-size:14.5px}.mini:last-of-type{border:0}
+.mini button{border:0;background:none;color:var(--red);font:inherit;font-size:13px;text-decoration:underline;padding:4px}
 .app{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 12px;text-align:left;font:inherit;color:var(--ink);min-height:150px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 .app i{font-style:normal;width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font-size:27px;background:#e3f1ea;margin-bottom:4px}
 .app b{font-size:16px;line-height:1.25}.app small{font-size:13px}.app .badge{margin-top:auto;font-size:13px;font-weight:700;color:var(--hd);line-height:1.3}
@@ -161,8 +182,10 @@ const S = {view: 'boot', me: null, form: {}, day: null, list: null, mark: null};
 const isOwner = () => !!(S.me && S.me.owner);
 const isStaff = () => !!(S.me && S.me.staff_id);
 
+async function loadLv() { S.lv = await rpc('sec_leaves', {p_place: PLACE}); }
 async function loadMe() {
   S.me = await rpc('sec_me');
+  S.myLeaves = S.me.staff_id ? await rpc('sec_my_leaves').catch(() => []) : [];
   if (!isStaff() && !isOwner()) throw new Error('This app is for PV Schools staff. Please ask the main office. / ఈ యాప్ పీవీ పాఠశాలల సిబ్బందికి మాత్రమే.');
   if (isStaff()) {
     const all = store.get('pvbg_people', []), old = all.find(p => p.mobile === S.me.mobile) || {}, people = all.filter(p => p.mobile !== S.me.mobile);
@@ -219,12 +242,18 @@ const markState = t => {
 };
 V.home = () => {
   if (isOwner() && !isStaff()) return V.office();
-  const p = S.me.place || {}, t = S.me.today || {};
-  const canOut = t.in && !t.out && p.check_out;
-  return hdr() + `<div class="pad"><div class="card"><h2>Attendance · హాజరు</h2>${markState(t)}
-    ${!t.in ? `<button class="btn gold big" data-act="startmark" data-kind="in">📸 Mark attendance · హాజరు వేయండి</button><p class="note" style="margin:8px 0 0;text-align:center">School time: ${esc(hhmm12(p.check_in))} · పాఠశాల సమయం</p>` : ''}
+  const p = S.me.place || {}, t = S.me.today || {}, lt = S.me.leave_today, off = lt && ['leave', 'on_duty', 'absent'].includes(lt.kind) && !t.in;
+  const canOut = t.in && !t.out && p.check_out, mine = S.myLeaves || [];
+  const boss = S.me.approver ? `<div class="sec sec-green"><h3>${S.me.hm ? 'Head Master' : 'In charge today'} <span class="te">${S.me.hm ? 'ప్రధానోపాధ్యాయులు' : 'ఈరోజు ఇన్‌చార్జ్'}</span></h3><div class="sgrid">
+      ${tile('att', '🕘', 'Staff attendance', 'సిబ్బంది హాజరు')}${tile('leaves', '📝', 'Leaves & permissions', 'సెలవులు, అనుమతులు', {badge: S.me.waiting || 0})}</div></div>` : '';
+  const leaveBox = `<div class="card"><h2>Leave & permission · సెలవు, అనుమతి</h2>
+    ${mine.slice(0, 4).map(l => `<div class="mini"><span>${esc(leaveWhat(l))} · ${esc(days(l))}</span><span>${stChip(l)}${l.status === 'pending' ? ` <button data-act="cancelmine" data-id="${l.id}">${S.confirmId === l.id ? 'Tap again to cancel' : 'Cancel'}</button>` : ''}</span></div>`).join('')}
+    <button class="btn ghost" data-go="ask">📝 Ask for leave or permission · సెలవు / అనుమతి అడగండి</button></div>`;
+  return hdr() + `<div class="pad"><div class="card"><h2>Attendance · హాజరు</h2>${off ? `<div class="state ok"><i>🗓️</i><div>${esc(KIND[lt.kind][0])} today<small>${esc(KIND[lt.kind][1])} · ${lt.kind === 'absent' ? 'written by the HM' : 'approved'}</small></div></div>` : markState(t)}
+    ${lt && !off ? `<p class="note" style="margin:8px 0 0">Today: ${esc(leaveWhat(lt))} (approved)</p>` : ''}
+    ${!t.in && !off ? `<button class="btn gold big" data-act="startmark" data-kind="in">📸 Mark attendance · హాజరు వేయండి</button><p class="note" style="margin:8px 0 0;text-align:center">School time: ${esc(hhmm12(p.check_in))} · పాఠశాల సమయం</p>` : ''}
     ${canOut ? `<button class="btn ghost big" data-act="startmark" data-kind="out">Check out · బయలుదేరుతున్నాను</button><p class="note" style="margin:8px 0 0;text-align:center">Check-out time: ${esc(hhmm12(p.check_out))}</p>` : ''}
-    </div>
+    </div>${boss}${leaveBox}
     <div class="soon"><b>More for you – coming soon · మరిన్ని త్వరలో</b><p style="margin:6px 0 0">Your classes, subjects, timetable and more will come here one by one.<br>మీ తరగతులు, సబ్జెక్టులు, టైమ్‌టేబుల్ త్వరలో ఇక్కడ వస్తాయి.</p></div></div>`;
 };
 
@@ -255,39 +284,60 @@ V.marked = () => {
 
 // ----- main office: today's attendance
 const chip = s => {
-  if (!s.in) return '<span class="chip no">Not yet</span>';
+  if (!s.in) return s.leave ? leaveChip(s.leave) : '<span class="chip no">Not yet</span>';
   const t = timeText(s.in.at);
   if (s.in.inside === false) return `<span class="chip away">${esc(t)} · away</span>`;
   return s.in.late ? `<span class="chip late">${esc(t)} · late ${s.in.late_min}m</span>` : `<span class="chip ok">${esc(t)} ✓</span>`;
 };
+const KIND = {leave: ['Leave', 'సెలవు'], half_day: ['Half day', 'సగం రోజు సెలవు'], permission: ['Permission', 'అనుమతి'], on_duty: ['On school duty', 'పాఠశాల పని మీద బయట'], absent: ['Absent', 'గైర్హాజరు']};
+const STATUS = {pending: ['Waiting for HM', 'HM నిర్ణయం కోసం', 'pd'], approved: ['Approved', 'ఆమోదించారు', 'ok'], rejected: ['Not approved', 'ఆమోదించలేదు', 'away'], cancelled: ['Cancelled', 'రద్దు', 'no']};
+const shortDay = iso => new Intl.DateTimeFormat('en-IN', {...IST, weekday: 'short', day: 'numeric', month: 'short'}).format(new Date(iso + 'T12:00:00+05:30')).replace(/,/g, '');
+const whenText = ts => new Intl.DateTimeFormat('en-IN', {...IST, day: 'numeric', month: 'short'}).format(new Date(ts)) + ', ' + timeText(ts);
+const days = l => { const n = Math.round((new Date(l.to + 'T12:00:00Z') - new Date(l.from + 'T12:00:00Z')) / 864e5) + 1; return l.from === l.to ? shortDay(l.from) : `${shortDay(l.from)} – ${shortDay(l.to)} (${n} days)`; };
+const leaveWhat = l => l.kind === 'half_day' ? `Half day (${l.part === 'morning' ? 'morning' : 'afternoon'})`
+  : l.kind === 'permission' ? (l.perm === 'come_late' ? `Permission: coming late, by ${hhmm12(l.perm_time)}` : `Permission: leaving early, at ${hhmm12(l.perm_time)}`) : KIND[l.kind][0];
+const stChip = l => `<span class="chip ${STATUS[l.status][2]}">${STATUS[l.status][0]}</span>`;
+const leaveCard = (l, actions) => `<div class="lv"><div class="lvh"><b>${esc(l.name)}</b>${stChip(l)}</div>
+  <div><b style="font-weight:600">${esc(leaveWhat(l))}</b> · ${esc(days(l))}</div>
+  ${l.reason ? `<div class="note">“${esc(l.reason)}”</div>` : ''}
+  <div class="note">${l.asked_by_owner ? 'Written by Prem' : l.asked_by && l.asked_by !== l.name ? 'Written by ' + esc(l.asked_by) : 'Asked'} · ${esc(whenText(l.asked_at))}${l.decided_at && l.status !== 'pending' && !(l.asked_by && l.asked_by !== l.name) && !l.asked_by_owner ? ` · ${STATUS[l.status][0]} ${l.decided_by_owner ? 'by Prem' : l.decided_by ? 'by ' + esc(l.decided_by) : ''}${l.overruled ? ' (changed by Prem)' : ''}` : ''}${l.decision_note ? ` – “${esc(l.decision_note)}”` : ''}</div>
+  ${actions || ''}</div>`;
+const leaveChip = l => l.kind === 'absent' ? '<span class="chip away">Absent</span>' : l.kind === 'leave' ? '<span class="chip lv">On leave</span>'
+  : l.kind === 'on_duty' ? '<span class="chip lv">On duty</span>' : l.kind === 'half_day' ? `<span class="chip lv">Half day (${l.part === 'morning' ? 'am' : 'pm'})</span>` : '<span class="chip lv">Permission</span>';
+const tile = (go, icon, name, te, opt = {}) => `<button class="sb ${opt.later ? 'later' : ''}" ${opt.later ? 'data-act="later"' : `data-go="${go}"`}><i>${icon}${opt.badge ? `<em class="cnt">${opt.badge}</em>` : ''}</i><span>${name}</span><small>${te}</small>${opt.sub ? `<small><b style="color:var(--hd)">${opt.sub}</b></small>` : ''}</button>`;
 const SELFIE = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 340"><rect width="300" height="340" fill="#e8edf3"/><circle cx="150" cy="128" r="62" fill="#b8c2cf"/><path d="M36 340c0-72 52-116 114-116s114 44 114 116z" fill="#b8c2cf"/><text x="150" y="322" text-anchor="middle" font-family="sans-serif" font-size="20" fill="#5b6478">her selfie</text></svg>');
 
-// main office home: one icon per job
+// main office home: boxes like PVBG (PhonePe style)
 V.office = () => {
-  const L = S.list, staff = L ? L.staff.filter(s => s.active) : [], inn = staff.filter(s => s.in), late = inn.filter(s => s.in.late);
-  const p = (L && L.place) || {};
-  const app = (go, icon, t, te, sub, cls) => `<button class="app ${cls || ''}" ${go ? `data-go="${go}"` : 'disabled'}><i>${icon}</i><b>${t}</b><small class="te">${te}</small><span class="badge">${sub}</span></button>`;
-  return hdr() + `<div class="pad"><h2 style="font-size:17px;margin:4px 2px 10px">PV Schools · పీవీ పాఠశాలలు</h2><div class="apps">
-    ${app('att', '🕘', 'Staff attendance', 'సిబ్బంది హాజరు', L ? `Today: ${inn.length}/${staff.length} came${late.length ? ' · ' + late.length + ' late' : ''}` : 'Loading…')}
-    ${app('preview', '📱', 'See staff app', 'సిబ్బంది యాప్ చూడండి', 'What teachers see, step by step')}
-    ${app('staff', '👥', 'Staff list', 'సిబ్బంది జాబితా', 'Names, designations, mobile, PIN')}
-    ${app('place', '📍', 'School location & times', 'లొకేషన్, సమయాలు', `Check-in ${esc(hhmm12((p.check_in || '09:15').slice(0, 5)))}${p.check_out ? ' · out ' + esc(hhmm12(p.check_out.slice(0, 5))) : ''}${L && p.lat == null ? ' · location not set' : ''}`)}
-    ${app('', '📝', 'Permissions & leave', 'అనుమతులు, సెలవులు', 'Coming soon – by the HM', 'later')}
-    ${app('', '🎓', 'Students', 'విద్యార్థులు', 'Coming soon', 'later')}
-  </div></div>`;
+  const L = S.list, staff = L ? L.staff.filter(s => s.active) : [], inn = staff.filter(s => s.in);
+  const p = (L && L.place) || {}, waiting = L ? L.waiting : S.me.waiting;
+  return hdr() + `<div class="pad">
+    <div class="sec sec-green"><h3>Staff <span class="te">సిబ్బంది</span></h3><div class="sgrid four">
+      ${tile('att', '🕘', 'Attendance', 'హాజరు', {sub: L ? `${inn.length}/${staff.length} today` : ''})}
+      ${tile('leaves', '📝', 'Leaves & permissions', 'సెలవులు, అనుమతులు', {badge: waiting || 0})}
+      ${tile('staff', '👥', 'Staff list', 'సిబ్బంది జాబితా')}
+      ${tile('preview', '📱', 'See staff app', 'సిబ్బంది యాప్')}</div></div>
+    <div class="sec sec-blue"><h3>High School <span class="te">ఉన్నత పాఠశాల</span></h3><div class="sgrid">
+      ${tile('', '🏫', 'Classes & in-charge', 'తరగతులు, ఇన్‌చార్జ్‌లు', {later: 1})}${tile('', '✅', 'Attendance', 'విద్యార్థుల హాజరు', {later: 1})}</div></div>
+    <div class="sec sec-orange"><h3>Primary School <span class="te">ప్రాథమిక పాఠశాల</span></h3><div class="sgrid">
+      ${tile('', '🏫', 'Classes & in-charge', 'తరగతులు, ఇన్‌చార్జ్‌లు', {later: 1})}${tile('', '✅', 'Attendance', 'విద్యార్థుల హాజరు', {later: 1})}</div></div>
+    <div class="sec sec-grey"><h3>Settings <span class="te">సెట్టింగ్స్</span></h3><div class="sgrid">
+      ${tile('place', '📍', 'School location & times', 'లొకేషన్, సమయాలు', {sub: 'In by ' + esc(hhmm12((p.check_in || '09:15').slice(0, 5)))})}</div></div>
+  </div>`;
 };
 
 // main office: everyone's attendance for a day
 V.att = () => {
-  const L = S.list, staff = L ? L.staff.filter(s => s.active) : [], inn = staff.filter(s => s.in), late = inn.filter(s => s.in.late);
+  const L = S.list, staff = L ? L.staff.filter(s => s.active) : [], inn = staff.filter(s => s.in), late = inn.filter(s => s.in.late && !(s.leave && s.leave.kind === 'permission' && s.leave.perm === 'come_late'));
+  const away = staff.filter(s => !s.in && s.leave);
   const p = L && L.place;
   return bar('Staff attendance · సిబ్బంది హాజరు', 'PV Schools', 'office') + `<div class="pad">
     <div class="daynav"><button data-act="day" data-n="-1" aria-label="Day before">‹</button><b>${esc(dayText(S.day))}${S.day === todayISO() ? ' · Today' : ''}</b><button data-act="day" data-n="1" aria-label="Next day" ${S.day >= todayISO() ? 'disabled' : ''}>›</button></div>
     ${!L ? '<div class="card note">Loading…</div>' : `
-    <div class="sum"><div><b>${inn.length}/${staff.length}</b><span>Came · వచ్చారు</span></div><div><b style="color:var(--late)">${late.length}</b><span>Late · ఆలస్యం</span></div><div><b>${staff.length - inn.length}</b><span>Not yet · రాలేదు</span></div></div>
+    <div class="sum" style="grid-template-columns:repeat(4,1fr)"><div><b>${inn.length}/${staff.length}</b><span>Came · వచ్చారు</span></div><div><b style="color:var(--late)">${late.length}</b><span>Late · ఆలస్యం</span></div><div><b style="color:#1a3e8c">${away.length}</b><span>Leave · సెలవు</span></div><div><b>${staff.length - inn.length - away.length}</b><span>Not yet · రాలేదు</span></div></div>
     ${p && p.lat == null ? '<div class="soon" style="margin-bottom:12px"><b>School location is not set yet.</b> Attendance is saved with each person’s location; set the school point to see who is at school. <button class="btn gold" data-go="place" style="margin-top:10px">Set school location</button></div>' : ''}
-    <div class="card" style="padding:4px 12px">${staff.map(s => `<button class="row" data-person-id="${s.id}"><div class="nm"><b>${esc(s.name)}</b><small>${esc(s.designation || '')}${s.has_login ? '' : ' · no login yet'}</small></div>${chip(s)}</button>`).join('') || '<p class="note">No staff yet.</p>'}</div>
-    <p class="note" style="text-align:center;margin-top:-4px">Check-in time ${esc(hhmm12(p && p.check_in && p.check_in.slice(0, 5)))}${p && p.check_out ? ' · Check-out ' + esc(hhmm12(p.check_out.slice(0, 5))) : ' · Check-out time not set yet'}. Tap a name to see the selfie.</p>`}</div>`;
+    <div class="card" style="padding:4px 12px">${staff.map(s => `<button class="row" data-person-id="${s.id}"><div class="nm"><b>${esc(s.name)}</b><small>${esc(s.designation || '')}${s.has_login ? '' : ' · no login yet'}${s.in && s.leave ? ' · ' + esc(leaveWhat(s.leave)) : ''}</small></div>${chip(s)}</button>`).join('') || '<p class="note">No staff yet.</p>'}</div>
+    <p class="note" style="text-align:center;margin-top:-4px">Check-in time ${esc(hhmm12(p && p.check_in && p.check_in.slice(0, 5)))}${p && p.check_out ? ' · Check-out ' + esc(hhmm12(p.check_out.slice(0, 5))) : ' · Check-out time not set yet'}. ${isOwner() ? 'Tap a name to see the selfie.' : 'Tap a name for details.'}</p>`}</div>`;
 };
 
 // main office: the staff app exactly as a teacher sees it, one screen after another (nothing can be tapped or saved here)
@@ -296,7 +346,7 @@ V.preview = () => {
   const s = staff.find(x => x.id === S.pvid) || staff[0];
   if (!s) return bar('See staff app', '', 'office') + '<div class="pad"><div class="card note">No staff yet.</div></div>';
   S.pvid = s.id;
-  const p = L.place || {}, keep = {me: S.me, mark: S.mark, pinTyped: S.pinTyped, form: S.form};
+  const p = L.place || {}, keep = {me: S.me, mark: S.mark, pinTyped: S.pinTyped, form: S.form, f: S.f, myLeaves: S.myLeaves, lv: S.lv};
   const at905 = new Date(todayISO() + 'T09:05:00+05:30').toISOString(), shots = [];
   S.me = {owner: false, staff_id: s.id, name: s.name, designation: s.designation, mobile: s.mobile, must_change_pin: false,
           place: {check_in: (p.check_in || '09:15').slice(0, 5), check_out: p.check_out ? p.check_out.slice(0, 5) : null}, today: {}};
@@ -311,6 +361,10 @@ V.preview = () => {
     shots.push(['Saved: she sees the time and whether she was on time. You see the same in Staff attendance, with her selfie.', 'నమోదైంది: సమయం, సమయానికి వచ్చారా అని చూపిస్తుంది.', V.marked()]);
     S.me.today = {in: {at: at905, late: false, late_min: null, inside: true}};
     shots.push(['If she opens the app again the same day, it shows she has already checked in.', 'అదే రోజు మళ్ళీ తెరిస్తే, హాజరు వేసినట్లు చూపిస్తుంది.', V.home()]);
+    S.f = {...newForm(), from: addDays(todayISO(), 1), to: addDays(todayISO(), 1), reason: 'Going to the bank'};
+    shots.push(['To ask for leave or permission: she taps “Ask for leave or permission”, chooses what she needs, the day and the reason, and sends it to the HM.', 'సెలవు/అనుమతి: ఏమి కావాలో, రోజు, కారణం రాసి HM కి పంపుతుంది.', V.ask()]);
+    S.myLeaves = [{id: 'x', kind: 'leave', from: S.f.from, to: S.f.to, status: 'pending'}, {id: 'y', kind: 'permission', perm: 'come_late', perm_time: '10:00', from: addDays(todayISO(), -3), to: addDays(todayISO(), -3), status: 'approved'}];
+    shots.push(['She sees whether the HM approved it. The HM decides in his app; you see every one and can change it.', 'HM ఆమోదించారో లేదో ఇక్కడ కనిపిస్తుంది.', V.home()]);
   } finally { Object.assign(S, keep); }
   return bar('See staff app · సిబ్బంది యాప్', 'What a teacher sees', 'office') + `<div class="pad">
     <div class="card"><label for="pvsel" style="margin-top:0">Show the app as · ఎవరి యాప్ చూడాలి</label><select id="pvsel">${staff.map(x => `<option value="${x.id}" ${x.id === s.id ? 'selected' : ''}>${esc(x.name)}${x.designation ? ' – ' + esc(x.designation) : ''}</option>`).join('')}</select>
@@ -326,8 +380,10 @@ V.who = () => {
     <div class="kv"><span>Place</span><b>${a.inside == null ? 'School location not set' : a.inside ? 'At school' : 'Away from school'}${a.distance_m != null ? ' · ' + esc(metres(a.distance_m)) : ''}</b></div>
     ${a.reason ? `<div class="kv"><span>Reason</span><b>${esc(a.reason)}</b></div>` : ''}
     ${a.photo ? `<img class="shot" data-photo="${esc(a.photo)}" alt="Selfie of ${esc(s.name)}">` : ''}</div>`;
-  return bar(esc(s.name), esc(s.designation || ''), 'att') + `<div class="pad">${part('in', s.in) || '<div class="card note">Not marked on this day. · ఈరోజు హాజరు లేదు.</div>'}${part('out', s.out)}
-    <button class="btn ghost" data-act="editp" data-id="${s.id}">Edit name or designation</button></div>`;
+  return bar(esc(s.name), esc(s.designation || ''), 'att') + `<div class="pad">${s.leave ? `<div class="card"><h2>${esc(leaveWhat(s.leave))}</h2>${s.leave.reason ? `<p class="note" style="margin:0">“${esc(s.leave.reason)}”</p>` : ''}</div>` : ''}
+    ${part('in', s.in) || '<div class="card note">Not marked on this day. · ఈరోజు హాజరు లేదు.</div>'}${part('out', s.out)}
+    ${!s.in && !s.leave ? `<button class="btn ghost" data-act="recfor" data-id="${s.id}">Write leave or absent for this day</button>` : ''}
+    ${isOwner() ? `<button class="btn ghost" data-act="editp" data-id="${s.id}">Edit name or designation</button>` : ''}</div>`;
 };
 
 // ----- main office: staff list with edit
@@ -346,11 +402,78 @@ V.editp = () => {
     <label for="ed">Designation · హోదా</label><input id="ed" value="${esc(s.designation || '')}" placeholder="e.g. English teacher" autocomplete="off">
     <label for="em">Mobile number (for the login) · మొబైల్</label><input id="em" type="tel" inputmode="numeric" maxlength="10" value="${esc(s.mobile || '')}" placeholder="10 digits" autocomplete="off">
     <p class="note" style="margin:6px 0 0">A new or changed number gets a login. The first PIN is 1234; the person must choose their own at the first login.</p>
+    ${s.id ? `<label style="display:flex;gap:10px;align-items:center;font-weight:600;margin-top:16px"><input id="ehm" type="checkbox" ${s.hm ? 'checked' : ''} style="width:24px;min-height:24px;height:24px"> Head Master – approves leaves and permissions</label>` : ''}
     <div id="editerr" class="err"></div>
     <button class="btn gold" data-act="savep">Save · సేవ్</button>
     ${s.id && s.has_login ? '<button class="btn ghost" data-act="resetpin">Forgot PIN: reset to 1234</button>' : ''}
     ${s.id ? (s.active ? `<button class="btn red" data-act="offp">${S.confirmOff ? 'Tap again to take off the list' : 'Take off the list (left the school)'}</button>` : '<button class="btn ghost" data-act="onp">Put back on the list</button>') : ''}
     </div></div>`;
+};
+
+// ----- leave and permission forms
+const kindChoices = (f, kinds) => `<div class="choices">${kinds.map(k => `<button type="button" data-act="fset" data-k="kind" data-v="${k}" class="${f.kind === k ? 'on' : ''}">${KIND[k][0]}<small>${KIND[k][1]}</small></button>`).join('')}</div>`;
+const leaveFields = (f, minDay) => {
+  const k = f.kind, d = (id, v, lab) => `<label for="f_${id}">${lab}</label><input id="f_${id}" type="date" value="${esc(v || '')}" ${minDay ? `min="${minDay}"` : ''}>`;
+  if (k === 'leave' || k === 'on_duty') return `<div class="two">${d('from', f.from, 'From · నుండి')}${d('to', f.to || f.from, 'To · వరకు')}</div>`;
+  if (k === 'half_day') return d('from', f.from, 'Day · రోజు') + `<div class="choices" style="margin-top:10px">${['morning', 'afternoon'].map(v => `<button type="button" data-act="fset" data-k="part" data-v="${v}" class="${f.part === v ? 'on' : ''}">${v === 'morning' ? 'Morning<small>ఉదయం</small>' : 'Afternoon<small>మధ్యాహ్నం</small>'}</button>`).join('')}</div>`;
+  if (k === 'permission') return d('from', f.from, 'Day · రోజు') + `<div class="choices" style="margin-top:10px">${['come_late', 'leave_early'].map(v => `<button type="button" data-act="fset" data-k="perm" data-v="${v}" class="${f.perm === v ? 'on' : ''}">${v === 'come_late' ? 'Coming late<small>ఆలస్యంగా వస్తాను</small>' : 'Leaving early<small>ముందుగా వెళ్తాను</small>'}</button>`).join('')}</div>
+    <label for="f_time">${f.perm === 'leave_early' ? 'Leaving at · వెళ్ళే సమయం' : 'Will come by · వచ్చే సమయం'}</label><input id="f_time" type="time" value="${esc(f.time || (f.perm === 'leave_early' ? '15:00' : '10:00'))}">`;
+  return d('from', f.from, 'Day · రోజు');
+};
+const newForm = () => ({kind: 'leave', from: todayISO(), to: todayISO(), part: 'morning', perm: 'come_late', time: '', reason: '', incharge: '', staff: ''});
+V.ask = () => {
+  const f = S.f || (S.f = newForm()), hm = S.me.hm, needIc = hm && ['leave', 'half_day', 'on_duty'].includes(f.kind);
+  const others = ((S.lv && S.lv.staff) || []).filter(x => x.id !== S.me.staff_id);
+  return bar('Ask for leave or permission', 'సెలవు / అనుమతి అడగండి', 'home') + `<div class="pad"><div class="card">
+    <label style="margin-top:0">What do you need? · మీకు ఏమి కావాలి?</label>${kindChoices(f, ['leave', 'half_day', 'permission', 'on_duty'])}
+    ${leaveFields(f, addDays(todayISO(), -7))}
+    <label for="f_reason">Reason · కారణం</label><textarea id="f_reason" placeholder="e.g. Going to the bank">${esc(f.reason || '')}</textarea>
+    ${needIc ? `<label for="f_incharge">Who will be in charge while you are away? · మీరు లేనప్పుడు ఇన్‌చార్జ్ ఎవరు?</label><select id="f_incharge"><option value="">Choose a teacher</option>${others.map(x => `<option value="${x.id}" ${f.incharge === x.id ? 'selected' : ''}>${esc(x.name)}${x.designation ? ' – ' + esc(x.designation) : ''}</option>`).join('')}</select>
+      <p class="note" style="margin:6px 0 0">She can approve leaves and see staff attendance on those days only. Prem sees your leave.</p>` : `<p class="note" style="margin:10px 0 0">It goes to the Head Master. Prem also sees it. · ఇది HM కి వెళ్తుంది.</p>`}
+    <div id="formerr" class="err"></div>
+    <button class="btn gold big" data-act="sendask">${hm ? 'Save · సేవ్' : 'Send to HM · HM కి పంపండి'}</button></div></div>`;
+};
+V.leaves = () => {
+  const L = S.lv, own = isOwner(), hm = own || (S.me && S.me.hm);
+  if (!L) return bar('Leaves & permissions', 'సెలవులు, అనుమతులు', 'office') + '<div class="pad"><div class="card note">Loading…</div></div>';
+  const act = l => {
+    if (l.status === 'pending') return l.staff_id === S.me.staff_id ? '<p class="note">Your own request – Prem will see it.</p>'
+      : `<input id="note-${l.id}" placeholder="Note (optional) · గమనిక" style="margin-top:8px;min-height:42px;padding:8px 10px"><div class="two"><button class="btn" data-act="decide" data-id="${l.id}" data-ok="1">✓ Approve</button><button class="btn red" data-act="decide" data-id="${l.id}" data-ok="0">✗ Not approve</button></div>`;
+    if (own && l.status === 'approved') return `<div class="two"><button class="btn red" data-act="cancellv" data-id="${l.id}">${S.confirmId === l.id ? 'Tap again' : 'Cancel it'}</button><button class="btn ghost" data-act="decide" data-id="${l.id}" data-ok="0">Not approve</button></div>`;
+    if (own && l.status === 'rejected') return `<div class="two"><button class="btn" data-act="decide" data-id="${l.id}" data-ok="1">Approve instead</button><span></span></div>`;
+    if (!own && l.status === 'approved' && !l.decided_by_owner && l.to >= todayISO()) return `<button class="btn red" data-act="cancellv" data-id="${l.id}" style="margin-top:8px;min-height:44px;font-size:15px">${S.confirmId === l.id ? 'Tap again to cancel' : 'Cancel it'}</button>`;
+    return '';
+  };
+  return bar('Leaves & permissions', 'సెలవులు, అనుమతులు', 'office') + `<div class="pad">
+    <h3 class="h3" style="margin-top:4px">Waiting for a decision · నిర్ణయం కోసం (${L.waiting.length})</h3>
+    ${L.waiting.map(l => leaveCard(l, act(l))).join('') || '<div class="card note">Nothing waiting. · ఏమీ లేవు.</div>'}
+    <button class="btn gold" data-act="newrec">+ Write leave, permission or absent for a teacher</button>
+    <h3 class="h3">In charge when the HM is away · HM లేనప్పుడు ఇన్‌చార్జ్</h3>
+    <div class="card">${L.incharge.map(i => `<div class="mini"><span><b>${esc(i.name)}</b> · ${esc(days(i))}</span>${hm ? `<button data-act="cancelic" data-id="${i.id}">${S.confirmId === i.id ? 'Tap again' : 'Remove'}</button>` : ''}</div>`).join('') || '<p class="note" style="margin:0">No one is set.</p>'}
+      ${hm ? '<button class="btn ghost" data-go="incharge">Put a teacher in charge · ఇన్‌చార్జ్‌ను పెట్టండి</button>' : ''}</div>
+    <h3 class="h3">Last 2 weeks and coming · ఇటీవలివి, రాబోయేవి</h3>
+    ${L.recent.map(l => leaveCard(l, act(l))).join('') || '<div class="card note">None yet.</div>'}
+    ${own ? '<p class="note" style="text-align:center">You see everything and can change any decision. Nothing waits for you.</p>' : ''}</div>`;
+};
+V.record = () => {
+  const f = S.f || (S.f = newForm()), staff = ((S.lv && S.lv.staff) || []).filter(x => isOwner() || x.id !== S.me.staff_id);
+  return bar('Write for a teacher', 'టీచర్ కోసం నమోదు', 'leaves') + `<div class="pad"><div class="card">
+    <label for="f_staff" style="margin-top:0">Teacher · టీచర్</label><select id="f_staff"><option value="">Choose</option>${staff.map(x => `<option value="${x.id}" ${f.staff === x.id ? 'selected' : ''}>${esc(x.name)}${x.designation ? ' – ' + esc(x.designation) : ''}</option>`).join('')}</select>
+    <label>What · ఏమిటి</label>${kindChoices(f, ['leave', 'half_day', 'permission', 'on_duty', 'absent'])}
+    ${leaveFields(f, '')}
+    <label for="f_reason">Reason · కారణం${f.kind === 'absent' ? ' (optional)' : ''}</label><textarea id="f_reason" placeholder="e.g. Asked on WhatsApp – going to the bank">${esc(f.reason || '')}</textarea>
+    <p class="note" style="margin:8px 0 0">This is saved as approved at once.${isOwner() ? '' : ' Prem also sees it.'}</p>
+    <div id="formerr" class="err"></div>
+    <button class="btn gold big" data-act="saverec">Save · సేవ్</button></div></div>`;
+};
+V.incharge = () => {
+  const f = S.f || (S.f = newForm()), staff = ((S.lv && S.lv.staff) || []).filter(x => !x.hm);
+  return bar('Put a teacher in charge', 'ఇన్‌చార్జ్', 'leaves') + `<div class="pad"><div class="card">
+    <label for="f_staff" style="margin-top:0">Teacher · టీచర్</label><select id="f_staff"><option value="">Choose</option>${staff.map(x => `<option value="${x.id}" ${f.staff === x.id ? 'selected' : ''}>${esc(x.name)}${x.designation ? ' – ' + esc(x.designation) : ''}</option>`).join('')}</select>
+    <div class="two"><label for="f_from">From · నుండి<input id="f_from" type="date" value="${esc(f.from)}" min="${todayISO()}"></label><label for="f_to">To · వరకు<input id="f_to" type="date" value="${esc(f.to || f.from)}" min="${todayISO()}"></label></div>
+    <p class="note" style="margin:8px 0 0">On these days she can approve leaves and permissions and see staff attendance. It ends by itself.</p>
+    <div id="formerr" class="err"></div>
+    <button class="btn gold big" data-act="saveic">Save · సేవ్</button></div></div>`;
 };
 
 // ----- main office: school location and times
@@ -383,15 +506,15 @@ V.place = () => {
 };
 
 /* ---------- moving between screens ---------- */
-async function render() {
-  $('#app').innerHTML = V[S.view](); window.scrollTo(0, 0); wire();
+async function render(keep) {
+  const y = window.scrollY; $('#app').innerHTML = V[S.view](); window.scrollTo(0, keep ? y : 0); wire();
   document.querySelectorAll('img[data-photo]').forEach(async im => { const u = await photoUrl(im.dataset.photo).catch(() => null); if (u) im.src = u; else im.replaceWith(Object.assign(document.createElement('p'), {className: 'note', textContent: 'Photo not available.'})); });
 }
 function go(view, replace) {
   S.view = view; render();
   try { replace || view === 'home' ? history.replaceState({view}, '') : history.pushState({view}, ''); } catch (e) {}
 }
-window.addEventListener('popstate', () => { if (S.me && S.view !== 'home') { S.view = S.view === 'who' ? 'att' : S.view === 'editp' ? 'staff' : 'home'; render(); } });
+window.addEventListener('popstate', () => { if (S.me && S.view !== 'home') { S.view = S.view === 'who' ? 'att' : S.view === 'editp' ? 'staff' : ['record', 'incharge'].includes(S.view) ? 'leaves' : 'home'; render(); } });
 function wire() {
   if (S.view === 'preview') { const sel = $('#pvsel'); if (sel) sel.onchange = () => { S.pvid = sel.value; render(); }; return; }
   const i = $('#pin'); if (i) {
@@ -471,17 +594,63 @@ async function start() {
 document.addEventListener('click', async ev => {
   const a = ev.target.closest('a'); if (a) { touch(); return; }
   const t = ev.target.closest('button'); if (!t) return; touch();
-  const d = t.dataset, err = (m, id) => { const e = $(id || '#loginerr') || $('#markerr') || $('#editerr') || $('#placeerr'); if (e) e.textContent = m; else toast(m); };
+  const d = t.dataset, err = (m, id) => { const e = $(id || '#loginerr') || $('#markerr') || $('#editerr') || $('#placeerr') || $('#formerr'); if (e) e.textContent = m; else toast(m); };
   if (d.person) { S.form = {mobile: d.person}; return go('pin'); }
   if (d.personId) { S.pid = d.personId; return go('who'); }
   if (d.go) {
     if (d.go === 'home' && S.view === 'marked') { await loadMe().catch(() => {}); }
     if (d.go === 'place') S.pl = null;
     if (d.go === 'office' && S.day !== todayISO()) { S.day = todayISO(); S.list = null; }
-    if (['staff', 'place', 'office', 'att', 'preview'].includes(d.go) && !S.list) await loadDay().catch(e => toast(e.message));
+    if (['staff', 'place', 'office', 'att', 'preview'].includes(d.go) && !S.list && (isOwner() || ['att'].includes(d.go))) await loadDay().catch(e => toast(e.message));
+    if (d.go === 'att' && S.list) await loadDay().catch(e => toast(e.message));
+    if (d.go === 'ask') { S.f = newForm(); if (S.me.hm) await loadLv().catch(() => {}); }
+    if (d.go === 'incharge') S.f = newForm();
+    if (d.go === 'leaves') { S.lv = null; S.confirmId = null; go('leaves'); await loadLv().catch(e => toast(e.message)); return render(); }
+    if ((d.go === 'home' || d.go === 'office') && isStaff()) await loadMe().catch(() => {});
     return go(d.go === 'office' ? 'home' : d.go);
   }
+  const keepForm = () => { const f = S.f = S.f || newForm(); ['from', 'to', 'time', 'reason', 'incharge', 'staff'].forEach(k => { const e = $('#f_' + k); if (e) f[k] = e.value; }); return f; };
+  const afterLeave = async msg => { await Promise.all([loadMe().catch(() => {}), S.lv || S.view === 'leaves' ? loadLv().catch(() => {}) : null, S.list ? loadDay().catch(() => {}) : null]); toast(msg); };
   switch (d.act) {
+    case 'later': return toast('Coming soon · త్వరలో');
+    case 'fset': { const f = keepForm(); f[d.k] = d.v; if (d.k === 'perm') f.time = ''; return render(true); }
+    case 'sendask': { const f = keepForm(), k = f.kind, to = ['leave', 'on_duty'].includes(k) ? (f.to || f.from) : f.from;
+      if (!f.from) return err('Choose the day. · రోజు ఎంచుకోండి.', '#formerr');
+      if (to < f.from) return err('The last day is before the first day.', '#formerr');
+      if (!(f.reason || '').trim()) return err('Please write the reason. · కారణం రాయండి.', '#formerr');
+      if (S.me.hm && ['leave', 'half_day', 'on_duty'].includes(k) && !f.incharge) return err('Choose the teacher who will be in charge.', '#formerr');
+      t.disabled = true;
+      try { const r = await rpc('sec_ask_leave', {p_kind: k, p_from: f.from, p_to: to, p_part: k === 'half_day' ? f.part : null, p_perm: k === 'permission' ? f.perm : null,
+          p_perm_time: k === 'permission' ? (f.time || (f.perm === 'leave_early' ? '15:00' : '10:00')) : null, p_reason: f.reason, p_incharge: f.incharge || null});
+        S.f = null; await loadMe(); toast(r.status === 'approved' ? 'Saved · సేవ్ అయింది' : 'Sent to the HM · HM కి పంపారు'); return go('home', true); }
+      catch (e) { err(e.message, '#formerr'); } finally { t.disabled = false; } return; }
+    case 'cancelmine': { if (S.confirmId !== d.id) { S.confirmId = d.id; return render(true); }
+      try { await rpc('sec_cancel_leave', {p_id: d.id}); S.confirmId = null; await afterLeave('Cancelled · రద్దు చేశారు'); return render(true); } catch (e) { return toast(e.message); } }
+    case 'decide': { const note = $('#note-' + d.id); t.disabled = true;
+      try { await rpc('sec_decide_leave', {p_id: d.id, p_ok: d.ok === '1', p_note: note ? note.value : null}); await afterLeave(d.ok === '1' ? 'Approved · ఆమోదించారు' : 'Not approved · ఆమోదించలేదు'); return render(true); }
+      catch (e) { t.disabled = false; return toast(e.message); } }
+    case 'cancellv': { if (S.confirmId !== d.id) { S.confirmId = d.id; return render(true); }
+      try { await rpc('sec_cancel_leave', {p_id: d.id}); S.confirmId = null; await afterLeave('Cancelled · రద్దు చేశారు'); return render(true); } catch (e) { return toast(e.message); } }
+    case 'cancelic': { if (S.confirmId !== d.id) { S.confirmId = d.id; return render(true); }
+      try { await rpc('sec_cancel_incharge', {p_id: d.id}); S.confirmId = null; await afterLeave('Removed'); return render(true); } catch (e) { return toast(e.message); } }
+    case 'newrec': S.f = newForm(); return go('record');
+    case 'recfor': { S.f = {...newForm(), staff: d.id, kind: 'absent', from: S.day, to: S.day}; if (!S.lv) await loadLv().catch(() => {}); return go('record'); }
+    case 'saverec': { const f = keepForm(), k = f.kind, to = ['leave', 'on_duty'].includes(k) ? (f.to || f.from) : f.from;
+      if (!f.staff) return err('Choose the teacher.', '#formerr');
+      if (!f.from) return err('Choose the day.', '#formerr');
+      if (to < f.from) return err('The last day is before the first day.', '#formerr');
+      if (k !== 'absent' && !(f.reason || '').trim()) return err('Please write the reason.', '#formerr');
+      t.disabled = true;
+      try { await rpc('sec_record_leave', {p_staff: f.staff, p_kind: k, p_from: f.from, p_to: to, p_part: k === 'half_day' ? f.part : null, p_perm: k === 'permission' ? f.perm : null,
+          p_perm_time: k === 'permission' ? (f.time || (f.perm === 'leave_early' ? '15:00' : '10:00')) : null, p_reason: f.reason || null});
+        S.f = null; await afterLeave('Saved · సేవ్ అయింది'); return go('leaves', true); }
+      catch (e) { err(e.message, '#formerr'); } finally { t.disabled = false; } return; }
+    case 'saveic': { const f = keepForm();
+      if (!f.staff) return err('Choose the teacher.', '#formerr');
+      if (!f.from || !f.to || f.to < f.from) return err('Check the dates.', '#formerr');
+      t.disabled = true;
+      try { await rpc('sec_set_incharge', {p_place: PLACE, p_staff: f.staff, p_from: f.from, p_to: f.to}); S.f = null; await afterLeave('Saved · సేవ్ అయింది'); return go('leaves', true); }
+      catch (e) { err(e.message, '#formerr'); } finally { t.disabled = false; } return; }
     case 'tomobilepin': { const m = ($('#mob').value || '').replace(/\D/g, ''); if (!/^[6-9]\d{9}$/.test(m)) return err('Enter a 10-digit mobile number.'); S.form = {mobile: m}; return go('pin'); }
     case 'login': { const p = ($('#pin').value || '').trim(); if (!/^\d{4}(\d{2})?$/.test(p)) return err('PIN is 4 digits. · పిన్ 4 అంకెలు.');
       t.disabled = true;
@@ -523,6 +692,7 @@ document.addEventListener('click', async ev => {
       if (s.id && s.mobile && !mob) return err('The mobile number cannot be empty. Write the right number.', '#editerr');
       t.disabled = true;
       try { const r = await fn('save_staff', {staff_id: s.id || null, place: PLACE, name, designation: job, mobile: mob});
+        const hmBox = $('#ehm'); if (s.id && hmBox && hmBox.checked !== !!s.hm) await rpc('sec_set_hm', {p_id: s.id, p_on: hmBox.checked});
         await loadDay(); toast(r.temp_pin ? `Saved. Login ready – first PIN: ${r.temp_pin}` : 'Saved · సేవ్ అయింది'); return go('staff', true); }
       catch (e) { err(e.message, '#editerr'); } finally { t.disabled = false; } return; }
     case 'resetpin': { t.disabled = true; try { const r = await fn('reset_pin', {staff_id: S.edit.id}); await loadDay(); toast(`PIN reset. First PIN: ${r.temp_pin}`); } catch (e) { err(e.message, '#editerr'); } finally { t.disabled = false; } return; }
