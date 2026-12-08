@@ -152,6 +152,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
 .sb.on i{background:var(--gold)!important;box-shadow:0 0 0 4px #fdf0c2,inset 0 0 0 1.5px var(--gl)}
 .sb.done i{background:#e2f4e8!important}
 .today{display:flex;align-items:center;gap:12px}
+.vonly{background:#8b1d1d;color:#fff;text-align:center;font-weight:700;font-size:13.5px;padding:7px 10px}
 .vabar{position:sticky;top:0;z-index:20;background:#8b1d1d;color:#fff;display:flex;gap:10px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
 .viewing .bar{position:static}
 .reg{padding:8px 6px;overflow-x:auto}.reg table{width:100%;border-collapse:collapse;font-size:13px}
@@ -263,7 +264,9 @@ const homeWords = h => HOME_WORDS.reduce((x, [a, b]) => x.split(a).join(b), Stri
 const tr = h => { const x = HOME ? homeWords(h) : h; return lang() === 'ta' ? TA_KEYS.reduce((y, k) => y.split(k).join(TA[k]), String(x)) : x; };
 /* ---------- state ---------- */
 const S = {view: 'boot', me: null, form: {}, day: null, list: null, mark: null};
-const isOwner = () => !!(S.me && S.me.owner);
+const isOwner = () => !!(S.me && (S.me.owner || S.me.viewer)); // a silent viewer sees the main office screens, read only
+const isViewer = () => !!(S.me && S.me.viewer && !S.me.owner);
+const vonly = () => isViewer() ? '<div class="vonly">View only · చూడటానికి మాత్రమే – nothing can be changed</div>' : '';
 const isStaff = () => !!(S.me && S.me.staff_id);
 
 async function loadLv() { S.lv = await rpc('sec_leaves', {p_place: PLACE}); }
@@ -284,7 +287,7 @@ async function loadMe() {
 const V = {};
 const offline = () => navigator.onLine ? '' : '<div class="offline">No internet · ఇంటర్నెట్ లేదు</div>';
 const brand = sub => `<div class="hero"><img class="hlogo${HOME ? ' hsq' : ''}" src="logo.webp" alt="${CFG.name}">${HOME ? `<b class="hname">${CFG.name}</b>` : ''}<span class="tag">${CFG.tag}</span>${sub ? `<span>${sub}</span>` : ''}</div>`;
-const bar = (title, sub, back) => `<div class="bar"><button data-go="${back || 'home'}">‹ Back</button><h1>${title}${sub ? `<small>${sub}</small>` : ''}</h1></div>${offline()}`;
+const bar = (title, sub, back) => `<div class="bar"><button data-go="${back || 'home'}">‹ Back</button><h1>${title}${sub ? `<small>${sub}</small>` : ''}</h1></div>${vonly()}${offline()}`;
 
 V.pick = () => {
   const people = store.get('pvbg_people', []);
@@ -316,7 +319,7 @@ const hdr = () => {
   return `<div class="hero hw"><div class="hrow"><div class="hl"><img src="icon-192.png" alt=""></div>
     <div class="hn"><b>${CFG.name}</b><span class="tag">${CFG.tag}</span></div></div>
     <div class="wel"><span>Welcome · స్వాగతం,</span><b>${esc(name)}</b>${S.me.designation ? `<small>${esc(S.me.designation)}</small>` : ''}</div>
-    <div class="hfoot"><small>${esc(dayText(todayISO()))}</small>${isOwner() ? `<a href="${PRS_URL}" data-keep="1" style="background:rgba(255,255,255,.15);color:#fff;border-radius:10px;padding:8px 12px;font-size:14px;text-decoration:none">PRs One</a>` : ''}<button data-act="switch">Switch user</button></div></div>${offline()}`;
+    <div class="hfoot"><small>${esc(dayText(todayISO()))}</small>${S.me.owner ? `<a href="${PRS_URL}" data-keep="1" style="background:rgba(255,255,255,.15);color:#fff;border-radius:10px;padding:8px 12px;font-size:14px;text-decoration:none">PRs One</a>` : ''}<button data-act="switch">Switch user</button></div></div>${vonly()}${offline()}`;
 };
 
 // ----- staff home: Welcome, name, attendance, coming soon
@@ -478,10 +481,10 @@ V.office = () => {
       ${tile('att', 'clock', 'Attendance', 'హాజరు', {sub: L ? `${inn.length}/${staff.length} today` : ''})}
       ${tile('leaves', 'leave', 'Leaves & permissions', 'సెలవులు, అనుమతులు', {badge: waiting || 0})}
       ${tile('staff', 'people', 'Staff list', 'సిబ్బంది జాబితా')}
-      ${tile('preview', 'phone', 'See staff app', 'సిబ్బంది యాప్')}</div></div>
+      ${isViewer() ? '' : tile('preview', 'phone', 'See staff app', 'సిబ్బంది యాప్')}</div></div>
     ${HOME ? `<div class="sec sec-blue"><h3>Girls <span class="te">అమ్మాయిలు</span></h3><div class="sgrid four">${tile('', 'people', 'Girls register', 'అమ్మాయిల జాబితా', {later: 1})}${tile('', 'check', 'Roll call', 'హాజరు పట్టిక', {later: 1})}${tile('', 'leave', 'Sick in hostel', 'అనారోగ్యం', {later: 1})}${tile('', 'door', 'Leave passes', 'సెలవు పాస్', {later: 1})}</div></div>` : schoolBoxes(p)}
-    <div class="sec sec-grey"><h3>Settings <span class="te">సెట్టింగ్స్</span></h3><div class="sgrid">
-      ${tile('place', 'pin', 'School location & times', 'లొకేషన్, సమయాలు', {sub: 'In by ' + esc(hhmm12((p.check_in || '09:15').slice(0, 5)))})}</div></div>
+    ${isViewer() ? '' : `<div class="sec sec-grey"><h3>Settings <span class="te">సెట్టింగ్స్</span></h3><div class="sgrid">
+      ${tile('place', 'pin', 'School location & times', 'లొకేషన్, సమయాలు', {sub: 'In by ' + esc(hhmm12((p.check_in || '09:15').slice(0, 5)))})}</div></div>`}
   </div>`;
 };
 
@@ -1168,6 +1171,7 @@ document.addEventListener('click', async ev => {
   }
   const SAVES = ['msave', 'mapprove', 'mreturngo', 'mfinal', 'mfixgo', 'mmaxsave', 'mexsave', 'saeditgo', 'savechday', 'addrem', 'delrem', 'savesatt', 'savestu', 'remstu', 'saveclass', 'addsec', 'remsec', 'saveday', 'addhol', 'delhol', 'startmark', 'sendask', 'cancelmine', 'decide', 'cancellv', 'cancelic', 'saverec', 'saveic', 'savepin', 'switch', 'cam', 'savemark', 'relocate'];
   if (S.viewing && SAVES.includes(d.act)) return toast('View only – nothing is saved here. Tap Exit to work as yourself.');
+  if (isViewer() && (SAVES.includes(d.act) || ['savep', 'resetpin', 'offp', 'onp', 'saveplace', 'findpoint', 'herepoint', 'viewas'].includes(d.act))) return toast('View only – nothing can be changed here. · చూడటానికి మాత్రమే');
   const keepForm = () => { const f = S.f = S.f || newForm(); ['from', 'to', 'time', 'reason', 'incharge', 'staff'].forEach(k => { const e = $('#f_' + k); if (e) f[k] = e.value; }); return f; };
   const afterLeave = async msg => { await Promise.all([loadMe().catch(() => {}), S.lv || S.view === 'leaves' ? loadLv().catch(() => {}) : null, S.list ? loadDay().catch(() => {}) : null]); toast(msg); };
   switch (d.act) {
