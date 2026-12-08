@@ -875,7 +875,7 @@ V.marks = () => {
       <label for="mx_to">Last day</label><input id="mx_to" type="date" value="${esc(e.to || '')}">
       <label for="mx_max">Out of (3rd–9th)</label><input id="mx_max" type="number" inputmode="numeric" min="1" max="500" value="${e.max}">
       <label for="mx_max10">Out of (10th) – leave empty if 10th does not write it</label><input id="mx_max10" type="number" inputmode="numeric" min="1" max="500" value="${e.max10 ?? ''}">
-      <p class="note" style="margin:8px 0 0">One subject can have its own maximum: open the subject and tap “Change maximum”.</p>
+      <p class="note" style="margin:8px 0 0">Physical Science and Natural Science (8th–10th) get half of this each. One subject can have its own maximum: open the subject and tap “Change maximum”.</p>
       <div id="formerr" class="err"></div><button class="btn gold" data-act="mexsave">Save · సేవ్</button><button class="btn ghost" data-act="mexno">Cancel</button></div>` : '';
   let body = '';
   if (B.boss) {
@@ -894,7 +894,7 @@ V.marks = () => {
   }
   return top + `<div class="pad">
     <div class="exs">${E.map(x => `<button data-act="mexam" data-id="${x.id}" class="${x.id === S.exId ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</div>
-    <p class="note" style="margin:0 2px 10px"><b>${esc(e.name || '')}</b> · ${esc(exRange(e))} · out of ${e.max}${e.max10 && e.max10 !== e.max ? ` (10th: ${e.max10})` : ''}${B.boss ? ` · <button class="lnkb" data-act="mexedit">Change</button>` : ''}</p>
+    <p class="note" style="margin:0 2px 10px"><b>${esc(e.name || '')}</b> · ${esc(exRange(e))} · out of ${e.max}${e.max10 && e.max10 !== e.max ? ` (10th: ${e.max10})` : ''}${S.mbLvl !== 'primary' && sh.some(x => /Physical Science|Natural Science/.test(x.subject)) ? ' · PS and NS (8th–10th): half each' : ''}${B.boss ? ` · <button class="lnkb" data-act="mexedit">Change</button>` : ''}</p>
     ${exEdit}${body}
     <p class="note">Subject teacher enters → class teacher checks and approves → HM gives the final approval. ${B.boss ? 'Ranks are shown only in the app.' : ''}</p></div>`;
 };
