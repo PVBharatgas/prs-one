@@ -126,6 +126,11 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
 .seg{display:flex;gap:8px;margin:0 0 12px}.seg button{flex:1;padding:12px 6px;border-radius:12px;border:1.5px solid var(--gl);background:#fff;font:inherit;font-weight:700;color:var(--green)}
 .seg button.on{background:var(--green);color:#fff;border-color:var(--green)}
 .savebar{position:sticky;bottom:0;padding:10px 0 14px;background:linear-gradient(transparent,#fff 30%)}
+.gban{display:flex;width:100%;text-align:left;font:inherit;font-size:16px;margin:0 0 10px;cursor:pointer;background:#fff8e8;border:1.5px solid #f0cf86;border-radius:14px;padding:10px 12px;color:var(--ink)}.gban.ok{background:#eef8f1;border-color:#a7d7b6;cursor:default}
+.gst{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:700}
+.gst.in{background:#e3f4ea;color:var(--ok)}.gst.waiting{background:#fff1d6;color:var(--late)}.gst.out{background:#eceff4;color:var(--mute)}.gst.refused{background:#fde8e8;color:var(--red)}
+.gno{font-size:46px;font-weight:800;color:var(--green);letter-spacing:.04em;margin:4px 0}
+.gimg{width:100%;border-radius:12px;display:block;margin:6px 0}
 .seg.wd{gap:5px}.seg.wd button{padding:10px 2px;font-size:14px}.seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 1 28%;padding:10px 4px;font-size:14px}
 .pag{display:grid;grid-template-columns:30px 1fr 52px;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid #ead9b0}
 .pag .nmx{min-width:0}.pag .nmx b{font-size:15.5px}.pag .nmx small{display:block;font-size:12px;color:var(--mute)}
@@ -249,27 +254,27 @@ async function fn(action, args) {
   if (!r.ok || j.error) throw new Error(j.error || 'Something went wrong. Please try again.');
   return j;
 }
-async function upload(path, blob) {
+async function upload(path, blob, bucket = 'sec-attendance') {
   const t = await token();
-  const r = await fetch(`${SB}/storage/v1/object/sec-attendance/${path}`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'image/jpeg', 'x-upsert': 'false'}, body: blob});
+  const r = await fetch(`${SB}/storage/v1/object/${bucket}/${path}`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'image/jpeg', 'x-upsert': 'false'}, body: blob});
   if (!r.ok) throw new Error('The photo did not upload. Check the internet and try again.');
 }
-async function photoUrl(path) {
+async function photoUrl(path, bucket = 'sec-attendance') {
   const t = await token();
-  const r = await fetch(`${SB}/storage/v1/object/sign/sec-attendance/${path}`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'}, body: JSON.stringify({expiresIn: 900})});
+  const r = await fetch(`${SB}/storage/v1/object/sign/${bucket}/${path}`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'}, body: JSON.stringify({expiresIn: 900})});
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !(j.signedURL || j.signedUrl)) return null;
   return SB + '/storage/v1' + (j.signedURL || j.signedUrl);
 }
 
-const TA = {"అమ్మాయిలను ఎంచుకోండి": "பெண்களைத் தேர்ந்தெடுக்கவும்", "టైలరింగ్ హాజరు": "தையல் வகுப்பு வருகை", "టైలరింగ్": "தையல்", "నా వారం": "என் வாரம்", "ఇక్కడ లేనివారు": "இங்கே இல்லாதவர்கள்", "ఇక్కడ లేదు": "இங்கே இல்லை", "అనుమతితో బయట": "அனுமதியுடன் வெளியே", "ఆసుపత్రి": "மருத்துவமனை", "రాత్రి": "இரவு", "డౌన్‌లోడ్": "பதிவிறக்கம்", "కెమెరా అనుమతి ఇవ్వండి.": "கேமரா அனுமதி கொடுக்கவும்.", "ఫోన్ కెమెరా వాడండి.": "போன் கேமராவைப் பயன்படுத்தவும்.", "ఫోన్ కెమెరా": "போன் கேமரா", "ఈరోజు ఇక్కడే ఉన్నారు": "இன்று இங்கே இருக்கிறீர்கள்", "ఈరోజు ఇక్కడ ఉన్నాను": "இன்று இங்கே இருக்கிறேன்", "ఇతరులకు హాజరు": "மற்றவர்களுக்கு வருகை", "ఫోటో మీ పేరుతో సేవ్ అవుతుంది.": "புகைப்படம் உங்கள் பெயருடன் சேமிக்கப்படும்.", "ఫోటో తీయండి": "புகைப்படம் எடுக்கவும்", "ముఖం స్పష్టంగా కనబడాలి.": "முகம் தெளிவாகத் தெரிய வேண்டும்.", "డ్యూటీ": "பணி", "బాలికల గృహం": "பெண்கள் இல்லம்", "అమ్మాయిల జాబితా": "பெண்கள் பட்டியல்", "అమ్మాయిలు": "பெண்கள்", "హాజరు పట్టిక": "வருகைப் பட்டியல்", "సెలవు పాస్": "விடுப்பு அனுமதிச் சீட்டு", "సందర్శకులు": "பார்வையாளர்கள்", "హోమ్ లొకేషన్, సమయాలు": "இல்லம் இடம், நேரங்கள்", "ఇన్‌చార్జ్": "பொறுப்பாளர்", "విద్యార్థులు – రోజు ముగింపు": "மாணவர்கள் – நாள் முடிவு", "విద్యార్థులు – ఉదయం": "மாணவர்கள் – காலை", "మార్పుకు కారణం.": "மாற்றத்திற்கான காரணம்.", "మార్పులు": "மாற்றங்கள்", "సెలవు దినాలు": "விடுமுறை நாட்கள்", "ఎందుకు రాలేదు?": "ஏன் வரவில்லை?", "ఇంటికి సెలవు": "வீட்டுக்கு விடுப்பு", "అనారోగ్యం": "உடல்நலக்குறைவு", "విద్యార్థి వివరాలు": "மாணவி விவரங்கள்", "గమనికలు": "குறிப்புகள்", "రోజు": "நாள்", "భోజన విరామం": "உணவு இடைவேளை", "విరామం": "இடைவேளை", "నేను బోధించేవి": "நான் கற்பிப்பவை", "నా పీరియడ్లు": "என் பாடவேளைகள்", "తరగతిలో లేనివారు": "வகுப்பில் இல்லாதவர்கள்", "గైర్హాజరు": "வரவில்லை", "హాస్టల్‌లో": "விடுதியில்", "మధ్యాహ్నం": "மதியம்", "ఉదయం": "காலை", "ఉదయం–మధ్యాహ్నం హాజరు, మార్కులు త్వరలో ఇక్కడ వస్తాయి.": "காலை–மதியம் வருகை, மதிப்பெண்கள் விரைவில் இங்கே வரும்.", "విద్యార్థిని చేర్చండి": "மாணவியைச் சேர்க்கவும்", "విద్యార్థులు": "மாணவர்கள்", "విద్యార్థి": "மாணவி", "ఇనిషియల్": "இனிஷியல்", "రోల్ నంబర్": "வரிசை எண்", "పేరు": "பெயர்", "మీ విద్యార్థుల జాబితా, ఉదయం–మధ్యాహ్నం హాజరు, మార్కులు త్వరలో ఇక్కడ వస్తాయి.": "உங்கள் மாணவர் பட்டியல், காலை–மதியம் வருகை, மதிப்பெண்கள் விரைவில் இங்கே வரும்.", "మీరు క్లాస్ టీచర్": "நீங்கள் வகுப்பு ஆசிரியர்", "క్లాస్ ఇన్‌చార్జ్": "வகுப்பு பொறுப்பாளர்", "క్లాస్ టీచర్": "வகுப்பு ஆசிரியர்", "ఈరోజు హాజరు": "இன்று வருகை", "మొదటిసారి పిన్ <b>1234</b>. తర్వాత మీ సొంత పిన్ ఎంచుకోవాలి.": "முதல் முறை பின் <b>1234</b>. பிறகு உங்கள் சொந்த பின்னைத் தேர்ந்தெடுக்க வேண்டும்.", "మీకు మాత్రమే తెలిసిన 4 అంకెలు ఎంచుకోండి.": "உங்களுக்கு மட்டும் தெரிந்த 4 இலக்கங்களைத் தேர்ந்தெடுக்கவும்.", "ఈ యాప్ పీవీ పాఠశాలల సిబ్బందికి మాత్రమే.": "இந்த ஆப் PV பள்ளி ஊழியர்களுக்கு மட்டுமே.", "మీరు పాఠశాలకు దూరంగా ఉన్నారు. ఎందుకు?": "நீங்கள் பள்ளியிலிருந்து தொலைவில் இருக்கிறீர்கள். ஏன்?", "పిన్ పూర్తవగానే లాగిన్ అవుతుంది": "பின் முடிந்ததும் தானாக உள்நுழையும்", "మీరు లేనప్పుడు ఇన్‌చార్జ్ ఎవరు?": "நீங்கள் இல்லாதபோது பொறுப்பாளர் யார்?", "మొబైల్ నంబర్ లేదా పిన్ తప్పు.": "மொபைல் எண் அல்லது பின் தவறு.", "ఇంటికి వెళ్ళే సమయం నమోదైంది": "புறப்படும் நேரம் பதிவானது", "బూడిద రంగువి త్వరలో వస్తాయి": "சாம்பல் நிறமானவை விரைவில் வரும்", "మీ ముఖం స్పష్టంగా కనబడాలి.": "உங்கள் முகம் தெளிவாகத் தெரிய வேண்டும்.", "రెండు పిన్‌లు ఒకేలా లేవు.": "இரண்டு பின்களும் ஒன்றாக இல்லை.", "ఈరోజు ఇంకా హాజరు వేయలేదు": "இன்று இன்னும் வருகை பதிவு செய்யவில்லை", "లొకేషన్ అనుమతి ఇవ్వండి.": "இருப்பிட அனுமதி கொடுக்கவும்.", "మీ సొంత పిన్ ఎంచుకోండి": "உங்கள் சொந்த பின்னைத் தேர்ந்தெடுக்கவும்", "తరగతులు, ఇన్‌చార్జ్‌లు": "வகுப்புகள், பொறுப்பாளர்கள்", "ఇన్‌చార్జ్‌ను పెట్టండి": "பொறுப்பாளரை நியமிக்கவும்", "పాఠశాల లొకేషన్, సమయాలు": "பள்ளி இருப்பிடம், நேரங்கள்", "సెలవు / అనుమతి అడగండి": "விடுப்பு / அனுமதி கேளுங்கள்", "ప్రస్తుత పిన్ రాయండి.": "தற்போதைய பின்னை எழுதவும்.", "మీ పిన్ నమోదు చేయండి": "உங்கள் பின்னை உள்ளிடவும்", "సిబ్బంది యాప్ చూడండి": "ஊழியர் ஆப்பைப் பார்க்கவும்", "HM లేనప్పుడు ఇన్‌చార్జ్": "HM இல்லாதபோது பொறுப்பாளர்", "కొత్త పిన్ 4 అంకెలు.": "புதிய பின் 4 இலக்கங்கள்.", "మళ్ళీ ప్రయత్నించండి": "மீண்டும் முயற்சிக்கவும்", "లొకేషన్ ఆన్ చేయండి.": "இருப்பிடத்தை (GPS) இயக்கவும்.", "పాఠశాల పని మీద బయట": "பள்ளி பணிக்காக வெளியே", "వారం లోడ్ అవుతోంది": "வாரம் ஏற்றப்படுகிறது", "ఇటీవలివి, రాబోయేవి": "சமீபத்தியவை, வரவிருப்பவை", "ప్రధానోపాధ్యాయులు": "தலைமை ஆசிரியர்", "సెలవులు, అనుమతులు": "விடுப்புகள், அனுமதிகள்", "విద్యార్థుల హాజరు": "மாணவர் வருகை", "ఈరోజు హాజరు లేదు.": "இன்று வருகை இல்லை.", "మీ పేరు నొక్కండి": "உங்கள் பெயரைத் தொடவும்", "మళ్ళీ కొత్త పిన్": "புதிய பின் மீண்டும்", "పిన్ సేవ్ చేయండి": "பின்னைச் சேமிக்கவும்", "ఈరోజు ఇన్‌చార్జ్": "இன்றைய பொறுப்பாளர்", "ఆలస్యంగా వస్తాను": "தாமதமாக வருவேன்", "ముందుగా వెళ్తాను": "முன்னதாகச் செல்வேன்", "మీకు ఏమి కావాలి?": "உங்களுக்கு என்ன வேண்டும்?", "టీచర్ కోసం నమోదు": "ஆசிரியருக்காகப் பதிவு", "పిన్ సేవ్ అయింది": "பின் சேமிக்கப்பட்டது", "సిబ్బంది జాబితా": "ஊழியர் பட்டியல்", "ప్రాథమిక పాఠశాల": "தொடக்கப் பள்ளி", "లొకేషన్, సమయాలు": "இருப்பிடம், நேரங்கள்", "రోజు ఎంచుకోండి.": "நாளைத் தேர்ந்தெடுக்கவும்.", "ఇంటర్నెట్ లేదు": "இணையம் இல்லை", "సిబ్బంది హాజరు": "ஊழியர் வருகை", "ఇంకా ఏమీ లేవు.": "இன்னும் எதுவும் இல்லை.", "కెమెరా తెరవండి": "கேமராவைத் திறக்கவும்", "హాజరు నమోదైంది": "வருகை பதிவானது", "సగం రోజు సెలవు": "அரை நாள் விடுப்பு", "పిన్ 4 అంకెలు.": "பின் 4 இலக்கங்கள்.", "ప్రస్తుత పిన్": "தற்போதைய பின்", "సెలవు, అనుమతి": "விடுப்பு, அனுமதி", "నా అభ్యర్థనలు": "என் கோரிக்கைகள்", "సెల్ఫీ తీయండి": "செல்ஃபி எடுக்கவும்", "సిబ్బంది యాప్": "ஊழியர் ஆப்", "నెల రిజిస్టర్": "மாதப் பதிவேடு", "కొత్త వ్యక్తి": "புதிய நபர்", "ఇది HM కి వెళ్తుంది.": "இது HM-க்குச் செல்லும்.", "కారణం రాయండి.": "காரணத்தை எழுதவும்.", "సేవ్ అవుతోంది": "சேமிக்கிறது", "మొబైల్ నంబర్": "மொபைல் எண்", "సెలవు దినాలు": "விடுமுறை நாட்கள்", "మళ్ళీ తీయండి": "மீண்டும் எடுக்கவும்", "HM నిర్ణయం కోసం": "HM முடிவுக்காக", "నిర్ణయం కోసం": "முடிவுக்காக", "ఉన్నత పాఠశాల": "உயர்நிலைப் பள்ளி", "రద్దు చేశారు": "ரத்து செய்யப்பட்டது", "పేరు రాయండి.": "பெயரை எழுதவும்.", "టైమ్‌టేబుల్": "கால அட்டவணை", "వెతుకుతోంది": "தேடுகிறது", "ఆమోదించలేదు": "அனுமதிக்கப்படவில்லை", "సెట్టింగ్స్": "அமைப்புகள்", "వెళ్ళే సమయం": "புறப்படும் நேரம்", "సేవ్ అయింది": "சேமிக்கப்பட்டது", "కొత్త పిన్": "புதிய பின்", "ని. ఆలస్యం": "நிமி. தாமதம்", "నా తరగతులు": "என் வகுப்புகள்", "హాజరు సేవ్": "வருகையைச் சேமி", "ఆమోదించారు": "அனுமதிக்கப்பட்டது", "వచ్చే సమయం": "வரும் நேரம்", "ఇన్‌చార్జ్": "பொறுப்பாளர்", "పాఠశాల పని": "பள்ளி பணி", "రోజు నమోదు": "நாள் பதிவு", "హాజరు సమయం": "வருகை நேரம்", "నేను కాదు": "நான் இல்லை", "బయలుదేరడం": "புறப்படுதல்", "దొరికింది": "கிடைத்தது", "గైర్హాజరు": "வரவில்லை", "మధ్యాహ్నం": "மதியம்", "HM కి పంపండి": "HM-க்கு அனுப்பவும்", "HM కి పంపారు": "HM-க்கு அனுப்பப்பட்டது", "ఏమీ లేవు.": "எதுவும் இல்லை.", "సమయానికి": "நேரத்திற்கு", "మార్కులు": "மதிப்பெண்கள்", "హోంవర్క్": "வீட்டுப்பாடம்", "నమోదైంది": "பதிவானது", "సిబ్బంది": "ஊழியர்கள்", "మార్చండి": "மாற்றவும்", "సగం రోజు": "அரை நாள்", "తొలగించు": "நீக்கு", "స్వాగతం": "வரவேற்கிறோம்", "నా రోజు": "என் நாள்", "సమాచారం": "தகவல்", "లొకేషన్": "இருப்பிடம்", "వచ్చారు": "வந்தனர்", "ఇప్పుడు": "இப்போது", "చూపించు": "காட்டு", "మరొకరు": "வேறு ஒருவர்", "లాగిన్": "உள்நுழைவு", "తర్వాత": "அடுத்து", "సూచనలు": "அறிவிப்புகள்", "నా నెల": "என் மாதம்", "అనుమతి": "அனுமதி", "ఈ వారం": "இந்த வாரம்", "ఆలస్యం": "தாமதம்", "రాలేదు": "வரவில்லை", "మొబైల్": "மொபைல்", "త్వరలో": "விரைவில்", "హాజరు": "வருகை", "బయటకు": "புறப்பாடு", "సెలవు": "விடுப்பு", "రద్దు": "ரத்து", "నుండి": "முதல்", "కారణం": "காரணம்", "గమనిక": "குறிப்பு", "టీచర్": "ஆசிரியர்", "ఏమిటి": "என்ன", "పిన్": "பின்", "సేవ్": "சேமி", "పేరు": "பெயர்", "హోదా": "பதவி", "వరకు": "வரை", "రోజు": "நாள்", "ఉదయం": "காலை", "సరే": "சரி", "పిన్ 4 అంకెలు ఉండాలి.": "பின் 4 இலக்கங்களாக இருக்க வேண்டும்.", "ఇది సులభమైన పిన్. వేరేది ఎంచుకోండి.": "இது எளிதான பின். வேறு ஒன்றைத் தேர்ந்தெடுக்கவும்.", "పాత పిన్ కాకుండా వేరేది ఎంచుకోండి.": "பழைய பின் அல்லாமல் வேறு ஒன்றைத் தேர்ந்தெடுக்கவும்.", "ప్రస్తుత పిన్ తప్పు.": "தற்போதைய பின் தவறு."};
+const TA = {"పిల్లల భద్రత కోసం మీ పేరు, ఫోటో, సమయం నమోదు చేస్తున్నాం.": "குழந்தைகளின் பாதுகாப்புக்காக உங்கள் பெயர், புகைப்படம், நேரம் பதிவு செய்யப்படுகிறது.", "పుస్తకంలో ఈ నంబర్ రాయండి": "இந்த எண்ணைப் புத்தகத்தில் எழுதவும்", "ఇన్‌చార్జ్ అనుమతి కోసం": "பொறுப்பாளர் அனுமதிக்காக", "గేట్ రిజిస్టర్": "வாயில் பதிவேடு", "కొత్త సందర్శకులు": "புதிய பார்வையாளர்", "ఎవరు వచ్చారు?": "யார் வந்திருக்கிறார்கள்?", "లోపల ఉన్నవారు": "உள்ளே இருப்பவர்கள்", "వెళ్ళిపోయారు": "வெளியேறினர்", "విద్యార్థి కోసం": "மாணவிக்காக", "టీచర్ కోసం": "ஆசிரியருக்காக", "సిబ్బంది కోసం": "ஊழியருக்காக", "అధికారి": "அதிகாரி", "మా విభాగాలు": "எங்கள் துறைகள்", "కూలీలు": "கூலித் தொழிலாளர்கள்", "పనులు": "பணிகள்", "ఆరోగ్య సిబ్బంది": "சுகாதார ஊழியர்கள்", "కార్యక్రమం": "நிகழ்ச்சி", "బోర్డు సభ్యులు": "வாரிய உறுப்பினர்கள்", "సరఫరా": "விநியோகம்", "అనుమతించలేదు": "அனுமதிக்கப்படவில்லை", "ఫోటో": "புகைப்படம்", "గేట్": "வாயில்", "అమ్మాయిలను ఎంచుకోండి": "பெண்களைத் தேர்ந்தெடுக்கவும்", "టైలరింగ్ హాజరు": "தையல் வகுப்பு வருகை", "టైలరింగ్": "தையல்", "నా వారం": "என் வாரம்", "ఇక్కడ లేనివారు": "இங்கே இல்லாதவர்கள்", "ఇక్కడ లేదు": "இங்கே இல்லை", "అనుమతితో బయట": "அனுமதியுடன் வெளியே", "ఆసుపత్రి": "மருத்துவமனை", "రాత్రి": "இரவு", "డౌన్‌లోడ్": "பதிவிறக்கம்", "కెమెరా అనుమతి ఇవ్వండి.": "கேமரா அனுமதி கொடுக்கவும்.", "ఫోన్ కెమెరా వాడండి.": "போன் கேமராவைப் பயன்படுத்தவும்.", "ఫోన్ కెమెరా": "போன் கேமரா", "ఈరోజు ఇక్కడే ఉన్నారు": "இன்று இங்கே இருக்கிறீர்கள்", "ఈరోజు ఇక్కడ ఉన్నాను": "இன்று இங்கே இருக்கிறேன்", "ఇతరులకు హాజరు": "மற்றவர்களுக்கு வருகை", "ఫోటో మీ పేరుతో సేవ్ అవుతుంది.": "புகைப்படம் உங்கள் பெயருடன் சேமிக்கப்படும்.", "ఫోటో తీయండి": "புகைப்படம் எடுக்கவும்", "ముఖం స్పష్టంగా కనబడాలి.": "முகம் தெளிவாகத் தெரிய வேண்டும்.", "డ్యూటీ": "பணி", "బాలికల గృహం": "பெண்கள் இல்லம்", "అమ్మాయిల జాబితా": "பெண்கள் பட்டியல்", "అమ్మాయిలు": "பெண்கள்", "హాజరు పట్టిక": "வருகைப் பட்டியல்", "సెలవు పాస్": "விடுப்பு அனுமதிச் சீட்டு", "సందర్శకులు": "பார்வையாளர்கள்", "హోమ్ లొకేషన్, సమయాలు": "இல்லம் இடம், நேரங்கள்", "ఇన్‌చార్జ్": "பொறுப்பாளர்", "విద్యార్థులు – రోజు ముగింపు": "மாணவர்கள் – நாள் முடிவு", "విద్యార్థులు – ఉదయం": "மாணவர்கள் – காலை", "మార్పుకు కారణం.": "மாற்றத்திற்கான காரணம்.", "మార్పులు": "மாற்றங்கள்", "సెలవు దినాలు": "விடுமுறை நாட்கள்", "ఎందుకు రాలేదు?": "ஏன் வரவில்லை?", "ఇంటికి సెలవు": "வீட்டுக்கு விடுப்பு", "అనారోగ్యం": "உடல்நலக்குறைவு", "విద్యార్థి వివరాలు": "மாணவி விவரங்கள்", "గమనికలు": "குறிப்புகள்", "రోజు": "நாள்", "భోజన విరామం": "உணவு இடைவேளை", "విరామం": "இடைவேளை", "నేను బోధించేవి": "நான் கற்பிப்பவை", "నా పీరియడ్లు": "என் பாடவேளைகள்", "తరగతిలో లేనివారు": "வகுப்பில் இல்லாதவர்கள்", "గైర్హాజరు": "வரவில்லை", "హాస్టల్‌లో": "விடுதியில்", "మధ్యాహ్నం": "மதியம்", "ఉదయం": "காலை", "ఉదయం–మధ్యాహ్నం హాజరు, మార్కులు త్వరలో ఇక్కడ వస్తాయి.": "காலை–மதியம் வருகை, மதிப்பெண்கள் விரைவில் இங்கே வரும்.", "విద్యార్థిని చేర్చండి": "மாணவியைச் சேர்க்கவும்", "విద్యార్థులు": "மாணவர்கள்", "విద్యార్థి": "மாணவி", "ఇనిషియల్": "இனிஷியல்", "రోల్ నంబర్": "வரிசை எண்", "పేరు": "பெயர்", "మీ విద్యార్థుల జాబితా, ఉదయం–మధ్యాహ్నం హాజరు, మార్కులు త్వరలో ఇక్కడ వస్తాయి.": "உங்கள் மாணவர் பட்டியல், காலை–மதியம் வருகை, மதிப்பெண்கள் விரைவில் இங்கே வரும்.", "మీరు క్లాస్ టీచర్": "நீங்கள் வகுப்பு ஆசிரியர்", "క్లాస్ ఇన్‌చార్జ్": "வகுப்பு பொறுப்பாளர்", "క్లాస్ టీచర్": "வகுப்பு ஆசிரியர்", "ఈరోజు హాజరు": "இன்று வருகை", "మొదటిసారి పిన్ <b>1234</b>. తర్వాత మీ సొంత పిన్ ఎంచుకోవాలి.": "முதல் முறை பின் <b>1234</b>. பிறகு உங்கள் சொந்த பின்னைத் தேர்ந்தெடுக்க வேண்டும்.", "మీకు మాత్రమే తెలిసిన 4 అంకెలు ఎంచుకోండి.": "உங்களுக்கு மட்டும் தெரிந்த 4 இலக்கங்களைத் தேர்ந்தெடுக்கவும்.", "ఈ యాప్ పీవీ పాఠశాలల సిబ్బందికి మాత్రమే.": "இந்த ஆப் PV பள்ளி ஊழியர்களுக்கு மட்டுமே.", "మీరు పాఠశాలకు దూరంగా ఉన్నారు. ఎందుకు?": "நீங்கள் பள்ளியிலிருந்து தொலைவில் இருக்கிறீர்கள். ஏன்?", "పిన్ పూర్తవగానే లాగిన్ అవుతుంది": "பின் முடிந்ததும் தானாக உள்நுழையும்", "మీరు లేనప్పుడు ఇన్‌చార్జ్ ఎవరు?": "நீங்கள் இல்லாதபோது பொறுப்பாளர் யார்?", "మొబైల్ నంబర్ లేదా పిన్ తప్పు.": "மொபைல் எண் அல்லது பின் தவறு.", "ఇంటికి వెళ్ళే సమయం నమోదైంది": "புறப்படும் நேரம் பதிவானது", "బూడిద రంగువి త్వరలో వస్తాయి": "சாம்பல் நிறமானவை விரைவில் வரும்", "మీ ముఖం స్పష్టంగా కనబడాలి.": "உங்கள் முகம் தெளிவாகத் தெரிய வேண்டும்.", "రెండు పిన్‌లు ఒకేలా లేవు.": "இரண்டு பின்களும் ஒன்றாக இல்லை.", "ఈరోజు ఇంకా హాజరు వేయలేదు": "இன்று இன்னும் வருகை பதிவு செய்யவில்லை", "లొకేషన్ అనుమతి ఇవ్వండి.": "இருப்பிட அனுமதி கொடுக்கவும்.", "మీ సొంత పిన్ ఎంచుకోండి": "உங்கள் சொந்த பின்னைத் தேர்ந்தெடுக்கவும்", "తరగతులు, ఇన్‌చార్జ్‌లు": "வகுப்புகள், பொறுப்பாளர்கள்", "ఇన్‌చార్జ్‌ను పెట్టండి": "பொறுப்பாளரை நியமிக்கவும்", "పాఠశాల లొకేషన్, సమయాలు": "பள்ளி இருப்பிடம், நேரங்கள்", "సెలవు / అనుమతి అడగండి": "விடுப்பு / அனுமதி கேளுங்கள்", "ప్రస్తుత పిన్ రాయండి.": "தற்போதைய பின்னை எழுதவும்.", "మీ పిన్ నమోదు చేయండి": "உங்கள் பின்னை உள்ளிடவும்", "సిబ్బంది యాప్ చూడండి": "ஊழியர் ஆப்பைப் பார்க்கவும்", "HM లేనప్పుడు ఇన్‌చార్జ్": "HM இல்லாதபோது பொறுப்பாளர்", "కొత్త పిన్ 4 అంకెలు.": "புதிய பின் 4 இலக்கங்கள்.", "మళ్ళీ ప్రయత్నించండి": "மீண்டும் முயற்சிக்கவும்", "లొకేషన్ ఆన్ చేయండి.": "இருப்பிடத்தை (GPS) இயக்கவும்.", "పాఠశాల పని మీద బయట": "பள்ளி பணிக்காக வெளியே", "వారం లోడ్ అవుతోంది": "வாரம் ஏற்றப்படுகிறது", "ఇటీవలివి, రాబోయేవి": "சமீபத்தியவை, வரவிருப்பவை", "ప్రధానోపాధ్యాయులు": "தலைமை ஆசிரியர்", "సెలవులు, అనుమతులు": "விடுப்புகள், அனுமதிகள்", "విద్యార్థుల హాజరు": "மாணவர் வருகை", "ఈరోజు హాజరు లేదు.": "இன்று வருகை இல்லை.", "మీ పేరు నొక్కండి": "உங்கள் பெயரைத் தொடவும்", "మళ్ళీ కొత్త పిన్": "புதிய பின் மீண்டும்", "పిన్ సేవ్ చేయండి": "பின்னைச் சேமிக்கவும்", "ఈరోజు ఇన్‌చార్జ్": "இன்றைய பொறுப்பாளர்", "ఆలస్యంగా వస్తాను": "தாமதமாக வருவேன்", "ముందుగా వెళ్తాను": "முன்னதாகச் செல்வேன்", "మీకు ఏమి కావాలి?": "உங்களுக்கு என்ன வேண்டும்?", "టీచర్ కోసం నమోదు": "ஆசிரியருக்காகப் பதிவு", "పిన్ సేవ్ అయింది": "பின் சேமிக்கப்பட்டது", "సిబ్బంది జాబితా": "ஊழியர் பட்டியல்", "ప్రాథమిక పాఠశాల": "தொடக்கப் பள்ளி", "లొకేషన్, సమయాలు": "இருப்பிடம், நேரங்கள்", "రోజు ఎంచుకోండి.": "நாளைத் தேர்ந்தெடுக்கவும்.", "ఇంటర్నెట్ లేదు": "இணையம் இல்லை", "సిబ్బంది హాజరు": "ஊழியர் வருகை", "ఇంకా ఏమీ లేవు.": "இன்னும் எதுவும் இல்லை.", "కెమెరా తెరవండి": "கேமராவைத் திறக்கவும்", "హాజరు నమోదైంది": "வருகை பதிவானது", "సగం రోజు సెలవు": "அரை நாள் விடுப்பு", "పిన్ 4 అంకెలు.": "பின் 4 இலக்கங்கள்.", "ప్రస్తుత పిన్": "தற்போதைய பின்", "సెలవు, అనుమతి": "விடுப்பு, அனுமதி", "నా అభ్యర్థనలు": "என் கோரிக்கைகள்", "సెల్ఫీ తీయండి": "செல்ஃபி எடுக்கவும்", "సిబ్బంది యాప్": "ஊழியர் ஆப்", "నెల రిజిస్టర్": "மாதப் பதிவேடு", "కొత్త వ్యక్తి": "புதிய நபர்", "ఇది HM కి వెళ్తుంది.": "இது HM-க்குச் செல்லும்.", "కారణం రాయండి.": "காரணத்தை எழுதவும்.", "సేవ్ అవుతోంది": "சேமிக்கிறது", "మొబైల్ నంబర్": "மொபைல் எண்", "సెలవు దినాలు": "விடுமுறை நாட்கள்", "మళ్ళీ తీయండి": "மீண்டும் எடுக்கவும்", "HM నిర్ణయం కోసం": "HM முடிவுக்காக", "నిర్ణయం కోసం": "முடிவுக்காக", "ఉన్నత పాఠశాల": "உயர்நிலைப் பள்ளி", "రద్దు చేశారు": "ரத்து செய்யப்பட்டது", "పేరు రాయండి.": "பெயரை எழுதவும்.", "టైమ్‌టేబుల్": "கால அட்டவணை", "వెతుకుతోంది": "தேடுகிறது", "ఆమోదించలేదు": "அனுமதிக்கப்படவில்லை", "సెట్టింగ్స్": "அமைப்புகள்", "వెళ్ళే సమయం": "புறப்படும் நேரம்", "సేవ్ అయింది": "சேமிக்கப்பட்டது", "కొత్త పిన్": "புதிய பின்", "ని. ఆలస్యం": "நிமி. தாமதம்", "నా తరగతులు": "என் வகுப்புகள்", "హాజరు సేవ్": "வருகையைச் சேமி", "ఆమోదించారు": "அனுமதிக்கப்பட்டது", "వచ్చే సమయం": "வரும் நேரம்", "ఇన్‌చార్జ్": "பொறுப்பாளர்", "పాఠశాల పని": "பள்ளி பணி", "రోజు నమోదు": "நாள் பதிவு", "హాజరు సమయం": "வருகை நேரம்", "నేను కాదు": "நான் இல்லை", "బయలుదేరడం": "புறப்படுதல்", "దొరికింది": "கிடைத்தது", "గైర్హాజరు": "வரவில்லை", "మధ్యాహ్నం": "மதியம்", "HM కి పంపండి": "HM-க்கு அனுப்பவும்", "HM కి పంపారు": "HM-க்கு அனுப்பப்பட்டது", "ఏమీ లేవు.": "எதுவும் இல்லை.", "సమయానికి": "நேரத்திற்கு", "మార్కులు": "மதிப்பெண்கள்", "హోంవర్క్": "வீட்டுப்பாடம்", "నమోదైంది": "பதிவானது", "సిబ్బంది": "ஊழியர்கள்", "మార్చండి": "மாற்றவும்", "సగం రోజు": "அரை நாள்", "తొలగించు": "நீக்கு", "స్వాగతం": "வரவேற்கிறோம்", "నా రోజు": "என் நாள்", "సమాచారం": "தகவல்", "లొకేషన్": "இருப்பிடம்", "వచ్చారు": "வந்தனர்", "ఇప్పుడు": "இப்போது", "చూపించు": "காட்டு", "మరొకరు": "வேறு ஒருவர்", "లాగిన్": "உள்நுழைவு", "తర్వాత": "அடுத்து", "సూచనలు": "அறிவிப்புகள்", "నా నెల": "என் மாதம்", "అనుమతి": "அனுமதி", "ఈ వారం": "இந்த வாரம்", "ఆలస్యం": "தாமதம்", "రాలేదు": "வரவில்லை", "మొబైల్": "மொபைல்", "త్వరలో": "விரைவில்", "హాజరు": "வருகை", "బయటకు": "புறப்பாடு", "సెలవు": "விடுப்பு", "రద్దు": "ரத்து", "నుండి": "முதல்", "కారణం": "காரணம்", "గమనిక": "குறிப்பு", "టీచర్": "ஆசிரியர்", "ఏమిటి": "என்ன", "పిన్": "பின்", "సేవ్": "சேமி", "పేరు": "பெயர்", "హోదా": "பதவி", "వరకు": "வரை", "రోజు": "நாள்", "ఉదయం": "காலை", "సరే": "சரி", "పిన్ 4 అంకెలు ఉండాలి.": "பின் 4 இலக்கங்களாக இருக்க வேண்டும்.", "ఇది సులభమైన పిన్. వేరేది ఎంచుకోండి.": "இது எளிதான பின். வேறு ஒன்றைத் தேர்ந்தெடுக்கவும்.", "పాత పిన్ కాకుండా వేరేది ఎంచుకోండి.": "பழைய பின் அல்லாமல் வேறு ஒன்றைத் தேர்ந்தெடுக்கவும்.", "ప్రస్తుత పిన్ తప్పు.": "தற்போதைய பின் தவறு."};
 // Prem, 8 Dec: each person's second language (Telugu for everyone, Tamil for Selvi). The English stays.
 const TA_KEYS = Object.keys(TA).sort((a, b) => b.length - a.length);
 const lang = () => { if (S.me && S.me.owner && !S.viewing) return 'te'; return (S.me && S.me.lang) || ((store.get('pvbg_people', []).find(p => p.mobile === (S.form || {}).mobile) || {}).lang) || 'te'; };
 const homeWords = h => HOME_WORDS.reduce((x, [a, b]) => x.split(a).join(b), String(h)).replace(/\bHM\b/g, 'In-charge');
 const tr = h => { const x = HOME ? homeWords(h) : h; return lang() === 'ta' ? TA_KEYS.reduce((y, k) => y.split(k).join(TA[k]), String(x)) : x; };
 /* ---------- state ---------- */
-const S = {view: 'boot', me: null, form: {}, day: null, list: null, mark: null};
+const S = {view: 'boot', me: null, form: {}, day: null, list: null, mark: null, gf: {}, gp: {}, gph: {}};
 const isOwner = () => !!(S.me && (S.me.owner || S.me.viewer)); // a silent viewer sees the main office screens, read only
 const isViewer = () => !!(S.me && S.me.viewer && !S.me.owner);
 const vonly = () => isViewer() ? '<div class="vonly">View only · చూడటానికి మాత్రమే – nothing can be changed</div>' : '';
@@ -339,6 +344,16 @@ const markState = t => {
 };
 const st = (num, icon, name, te, sub, o = {}) => `<button class="sb ${o.on ? 'on' : ''} ${o.done ? 'done' : ''} ${o.later ? 'later' : ''}" ${o.later ? `data-act="later"${o.msg ? ` data-msg="${esc(o.msg)}"` : ''}` : o.attrs || ''}><i>${IC(icon)}${num ? `<b class="num">${num}</b>` : ''}${o.badge ? `<em class="cnt">${o.badge}</em>` : ''}</i><span>${name}</span><small>${te}</small>${sub ? `<small class="sub">${sub}</small>` : ''}</button>`;
 // security guard / wardens: mark staff who have no phone, with the worker's photo
+// ---------- gate register (one gate for the Home and the School)
+const gateBox = () => { const G = S.me.gate, main = G.role === 'main', duty = G.on_duty;
+  return `<div class="sec"><h3>Gate <span class="te">గేట్</span></h3>${main ? '' : `<p class="note" style="margin:0 0 8px">${duty ? `On gate duty now: <b>${esc(duty)}</b>. Write a visitor only when she is away from the gate.` : `<b>${esc(G.main || 'The security guard')} is not on duty</b> – you are looking after the gate.`}</p>`}<div class="sgrid four">
+    ${st(0, 'gate', 'New visitor', 'కొత్త సందర్శకులు', '', {on: main || !duty ? 1 : 0, attrs: 'data-act="gnew"'})}${st(0, 'eye', 'Gate register', 'గేట్ రిజిస్టర్', `${G.inside} inside · ${G.today} today`, {badge: G.waiting || 0, attrs: 'data-go="gate"'})}</div></div>`; };
+const gTile = () => { const G = S.me.gate; return st(0, 'gate', 'Gate register', 'గేట్ రిజిస్టర్', `${G.inside} inside · ${G.today} today`, {badge: G.waiting || 0, attrs: 'data-go="gate"'}); };
+const gateBanners = () => { const G = S.me && S.me.gate, mv = (S.me && S.me.my_visitors) || []; let h = '';
+  if (G && (G.officers || []).length) h += G.officers.map(o => `<button class="state late gban" data-go="gate"><i>${IC('office', 24)}</i><div>Officer at the gate: ${esc(o.name)}${o.people > 1 ? ' +' + (o.people - 1) : ''}<small>${esc(o.org || '')}${o.role ? ' · ' + esc(o.role) : ''} · since ${esc(timeText(o.since))}</small></div></button>`).join('');
+  if (G && G.role === 'boss' && G.waiting) h += `<button class="state late gban" data-go="gate"><i>${IC('gate', 24)}</i><div>${G.waiting} visitor${G.waiting > 1 ? 's' : ''} waiting for your OK at the gate<small>After gate hours – tap to allow or not allow</small></div></button>`;
+  h += mv.map(v => `<div class="state ok gban"><i>${IC('people', 24)}</i><div>Your visitor ${esc(v.name)} ${v.status === 'waiting' ? 'is waiting at the gate' : 'is at the gate'}<small>${esc(v.relation || v.purpose || '')} · since ${esc(timeText(v.since))}</small></div></div>`).join('');
+  return h; };
 const othersBox = () => { const o = S.me.others || [];
   return `<div class="sec"><h3>Mark for others <span class="te">ఇతరులకు హాజరు</span></h3><div class="card" style="padding:4px 12px">
     ${o.map(x => `<div class="mini" style="align-items:center"><span><b>${esc(x.name)}</b><br><small>${esc(x.designation || '')}${x.duty === 'live_in' ? ' · lives in' : x.check_in ? ' · ' + esc(hhmm12(x.check_in)) + (x.check_out ? ' – ' + esc(hhmm12(x.check_out)) : '') : ''}</small>
@@ -372,14 +387,14 @@ V.home = () => {
     : needEnd ? st(oN, 'door', 'Check out', 'బయటకు', 'Save day-end attendance first', {attrs: 'data-act="info" data-msg="First save your class attendance – Morning and Day end (steps 2 and 3)."'})
     : st(oN, 'door', 'Check out', 'బయటకు', 'After ' + esc(hhmm12(p.check_out)), {on: 1, attrs: 'data-act="startmark" data-kind="out"'});
   const boss = S.me.approver ? `<div class="sec"><h3>${S.me.hm ? 'Head Master' : 'In charge today'} <span class="te">${S.me.hm ? 'ప్రధానోపాధ్యాయులు' : 'ఈరోజు ఇన్‌చార్జ్'}</span></h3><div class="sgrid four">
-      ${st(0, 'clock', 'Staff attendance', 'సిబ్బంది హాజరు', '', {attrs: 'data-go="att"'})}${st(0, 'leave', 'Leaves & permissions', 'సెలవులు, అనుమతులు', '', {badge: S.me.waiting || 0, attrs: 'data-go="leaves"'})}${HOME ? '' : st(0, 'school', 'Classes & in-charge', 'తరగతులు, ఇన్‌చార్జ్‌లు', '', {attrs: 'data-go="classes"'}) + st(0, 'check', 'Students’ attendance', 'విద్యార్థుల హాజరు', '', {attrs: 'data-go="sday"'}) + (S.me.period_any ? st(0, 'scissors', 'Tailoring', 'టైలరింగ్', 'Attendance', {attrs: 'data-go="pday"'}) : '')}</div></div>` : '';
+      ${st(0, 'clock', 'Staff attendance', 'సిబ్బంది హాజరు', '', {attrs: 'data-go="att"'})}${st(0, 'leave', 'Leaves & permissions', 'సెలవులు, అనుమతులు', '', {badge: S.me.waiting || 0, attrs: 'data-go="leaves"'})}${HOME ? '' : st(0, 'school', 'Classes & in-charge', 'తరగతులు, ఇన్‌చార్జ్‌లు', '', {attrs: 'data-go="classes"'}) + st(0, 'check', 'Students’ attendance', 'విద్యార్థుల హాజరు', '', {attrs: 'data-go="sday"'}) + (S.me.period_any ? st(0, 'scissors', 'Tailoring', 'టైలరింగ్', 'Attendance', {attrs: 'data-go="pday"'}) : '')}${S.me.gate && S.me.gate.role === 'boss' ? gTile() : ''}</div></div>` : '';
   const todayCard = off ? `<div class="state ok"><i>${IC('leave', 24)}</i><div>${esc(KIND[lt.kind][0])} today<small>${esc(KIND[lt.kind][1])} · ${lt.kind === 'absent' ? 'written by the HM' : 'approved'}</small></div></div>`
     : markState(t) + (lt ? `<p class="note" style="margin:8px 0 0">Today: ${esc(leaveWhat(lt))} (approved)</p>` : '') + (!t.in ? (S.me.duty === 'live_in' ? '<p class="note" style="margin:8px 0 0">You live in the hostel: tap <b>1 · I’m here today</b> once every day. No check-out.</p>' : `<p class="note" style="margin:8px 0 0">Tap <b>1 · Attendance</b> to check in. School time ${esc(hhmm12(p.check_in))}.</p>`) : '');
-  return hdr() + `<div class="pad"><div class="card">${todayCard}</div>
+  return hdr() + `<div class="pad"><div class="card">${todayCard}</div>${gateBanners()}
     <div class="sec"><h3>My day <span class="te">నా రోజు – step by step</span></h3><div class="sgrid">${attTile}${ct ? stuTiles + outTile + leaveTile : S.me.duty === 'live_in' ? leaveTile : leaveTile + outTile}</div></div>
-    ${S.me.marks_others ? othersBox() : ''}
+    ${S.me.gate && S.me.gate.role !== 'boss' ? gateBox() : ''}${S.me.marks_others ? othersBox() : ''}
     ${boss}
-    ${HOME ? `<div class="sec"><h3>Girls <span class="te">అమ్మాయిలు</span></h3><div class="sgrid four">${S.me.girls_att ? st(0, 'people', 'Roll call', 'హాజరు పట్టిక', 'Morning · Night', {on: 1, attrs: 'data-go="sday"'}) : st(0, 'people', 'Roll call', 'హాజరు పట్టిక', '', {later: 1})}${st(0, 'leave', 'Sick in hostel', 'అనారోగ్యం', '', {later: 1})}${st(0, 'door', 'Leave passes', 'సెలవు పాస్', '', {later: 1})}${st(0, 'family', 'Visitors', 'సందర్శకులు', '', {later: 1})}</div></div>` : schoolBox()}
+    ${HOME ? `<div class="sec"><h3>Girls <span class="te">అమ్మాయిలు</span></h3><div class="sgrid four">${S.me.girls_att ? st(0, 'people', 'Roll call', 'హాజరు పట్టిక', 'Morning · Night', {on: 1, attrs: 'data-go="sday"'}) : st(0, 'people', 'Roll call', 'హాజరు పట్టిక', '', {later: 1})}${st(0, 'leave', 'Sick in hostel', 'అనారోగ్యం', '', {later: 1})}${st(0, 'door', 'Leave passes', 'సెలవు పాస్', '', {later: 1})}${(S.me.gate ? gTile() : st(0, 'family', 'Visitors', 'సందర్శకులు', '', {later: 1}))}</div></div>` : schoolBox()}
     <div class="sec"><h3>Information <span class="te">సమాచారం</span></h3><div class="sgrid four">
       ${st(0, 'bell', 'Notices', 'సూచనలు', '', {later: 1})}${HOME ? '' : st(0, 'calendar', 'Holidays', 'సెలవు దినాలు', '', {attrs: 'data-go="hols"'}) + st(0, 'clock', 'Timetable', 'టైమ్‌టేబుల్', '', {attrs: 'data-go="tt"'})}${st(0, 'chart', 'My month', 'నా నెల', '', {later: 1})}</div></div>
     <p class="note" style="text-align:center">Greyed icons are coming soon · బూడిద రంగువి త్వరలో వస్తాయి</p></div>`;
@@ -449,6 +464,7 @@ const IC = (() => {
     calendar: '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M8 13.5h2M12 13.5h2M16 13.5h.5M8 16.5h2M12 16.5h2"/>',
     chart: '<path d="M4 20h16"/><rect x="6" y="11" width="3" height="7" rx=".8"/><rect x="11" y="7" width="3" height="11" rx=".8"/><rect x="16" y="13" width="3" height="5" rx=".8"/>',
     pen: '<path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13.5 6.5l4 4"/>',
+    gate: '<path d="M3.5 21V6.5L7 4.5v16.5M20.5 21V6.5L17 4.5v16.5"/><path d="M7 8.5h10M7 13h10M7 17.5h10M10.5 8.5v9M13.5 8.5v9"/>',
     scissors: '<circle cx="6.5" cy="6.5" r="2.6"/><circle cx="6.5" cy="17.5" r="2.6"/><path d="M8.6 8.1L20 17.5M8.6 15.9L20 6.5"/>',
     down: '<path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/>',
     eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
@@ -493,12 +509,12 @@ const schoolBoxes = p => `<div class="sec sec-blue"><h3>High School <span class=
 V.office = () => {
   const L = S.list, staff = L ? L.staff.filter(s => s.active) : [], inn = staff.filter(s => s.in);
   const p = (L && L.place) || {}, waiting = L ? L.waiting : S.me.waiting;
-  return hdr() + `<div class="pad">
+  return hdr() + `<div class="pad">${gateBanners()}
     <div class="sec sec-green"><h3>Staff <span class="te">సిబ్బంది</span></h3><div class="sgrid four">
       ${tile('att', 'clock', 'Attendance', 'హాజరు', {sub: L ? `${inn.length}/${staff.length} today` : ''})}
       ${tile('leaves', 'leave', 'Leaves & permissions', 'సెలవులు, అనుమతులు', {badge: waiting || 0})}
       ${tile('staff', 'people', 'Staff list', 'సిబ్బంది జాబితా')}
-      ${isViewer() ? '' : tile('preview', 'phone', 'See staff app', 'సిబ్బంది యాప్')}</div></div>
+      ${isViewer() ? '' : tile('preview', 'phone', 'See staff app', 'సిబ్బంది యాప్')}${S.me && S.me.gate ? tile('gate', 'gate', 'Gate register', 'గేట్ రిజిస్టర్', {sub: `${S.me.gate.inside} inside · ${S.me.gate.today} today`, badge: S.me.gate.waiting || 0}) : ''}</div></div>
     ${HOME ? `<div class="sec sec-blue"><h3>Girls <span class="te">అమ్మాయిలు</span></h3><div class="sgrid four">${tile('', 'people', 'Girls register', 'అమ్మాయిల జాబితా', {later: 1})}${tile('sday', 'check', 'Roll call', 'హాజరు పట్టిక', {sub: 'Girls · class-wise'})}${tile('', 'leave', 'Sick in hostel', 'అనారోగ్యం', {later: 1})}${tile('', 'door', 'Leave passes', 'సెలవు పాస్', {later: 1})}</div></div>` : schoolBoxes(p)}
     ${isViewer() ? '' : `<div class="sec sec-grey"><h3>Settings <span class="te">సెట్టింగ్స్</span></h3><div class="sgrid">
       ${tile('place', 'pin', 'School location & times', 'లొకేషన్, సమయాలు', {sub: 'In by ' + esc(hhmm12((p.check_in || '09:15').slice(0, 5)))})}</div></div>`}
@@ -576,6 +592,7 @@ V.editp = () => {
     <label for="eout">Own check-out time (leave empty = ${HOME ? 'home' : 'school'} time${S.list && S.list.place && S.list.place.check_out ? ' ' + esc(hhmm12(S.list.place.check_out.slice(0, 5))) : ''})</label><input id="eout" type="time" value="${esc(s.check_out || '')}">
     <label style="display:flex;gap:10px;align-items:center;font-weight:600;margin-top:16px"><input id="emark" type="checkbox" ${s.marks_others ? 'checked' : ''} style="width:24px;min-height:24px;height:24px"> Can mark attendance for staff without a phone</label>
     ${HOME && s.id ? `<label style="display:flex;gap:10px;align-items:center;font-weight:600;margin-top:16px"><input id="egirls" type="checkbox" ${s.girls_att ? 'checked' : ''} style="width:24px;min-height:24px;height:24px"> Takes the girls' roll call (morning and night)</label>` : ''}
+    ${HOME && s.id ? `<label for="egate">Gate register</label><select id="egate"><option value="">No gate duty</option><option value="main" ${s.gate_role === 'main' ? 'selected' : ''}>Main – security guard</option><option value="backup" ${s.gate_role === 'backup' ? 'selected' : ''}>Backup – looks after the gate when the guard is not on duty</option></select>` : ''}
     <div id="editerr" class="err"></div>
     <button class="btn gold" data-act="savep">Save · సేవ్</button>
     ${s.id && s.has_login ? '<button class="btn ghost" data-act="resetpin">Forgot PIN: reset to 1234</button>' : ''}
@@ -874,6 +891,10 @@ V.tt = () => {
 };
 
 // ---------- tailoring attendance (Selvi marks who came to each period; separate from the class teacher's attendance)
+const gCols = withDate => [{h: 'G-No', w: 15}, ...(withDate ? [{h: 'Date', w: 17}] : []), {h: 'In', w: 18}, {h: 'Out', w: 18}, {h: 'Name', w: 30}, {h: 'Type', w: 24},
+  {h: 'Details', w: withDate ? 44 : 58}, {h: 'People', w: 15, a: 'c'}, {h: 'Mobile', w: 21}, {h: 'Vehicle', w: 17}, {h: 'ID', w: 20}, {h: 'Recorded by', w: 22}];
+const gCells = (e, day, withDate) => [gpad(e.no), ...(withDate ? [shortDay(gDay(e.in_at))] : []), timeText(e.in_at) + (e.from_book ? ' (book)' : ''), e.status === 'refused' ? {v: 'Not allowed', c: 'red'} : e.status === 'waiting' ? {v: 'Waiting', c: 'amber'} : e.out_at ? gTime(e.out_at, day || gDay(e.in_at)) : {v: 'Inside', c: 'amber'},
+  e.name, GK[e.kind][0], gWhat(e) + (e.after_hours ? ' · after hours' + (e.decided_by ? ', allowed by ' + e.decided_by : '') : ''), e.people, e.mobile || '', e.vehicle || '', e.id_type ? GIDT[e.id_type] + (e.id_last4 ? ' …' + e.id_last4 : '') : '', e.in_by || ''];
 const pName = r => r.grp || r.name + ' class';
 const pFile = x => String(x).replace(/&/g, 'and').replace(/[()]/g, '').replace(/\s+/g, ' ').trim();
 V.pday = () => {
@@ -931,6 +952,139 @@ V.preg = () => {
     <div class="card" style="padding:4px 12px">${R.students.map(x => { const c = H.filter(h => mk(h, x) != null), p = c.filter(h => mk(h, x)).length;
         return `<div class="mini"><span><b>${x.roll}. ${esc(x.name)}${x.initial ? ' ' + esc(x.initial) : ''}</b>${R.grp ? ` <small style="color:var(--mute)">${esc(x.class)}</small>` : ''}${x.now ? '' : ' <small style="color:var(--mute)">(not in this list now)</small>'}</span><span style="text-align:right;white-space:nowrap"><b style="color:${c.length && p < c.length ? 'var(--red)' : 'var(--ok)'}">${p}/${c.length}</b>${c.length ? ` · ${Math.round(p * 100 / c.length)}%` : ''}</span></div>`; }).join('') || '<p class="note">No girls in this list.</p>'}</div>
     <p class="note">Came / periods marked. Download for the full register with every period.</p></div>`;
+};
+// ---------- gate register screens
+const GK = {student: ['Student’s visitor', 'విద్యార్థి కోసం', 'family'], teacher: ['Teacher’s visitor', 'టీచర్ కోసం', 'school'], staff: ['Home staff’s visitor', 'సిబ్బంది కోసం', 'people'],
+  officer: ['Officer', 'అధికారి', 'office'], dept: ['Our departments', 'మా విభాగాలు', 'office'], labour: ['Labourers', 'కూలీలు', 'pen'], project: ['Project work', 'పనులు', 'pen'],
+  phc: ['PHC staff', 'ఆరోగ్య సిబ్బంది', 'check'], function: ['Function arrangements', 'కార్యక్రమం', 'calendar'], board: ['NYSS Board member', 'బోర్డు సభ్యులు', 'people'],
+  delivery: ['Delivery', 'సరఫరా', 'door'], refused: ['Not allowed in', 'అనుమతించలేదు', 'door']};
+const GREL = {student: ['Mother', 'Father', 'Grandmother', 'Grandfather', 'Brother', 'Sister', 'Uncle', 'Aunt', 'Guardian', 'Other'], teacher: ['Relative', 'Personal', 'Official', 'Other'], staff: ['Relative', 'Personal', 'Official', 'Other']};
+const GORG = {officer: ['Education', 'Social Welfare / WCD', 'CWC / DCPU', 'Police', 'Revenue', 'Electricity', 'Health', 'Fire', 'Other'], dept: ['NYSS', 'Bharatgas', 'Head Office', 'Medical team', 'Preachers', 'Other'],
+  delivery: ['Gas', 'Groceries', 'Milk', 'Vegetables', 'Courier', 'Other']};
+const GIDT = {aadhaar: 'Aadhaar', voter: 'Voter ID', driving: 'Driving licence', pan: 'PAN', office: 'Office ID', other: 'Other ID', none: 'No ID'};
+const GPUR = {officer: 'Why they came', dept: 'Why they came', labour: 'Which work', project: 'Which work', phc: 'Why they came (vaccination, check-up, camp …)', refused: 'Why they were not allowed in', delivery: 'Note (if any)'};
+const GMOB = ['student', 'teacher', 'staff', 'labour', 'project', 'function'];
+const gpad = n => 'G-' + String(n).padStart(4, '0');
+const gDay = ts => new Intl.DateTimeFormat('en-CA', IST).format(new Date(ts));
+const gTime = (ts, day) => ts ? (day && gDay(ts) !== day ? shortDay(gDay(ts)) + ' ' : '') + timeText(ts) : '';
+const gWhat = e => { const k = e.kind;
+  return k === 'student' ? `${e.relation || 'Visitor'} of ${e.student ? e.student.name + (e.student.initial ? ' ' + e.student.initial : '') + ' (' + e.student.class + ')' : 'a girl'}`
+    : k === 'teacher' || k === 'staff' ? `${e.relation || 'Visitor'} – for ${e.meet || ''}` : k === 'officer' ? `${e.org || ''}${e.role ? ' · ' + e.role : ''}${e.purpose ? ' – ' + e.purpose : ''}`
+    : k === 'labour' ? `${e.purpose || ''} – called by ${e.called_by || ''}` : k === 'phc' ? `PHC – ${e.purpose || ''}` : k === 'board' ? 'NYSS Board' + (e.others ? ' – with ' + e.others : '')
+    : k === 'delivery' ? `${e.org || ''} delivery` : k === 'refused' ? `Not allowed: ${e.purpose || ''}` : `${e.org || ''}${e.purpose ? ' – ' + e.purpose : ''}`; };
+const GST = {in: 'Inside', waiting: 'Waiting for OK', out: 'Left', refused: 'Not allowed'};
+const gStatus = e => `<span class="gst ${e.status}">${GST[e.status]}</span>`;
+const gRow = (e, day, exit) => `<div class="mini" style="align-items:center"><button class="lnkb" style="text-decoration:none;text-align:left;font-weight:400;color:var(--ink);flex:1;min-width:0" data-act="gent" data-id="${e.id}"><b>${gpad(e.no)} · ${esc(e.name)}${e.people > 1 ? ' +' + (e.people - 1) : ''}</b><br><small style="color:var(--mute)">${esc(GK[e.kind][0])} · ${esc(gWhat(e))}<br>in ${esc(gTime(e.in_at, day))}${e.out_at ? ' · out ' + esc(gTime(e.out_at, day)) : ''}${e.from_book ? ' · from the book' : ''}${e.after_hours ? ' · after hours' : ''}${e.far ? ' · ⚠ away from the gate' : ''} · ${esc(e.in_by || '')}</small></button>${exit}</div>`;
+V.gate = () => {
+  const D = S.gd;
+  if (!D) return bar('Gate register', 'గేట్ రిజిస్టర్', 'home') + '<div class="pad"><div class="card note">Loading…</div></div>';
+  const E = D.entries, today = D.day === D.today, ro = isViewer() || S.viewing;
+  const wait = E.filter(e => e.status === 'waiting'), inside = E.filter(e => e.status === 'in'), left = E.filter(e => e.status === 'out' && gDay(e.in_at) === D.day), no = E.filter(e => e.status === 'refused');
+  const exitBtn = e => ro ? '' : `<button class="mk" data-act="gexit" data-id="${e.id}" style="flex:none">${S.confirmId === e.id ? 'Tap again' : 'Exit'}</button>`;
+  const waitBtn = e => D.boss && !ro ? `<button class="mk" data-act="gok" data-id="${e.id}" style="flex:none">Allow</button>` : '<span class="gst waiting" style="flex:none">Waiting</span>';
+  const sec = (title, list, btn, empty) => `<h3 class="h3">${title} (${list.length})</h3><div class="card" style="padding:4px 12px">${list.map(e => gRow(e, D.day, btn ? btn(e) : '')).join('') || `<p class="note" style="margin:6px 0">${empty}</p>`}</div>`;
+  return bar('Gate register', 'గేట్ రిజిస్టర్ · Home and School', 'home') + `<div class="pad">
+    ${D.boss ? `<div class="daynav"><button data-act="gday" data-n="-1" aria-label="Day before">‹</button><b>${esc(dayText(D.day))}${today ? ' · Today' : ''}</b><button data-act="gday" data-n="1" aria-label="Next day" ${today ? 'disabled' : ''}>›</button></div>` : ''}
+    <p class="note" style="margin:0 2px 10px">${D.on_duty ? `On gate duty: <b>${esc(D.on_duty)}</b>` : `<b>${esc(D.main || 'The security guard')} is not on duty</b>${D.role === 'backup' ? ' – you are looking after the gate' : ' – the wardens look after the gate'}`}. Visitor hours ${esc(hhmm12(D.open))} – ${esc(hhmm12(D.close))}; after that each visitor waits for the in-charge’s OK.</p>
+    ${today && !ro ? '<button class="btn gold big" data-act="gnew">+ New visitor · కొత్త సందర్శకులు</button>' : ''}
+    ${wait.length || today ? sec('Waiting for OK · ఇన్‌చార్జ్ అనుమతి కోసం', wait, waitBtn, 'Nobody is waiting.') : ''}
+    ${today ? sec('Inside now · లోపల ఉన్నవారు', inside, exitBtn, 'Nobody is inside.') : inside.length ? sec('Still inside', inside, D.boss ? exitBtn : null, '') : ''}
+    ${sec('Left · వెళ్ళిపోయారు', left, null, 'Nobody yet.')}
+    ${no.length ? sec('Not allowed in · అనుమతించలేదు', no, null, '') : ''}
+    ${D.boss ? '<button class="btn ghost" data-act="gmonth">Month register · నెల రిజిస్టర్ ›</button>' : ''}
+    <p class="note">Write the G-number of every visitor in the visitors’ book too. Tap a visitor for details.${D.boss ? ' Only the in-charges and the main office see photos and old days.' : ''}</p></div>`;
+};
+const gPhotoBlock = (title, opt) => { const g = S.gp;
+  return `<h2>${title} · ఫోటో</h2>` + (g.photo ? `<img src="${g.photo}" alt="Photo" class="gimg"><button class="btn ghost" data-act="gretake">Take again · మళ్ళీ తీయండి</button>`
+    : g.live && S.camStream ? `<video id="vid" autoplay playsinline muted class="gimg" style="background:#000"></video><button class="btn gold big" data-act="gsnap">${IC('camera', 20)} Take photo · ఫోటో తీయండి</button><button class="btn ghost" data-act="gcamstop">Cancel · రద్దు</button>`
+    : `<button class="btn gold big" data-act="gcam">${IC('camera', 20)} Open camera · కెమెరా తెరవండి</button>${g.camErr ? `<p class="err">${esc(g.camErr)}</p>` : ''}<label class="btn ghost" style="display:block;text-align:center;cursor:pointer">Use the phone camera · ఫోన్ కెమెరా<input id="gcamf" type="file" accept="image/*" capture="environment" style="display:none"></label>${opt ? `<p class="note" style="margin-bottom:0">${opt}</p>` : ''}`); };
+V.gnew = () => {
+  const f = S.gf, L = S.gl;
+  if (!f.kind) return bar('New visitor', 'కొత్త సందర్శకులు', 'gate') + `<div class="pad"><p class="note" style="margin-top:0">Who has come? · ఎవరు వచ్చారు?</p><div class="sgrid four">${Object.entries(GK).map(([k, v]) => `<button class="sb" data-act="gkind" data-k="${k}"><i>${IC(v[2])}</i><span>${v[0]}</span><small>${v[1]}</small></button>`).join('')}</div></div>`;
+  const K = f.kind, chips = (fld, list) => `<div class="rsn">${list.map(v => `<button data-act="gpick" data-f="${fld}" data-v="${esc(v)}" class="${(v === 'Other' && f[fld + 'Free']) || (!f[fld + 'Free'] && f[fld] === v) ? 'on' : ''}">${esc(v)}</button>`).join('')}</div>`;
+  const inp = (k, label, o = {}) => `<label for="gf_${k}">${label}</label><input id="gf_${k}" data-gf="${k}" value="${esc(f[k] == null ? '' : f[k])}"${o.type ? ` type="${o.type}"` : ''}${o.mode ? ` inputmode="${o.mode}"` : ''} maxlength="${o.max || 80}" autocomplete="off"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}${o.style ? ` style="${o.style}"` : ''}>`;
+  const staffPick = (fld, place, label) => !L ? '<p class="note">Loading…</p>' : `<label>${label}</label><div class="rsn">${L.staff.filter(x => !place || x.place === place).map(x => `<button data-act="gstaff" data-f="${fld}" data-id="${x.id}" class="${f[fld] === x.id ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</div>`;
+  let who = '';
+  if (K === 'student') {
+    if (!L) who = '<p class="note">Loading the girls…</p>';
+    else if (f.student_id) who = `<label>Came to meet · విద్యార్థి</label><div class="mini"><span><b>${esc(f.girlName)}</b></span><button class="lnkb" data-act="ggirl" data-id="">Change</button></div>`;
+    else { const c = L.classes.find(x => x.id === f.cls);
+      who = `<label>Which girl? Choose the class</label><div class="seg wrap">${L.classes.map(x => `<button data-act="gcls" data-id="${x.id}" class="${x.id === f.cls ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</div>
+        ${c ? `<div class="card" style="padding:2px 10px;margin-top:8px">${c.girls.map(g => `<button class="row" data-act="ggirl" data-id="${g.id}" data-n="${esc(g.name + (g.initial ? ' ' + g.initial : '') + ' (' + c.name + ')')}"><div class="nm"><b>${g.roll}. ${esc(g.name)}${g.initial ? ' ' + esc(g.initial) : ''}</b></div></button>`).join('')}</div>` : ''}`; }
+  } else if (K === 'teacher') who = staffPick('meet_staff', 'school', 'Came to meet which teacher?');
+  else if (K === 'staff') who = staffPick('meet_staff', 'home', 'Came to meet which staff member?');
+  else if (K === 'labour') who = staffPick('called_by', null, 'Who called them?');
+  const org = GORG[K] ? `<label>${K === 'officer' ? 'Department' : K === 'dept' ? 'Which department' : 'Delivering what'}</label>${chips('org', GORG[K])}${f.orgFree ? inp('org', 'Write it', {max: 80}) : ''}`
+    : K === 'project' || K === 'function' ? inp('org', K === 'project' ? 'Project / contractor' : 'Which function', {max: 80}) : '';
+  const idt = f.id_type || '';
+  return bar(esc(GK[K][0]), GK[K][1] + ' · New visitor', 'gate') + `<div class="pad">
+    <div class="state ok" style="margin-bottom:12px"><i>${IC('bell', 22)}</i><div>Tell the visitor: “For the children’s safety, your name, photo and time are recorded.”<small>పిల్లల భద్రత కోసం మీ పేరు, ఫోటో, సమయం నమోదు చేస్తున్నాం.</small></div></div>
+    <div class="card">
+      <button class="lnkb" data-act="gkind" data-k="">‹ Change the type</button>
+      ${who}${org}
+      ${inp('name', K === 'officer' ? 'Officer’s name · పేరు' : K === 'refused' ? 'Name (as they said) · పేరు' : 'Visitor’s name · పేరు', {max: 80})}
+      ${inp('mobile', 'Mobile number' + (GMOB.includes(K) ? '' : ' (if they give it)'), {type: 'tel', mode: 'numeric', max: 10, ph: '10 digits'})}
+      ${GREL[K] ? `<label>${K === 'student' ? 'Relation to the girl' : 'Who are they?'}</label>${chips('relation', GREL[K])}` : ''}
+      ${K === 'officer' ? inp('role', 'Designation (e.g. SI, MEO, Inspector)', {max: 60}) : ''}
+      ${K === 'refused' ? '' : inp('people', 'How many people (with this person)', {type: 'number', mode: 'numeric', max: 3, style: 'width:110px'})}
+      ${K === 'refused' ? '' : inp('others', K === 'board' ? 'Family members with them (names)' : 'Names of the others with them (if any)', {max: 300})}
+      ${GPUR[K] || K === 'officer' ? inp('purpose', GPUR[K], {max: 200}) : inp('purpose', 'Purpose (if any)', {max: 200})}
+      ${K === 'refused' ? '' : inp('items', 'Things they brought in (bags, food, gifts …)', {max: 200})}
+      ${inp('vehicle', 'Vehicle number (if any)', {max: 20, style: 'text-transform:uppercase'})}
+      <label>ID card seen${K === 'officer' ? ' (officers must show one)' : ''}</label><div class="rsn">${Object.entries(GIDT).map(([k, v]) => `<button data-act="gpick" data-f="id_type" data-v="${k}" class="${idt === k ? 'on' : ''}">${v}</button>`).join('')}</div>
+      ${idt && idt !== 'none' ? inp('id_last4', 'Only the LAST 4 digits of the ID (never the full number)', {max: 4, style: 'width:120px;text-transform:uppercase'}) : ''}
+    </div>
+    <div class="card">${gPhotoBlock('Visitor’s photo', K === 'officer' || K === 'board' ? 'For officers and Board members the photo is optional – ask politely.' : '')}</div>
+    <div class="card"><label style="display:flex;gap:10px;align-items:center;font-weight:600;margin:0"><input id="gf_from_book" data-gf="from_book" type="checkbox" ${f.from_book ? 'checked' : ''} style="width:24px;min-height:24px;height:24px"> Already written in the book earlier (internet was off)</label>
+      ${f.from_book ? `<div style="display:flex;gap:8px"><div style="flex:1">${inp('book_day', 'Day', {type: 'date'})}</div><div style="flex:1">${inp('book_time', 'Time in the book', {type: 'time'})}</div></div>` : ''}</div>
+    <div id="formerr" class="err"></div>
+    <div class="savebar"><button class="btn gold big" data-act="gsave">Save · సేవ్</button></div></div>`;
+};
+V.gdone = () => { const e = S.gdone;
+  return bar('Saved · సేవ్ అయింది', esc(GK[e.kind][0]), 'gate') + `<div class="pad"><div class="card" style="text-align:center">
+    <p class="note" style="margin:0">Write this number in the visitors’ book<br>పుస్తకంలో ఈ నంబర్ రాయండి</p><div class="gno">${gpad(e.no)}</div>
+    <p style="margin:0 0 10px"><b>${esc(e.name)}</b>${e.people > 1 ? ' +' + (e.people - 1) : ''} · ${esc(gWhat(e))}<br><small>${esc(gTime(e.in_at))}${e.from_book ? ' · from the book' : ''}</small></p>
+    ${e.status === 'waiting' ? `<div class="state late" style="text-align:left"><i>${IC('clock', 22)}</i><div>Waiting for the in-charge’s OK<small>It is after gate hours. Keep them at the gate until the in-charge allows. · ఇన్‌చార్జ్ అనుమతి కోసం</small></div></div>`
+      : e.status === 'refused' ? `<div class="state late" style="text-align:left"><i>${IC('door', 22)}</i><div>Saved as not allowed in<small>${esc(e.purpose || '')}</small></div></div>`
+      : `<div class="state ok" style="text-align:left"><i>${IC('check', 22)}</i><div>Allowed in<small>Tap Exit in the register when they leave.</small></div></div>`}</div>
+    <button class="btn gold big" data-act="gnew">+ Next visitor · కొత్త సందర్శకులు</button><button class="btn ghost" data-go="gate">Gate register ›</button></div>`;
+};
+V.gexitv = () => { const e = S.gx;
+  return bar(`Exit · ${gpad(e.no)}`, esc(e.name), 'gate') + `<div class="pad"><div class="card"><p class="note" style="margin-top:0">${esc(gWhat(e))} · in at ${esc(gTime(e.in_at))}</p>${gPhotoBlock('Photo when they leave')}</div>
+    <div id="formerr" class="err"></div>${S.gp.blob ? '<div class="savebar"><button class="btn gold big" data-act="gexitsave">Save exit · బయటకు</button></div>' : ''}</div>`;
+};
+V.gent = () => { const e = S.ge;
+  if (!e) return bar('Visitor', 'గేట్ రిజిస్టర్', 'gate') + '<div class="pad"><div class="card note">Loading…</div></div>';
+  const ro = isViewer() || S.viewing, row = (k, v) => v || v === 0 ? `<div class="mini"><span><b>${k}</b></span><span style="text-align:right">${v}</span></div>` : '';
+  const ph = p => p ? (S.gph[p] ? `<img src="${S.gph[p]}" alt="Photo" class="gimg">` : '<p class="note">Loading the photo…</p>') : '';
+  return bar(`${gpad(e.no)} · ${esc(e.name)}`, esc(GK[e.kind][0]) + ' · ' + esc(shortDay(gDay(e.in_at))), 'gate') + `<div class="pad">
+    <p style="margin:0 2px 10px">${gStatus(e)}${e.after_hours ? ' <span class="gst waiting">After hours</span>' : ''}${e.from_book ? ' <span class="gst out">From the book</span>' : ''}${e.far ? ' <span class="gst refused">Away from the gate</span>' : ''}</p>
+    <div class="card" style="padding:4px 12px">${row('Type', esc(GK[e.kind][0]))}${row('Details', esc(gWhat(e)))}${row('Name', esc(e.name))}${row('People', e.people)}${row('Others', esc(e.others || ''))}
+      ${row('Mobile', e.mobile ? `<a href="tel:${esc(e.mobile)}">${esc(e.mobile)}</a>` : '')}${row('Vehicle', esc(e.vehicle || ''))}${row('ID seen', e.id_type ? esc(GIDT[e.id_type]) + (e.id_last4 ? ' …' + esc(e.id_last4) : '') : '')}
+      ${row('Things brought in', esc(e.items || ''))}${row('In', esc(gTime(e.in_at)) + ' · ' + esc(e.in_by || ''))}${e.from_book ? row('Written in the app', esc(gTime(e.recorded_at))) : ''}
+      ${e.decided_at ? row(e.status === 'refused' ? 'Not allowed by' : 'Allowed by', esc(e.decided_by) + ' · ' + esc(gTime(e.decided_at)) + (e.decided_note ? ' – ' + esc(e.decided_note) : '')) : ''}
+      ${row('Out', e.out_at ? esc(gTime(e.out_at)) + ' · ' + esc(e.out_by || '') + (e.out_note ? ' (' + esc(e.out_note) + ')' : '') : '')}${e.distance_m != null ? row('Phone location', e.distance_m + ' m from the gate') : e.boss ? row('Phone location', 'not given') : ''}</div>
+    ${e.boss && (e.in_photo || e.out_photo) ? `<div class="card">${e.in_photo ? '<h2>Photo – in</h2>' + ph(e.in_photo) : ''}${e.out_photo ? '<h2>Photo – out</h2>' + ph(e.out_photo) : ''}</div>` : ''}
+    ${e.status === 'waiting' && e.boss && !ro ? `<div class="card" style="border-color:var(--late)"><h2>After gate hours – allow?</h2><button class="btn gold big" data-act="gok" data-id="${e.id}">Allow in</button>
+      <label for="g_note">Or write why not, then tap Not allowed</label><input id="g_note" maxlength="160" placeholder="Reason"><button class="btn red" data-act="gnogo" data-id="${e.id}">Not allowed</button></div>` : ''}
+    ${e.status === 'in' && !ro ? (e.boss ? `<div class="card"><h2>Mark exit</h2><button class="btn gold" data-act="gexit" data-id="${e.id}">${S.confirmId === e.id ? 'Tap again – exit now' : 'Exit now'}</button>
+      <label for="g_xt">Or the time they left (forgot to mark)</label><input id="g_xt" type="time" style="width:150px"><button class="btn ghost" data-act="gexitt" data-id="${e.id}">Save exit time</button></div>`
+      : `<button class="btn gold big" data-act="gexit" data-id="${e.id}">${S.confirmId === e.id ? 'Tap again – exit now' : 'Exit · బయటకు'}</button>`) : ''}
+    ${e.boss && !ro ? `<div class="card"><h2>Correct an entry</h2><p class="note" style="margin-top:0">Nothing is deleted. Each correction is saved with your name, the time and the reason.</p>
+      <select id="g_ff">${[['name', 'Name'], ['mobile', 'Mobile'], ['people', 'People'], ['others', 'Others with them'], ['relation', 'Relation / who'], ['org', 'Department / organisation'], ['role', 'Designation'], ['purpose', 'Purpose / work'], ['items', 'Things brought in'], ['vehicle', 'Vehicle']].map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+      <input id="g_fv" maxlength="200" placeholder="Correct value"><input id="g_fr" maxlength="160" placeholder="Why (e.g. spelling from the book)"><div id="formerr" class="err"></div><button class="btn ghost" data-act="gfixgo" data-id="${e.id}">Save correction</button></div>` : ''}
+    ${(e.log || []).length ? `<h3 class="h3">Corrections · మార్పులు</h3><div class="card">${e.log.map(l => `<div class="mini" style="display:block"><b>${esc(l.field)}: ${esc(l.from || '–')} → ${esc(l.to || '–')}</b><br><small>${esc(l.reason)} · ${esc(l.by || '')} · ${esc(gTime(l.at))}</small></div>`).join('')}</div>` : ''}
+    </div>`;
+};
+V.gmonth = () => { const M = S.gm;
+  if (!M) return bar('Gate – month register', 'నెల రిజిస్టర్', 'gate') + '<div class="pad"><div class="card note">Loading…</div></div>';
+  const [y, m] = M.from.split('-').map(Number), days = {}; M.entries.forEach(e => { const d = gDay(e.in_at); (days[d] = days[d] || []).push(e); });
+  const kinds = {}; M.entries.forEach(e => { kinds[e.kind] = (kinds[e.kind] || 0) + 1; });
+  return bar('Gate – month register', 'నెల రిజిస్టర్', 'gate') + `<div class="pad">
+    <div class="daynav"><button data-act="gmon" data-n="-1" aria-label="Month before">‹</button><b>${monthName(y, m)}</b><button data-act="gmon" data-n="1" aria-label="Next month" ${M.from.slice(0, 7) >= M.today.slice(0, 7) ? 'disabled' : ''}>›</button></div>
+    <div class="sum" style="grid-template-columns:repeat(3,1fr)"><div><b>${M.entries.length}</b><span>Entries</span></div><div><b>${M.entries.filter(e => e.kind === 'officer').length}</b><span>Officers</span></div><div><b style="color:var(--red)">${M.entries.filter(e => e.status === 'refused').length}</b><span>Not allowed</span></div></div>
+    <div class="card" style="padding:4px 12px">${Object.keys(days).sort().reverse().map(d => `<button class="row" data-act="gmday" data-day="${d}"><div class="nm"><b>${esc(dayText(d))}</b><small>${days[d].length} entries${days[d].some(e => e.kind === 'officer') ? ' · officer visit' : ''}${days[d].some(e => e.after_hours) ? ' · after hours' : ''}</small></div><span class="chip no">${days[d].length}</span></button>`).join('') || '<p class="note">No entries this month.</p>'}</div>
+    ${Object.keys(kinds).length ? `<h3 class="h3">By type</h3><div class="card" style="padding:4px 12px">${Object.entries(kinds).map(([k, n]) => `<div class="mini"><span>${esc(GK[k][0])}</span><b>${n}</b></div>`).join('')}</div>` : ''}</div>`;
 };
 V.hols = () => {
   const H = S.hols;
@@ -1212,6 +1366,16 @@ const REP = {
     return {title: `Timetable – by teacher${days ? ' – ' + WDL[dw] : ''}`, file: `${CFG.name} - Timetable by teacher${dfile}`, sub: dsub, orient: 'l',
       sections: [{cols: [{h: 'Period', w: 22}, ...tch.map(t => ({h: t, w: 28, a: 'c'}))], rows: grid(tch, (t, pn) => R.filter(r => r.staff === t && r.period === pn), r => `${r.class}\n${what(r)}`)}]};
   }},
+  gate: {ok: () => !!S.gd && S.gd.boss && S.gd.entries.length > 0, make: () => {
+    const D = S.gd, E = [...D.entries].sort((a, b) => a.no - b.no);
+    return {title: `Gate register – ${dayText(D.day)}`, sheet: 'Gate register', file: `${CFG.name} - Gate register ${D.day}`, orient: 'l', sub: 'One gate for PV Girls Home and PV Schools · G-numbers match the visitors’ book',
+      sections: [{cols: gCols(false), rows: E.map(e => gCells(e, D.day, false))}], notes: ['Photos are kept in the app (in-charges and the main office only). ID: only the type and the last 4 digits are recorded.']};
+  }},
+  gmonth: {ok: () => !!S.gm && S.gm.entries.length > 0, make: () => {
+    const M = S.gm, [y, m] = M.from.split('-').map(Number);
+    return {title: `Gate register – ${monthName(y, m)}`, sheet: 'Gate register', file: `${CFG.name} - Gate register ${M.from.slice(0, 7)}`, orient: 'l', sub: `${M.entries.length} entries · one gate for PV Girls Home and PV Schools`,
+      sections: [{cols: gCols(true), rows: M.entries.map(e => gCells(e, null, true))}], notes: ['Photos are kept in the app (in-charges and the main office only). ID: only the type and the last 4 digits are recorded.']};
+  }},
   pday: {ok: () => !!S.pd && !S.pd.off && S.pd.rows.length > 0, make: () => {
     const D = S.pd, subj = D.subject || 'Tailoring';
     return {title: `${subj} attendance – ${dayText(D.day)}`, sheet: subj, file: `${CFG.name} - ${subj} attendance ${D.day}`, sub: 'Separate from the class attendance',
@@ -1287,6 +1451,8 @@ function go(view, replace) {
   try { replace || view === 'home' ? history.replaceState({view}, '') : history.pushState({view}, ''); } catch (e) {}
 }
 window.addEventListener('popstate', () => { if (S.view === 'mark') { stopCam(); store.del(MARKP); }
+  if (S.me && ['gnew', 'gent', 'gdone', 'gexitv', 'gmonth'].includes(S.view)) { stopCam(); S.view = 'gate'; render(); loadGate().then(() => S.view === 'gate' && render(true)).catch(() => {}); return; }
+  if (S.view === 'gate' && S.me) { S.view = 'home'; render(); loadMe().then(() => S.view === 'home' && render(true)).catch(() => {}); return; }
   if (S.me && ['psheet', 'preg', 'pgroup'].includes(S.view)) { S.view = S.view === 'pgroup' && S.pgBack === 'psheet' ? 'psheet' : 'pday'; render();
     (S.view === 'pday' ? loadPday() : loadPsheet()).then(() => ['pday', 'psheet'].includes(S.view) && render(true)).catch(() => {}); return; }
   if (S.view === 'pday' && S.me) { S.view = 'home'; render(); loadMe().then(() => S.view === 'home' && render(true)).catch(() => {}); return; }
@@ -1309,6 +1475,9 @@ function wire() {
   const m = $('#mob'); if (m) m.focus();
   const cam = $('#cam'); if (cam) cam.onchange = () => cam.files && cam.files[0] && takePhoto(cam.files[0]);
   const vid = $('#vid'); if (vid && S.camStream) { vid.srcObject = S.camStream; vid.play().catch(() => {}); }
+  document.querySelectorAll('[data-gf]').forEach(el => { el.oninput = el.onchange = () => { const k = el.dataset.gf, v = el.type === 'checkbox' ? el.checked : el.value; const was = S.gf[k]; S.gf[k] = v;
+    if (k === 'from_book' && was !== v) { if (v && !S.gf.book_day) S.gf.book_day = todayISO(); render(true); } }; });
+  const gcf = $('#gcamf'); if (gcf) gcf.onchange = () => gcf.files && gcf.files[0] && gTakeFile(gcf.files[0]);
   const why = $('#why'); if (why) why.oninput = () => { S.mark.reason = why.value; };
 }
 
@@ -1390,6 +1559,25 @@ async function loadWeek() { const from = mondayOf(S.day); S.wk = await rpc('sec_
 async function loadMonth() { const {y, m} = S.mon, last = new Date(Date.UTC(y, m, 0)).getUTCDate(), mm = String(m).padStart(2, '0');
   S.mreg = await rpc('sec_register', {p_place: PLACE, p_from: `${y}-${mm}-01`, p_to: `${y}-${mm}-${last}`}); }
 async function loadTt() { S.tt = await rpc('sec_timetable', {p_place: PLACE}); }
+async function loadGate() { S.gd = await rpc('sec_gate_day', {p_day: S.gdDay || null}); S.gdDay = S.gd.day; }
+async function loadGateEntry() { S.ge = await rpc('sec_gate_entry', {p_id: S.geId}); const e = S.ge;
+  if (e.boss) [e.in_photo, e.out_photo].filter(p => p && !S.gph[p]).forEach(p => photoUrl(p, 'sec-gate').then(u => { if (u) { S.gph[p] = u; if (S.view === 'gent') render(true); } }).catch(() => {})); }
+async function loadGateMonth() { S.gm = await rpc('sec_gate_month', {p_month: S.gmMon || null}); S.gmMon = S.gm.from; }
+async function gStartCam() { const g = S.gp; stopCam();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { g.camErr = 'This phone cannot open the camera inside the app. Use the phone camera below.'; return render(true); }
+  try { S.camStream = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: 'environment'}, width: {ideal: 960}, height: {ideal: 960}}});
+    if (!['gnew', 'gexitv'].includes(S.view)) return stopCam();
+    g.live = true; g.camErr = null; render(true);
+  } catch (e) { g.camErr = e && e.name === 'NotAllowedError' ? 'Camera is blocked for this app. Allow Camera in the phone settings – or use the phone camera below. · కెమెరా అనుమతి ఇవ్వండి.' : 'The camera did not open here. Use the phone camera below. · ఫోన్ కెమెరా వాడండి.'; render(true); } }
+const gShrink = async src => { const k = Math.min(1, 720 / Math.max(src.w, src.h)), c = document.createElement('canvas'); c.width = Math.round(src.w * k); c.height = Math.round(src.h * k);
+  c.getContext('2d').drawImage(src.el, 0, 0, c.width, c.height); S.gp.blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.75)); S.gp.photo = c.toDataURL('image/jpeg', 0.6); S.gp.live = false; };
+async function gSnap() { const v = $('#vid'); if (!v || !v.videoWidth) return toast('The camera is starting – try again in a second.');
+  await gShrink({el: v, w: v.videoWidth, h: v.videoHeight}); stopCam(); render(true); }
+async function gTakeFile(file) { try { const img = await new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = u; });
+    await gShrink({el: img, w: img.naturalWidth, h: img.naturalHeight}); render(true); } catch (e) { toast('Could not read the photo. Please take it again.'); } }
+function gLocate() { const f = S.gf; if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(p => { f.lat = p.coords.latitude; f.lng = p.coords.longitude; f.acc = Math.round(p.coords.accuracy); }, () => {}, {enableHighAccuracy: true, timeout: 15000, maximumAge: 60000}); }
+async function gUpload() { const g = S.gp; if (!g.blob) return null; if (!g.path) { const p = `${session.uid}/gate-${Date.now()}.jpg`; await upload(p, g.blob, 'sec-gate'); g.path = p; } return g.path; }
 async function loadPday() { S.pd = await rpc('sec_period_day', {p_place: PLACE, p_day: S.pdDay || null}); S.pdDay = S.pd.day; }
 const psFill = () => { const A = S.ps; S.psV = {}; A.students.forEach(x => { S.psV[x.id] = x.st || (!A.taken && x.away ? 'a' : undefined); }); S.psDirty = false; S.psLeave = false; };
 async function loadPsheet() { const k = S.psKey; S.ps = await rpc('sec_period_sheet', {p_place: PLACE, p_day: k.day, p_period: k.p, p_class: k.c, p_grp: k.g}); psFill(); }
@@ -1460,6 +1648,7 @@ document.addEventListener('click', async ev => {
     if (d.go === 'tt') { S.ttMode = null; S.ttDow = null; go('tt'); await loadTt().catch(e => toast(e.message)); return render(true); }
     if (S.view === 'psheet' && S.psDirty && !S.psLeave) { S.psLeave = true; return toast('Not saved. Tap Save – or tap Back again to leave without saving.'); }
     if (S.view === 'pgroup' && S.pgDirty && !S.pgLeave) { S.pgLeave = true; return toast('List not saved. Tap Save – or tap Back again to leave without saving.'); }
+    if (d.go === 'gate') { stopCam(); if (S.view === 'home') { S.gdDay = null; S.gd = null; } S.confirmId = null; go('gate'); await loadGate().catch(e => toast(e.message)); return render(true); }
     if (d.go === 'pday') { if (S.view === 'home') { S.pdDay = null; S.pd = null; } go('pday'); await loadPday().catch(e => toast(e.message)); return render(true); }
     if (d.go === 'psheet') { go('psheet'); await loadPsheet().catch(e => toast(e.message)); return render(true); }
     if (d.go === 'satt' && S.view === 'child' && S.sa) return go('satt');
@@ -1480,7 +1669,7 @@ document.addEventListener('click', async ev => {
     if ((d.go === 'home' || d.go === 'office' || d.go === 'myleave') && isStaff()) await loadMe().catch(() => {});
     return go(d.go === 'office' ? 'home' : d.go);
   }
-  const SAVES = ['savepsheet', 'savepgroup', 'msave', 'mapprove', 'mreturngo', 'mfinal', 'mfixgo', 'mmaxsave', 'mexsave', 'saeditgo', 'savechday', 'addrem', 'delrem', 'savesatt', 'savestu', 'remstu', 'saveclass', 'addsec', 'remsec', 'saveday', 'addhol', 'delhol', 'startmark', 'sendask', 'cancelmine', 'decide', 'cancellv', 'cancelic', 'saverec', 'saveic', 'savepin', 'switch', 'cam', 'savemark', 'relocate'];
+  const SAVES = ['gsave', 'gexitsave', 'gok', 'gnogo', 'gfixgo', 'gexitt', 'gexit', 'savepsheet', 'savepgroup', 'msave', 'mapprove', 'mreturngo', 'mfinal', 'mfixgo', 'mmaxsave', 'mexsave', 'saeditgo', 'savechday', 'addrem', 'delrem', 'savesatt', 'savestu', 'remstu', 'saveclass', 'addsec', 'remsec', 'saveday', 'addhol', 'delhol', 'startmark', 'sendask', 'cancelmine', 'decide', 'cancellv', 'cancelic', 'saverec', 'saveic', 'savepin', 'switch', 'cam', 'savemark', 'relocate'];
   if (S.viewing && SAVES.includes(d.act)) return toast('View only – nothing is saved here. Tap Exit to work as yourself.');
   if (isViewer() && (SAVES.includes(d.act) || ['savep', 'resetpin', 'offp', 'onp', 'saveplace', 'findpoint', 'herepoint', 'viewas'].includes(d.act))) return toast('View only – nothing can be changed here. · చూడటానికి మాత్రమే');
   const keepForm = () => { const f = S.f = S.f || newForm(); ['from', 'to', 'time', 'reason', 'incharge', 'staff'].forEach(k => { const e = $('#f_' + k); if (e) f[k] = e.value; }); return f; };
@@ -1489,6 +1678,55 @@ document.addEventListener('click', async ev => {
     case 'later': return toast(d.msg || 'Coming soon · త్వరలో');
     case 'info': return toast(d.msg);
     case 'ttdow': S.ttDow = +d.v; return render(true);
+    case 'gnew': S.gf = {kind: null, people: '1'}; S.gp = {}; S.confirmId = null; go('gnew'); gLocate(); if (!S.gl) { S.gl = await rpc('sec_gate_lists', {}).catch(e => { toast(e.message); return null; }); render(true); } return;
+    case 'gkind': S.gf.kind = d.k || null; stopCam(); S.gp = {}; return render(true);
+    case 'gpick': { const f = S.gf; if (d.f === 'org' && d.v === 'Other') { f.orgFree = true; f.org = ''; } else { f[d.f] = d.v; if (d.f === 'org') f.orgFree = false; } return render(true); }
+    case 'gcls': S.gf.cls = d.id; return render(true);
+    case 'ggirl': S.gf.student_id = d.id || null; S.gf.girlName = d.n || ''; return render(true);
+    case 'gstaff': S.gf[d.f] = d.id; return render(true);
+    case 'gcam': return gStartCam();
+    case 'gsnap': return gSnap();
+    case 'gcamstop': stopCam(); S.gp.live = false; return render(true);
+    case 'gretake': S.gp = {}; return gStartCam();
+    case 'gsave': { const f = S.gf, K = f.kind; document.querySelectorAll('[data-gf]').forEach(el => { f[el.dataset.gf] = el.type === 'checkbox' ? el.checked : el.value; });
+      const mob = String(f.mobile || '').replace(/\D/g, '');
+      if (K === 'student' && !f.student_id) return err('Choose the girl they came to meet.');
+      if ((K === 'teacher' || K === 'staff') && !f.meet_staff) return err('Choose whom they came to meet.');
+      if (K === 'labour' && !f.called_by) return err('Choose who called them.');
+      if (String(f.name || '').trim().length < 2) return err('Write the visitor’s name.');
+      if ((mob || GMOB.includes(K)) && !/^[6-9]\d{9}$/.test(mob)) return err('Write a 10-digit mobile number.');
+      if (!S.gp.blob && !['officer', 'board'].includes(K)) return err('Take the visitor’s photo.');
+      if (f.from_book && !f.book_time) return err('Write the time from the book.');
+      t.disabled = true; t.textContent = 'Saving… · సేవ్ అవుతోంది…';
+      try { const photo = await gUpload();
+        const p = {kind: K, name: f.name, mobile: mob, people: f.people || '1', vehicle: f.vehicle, id_type: f.id_type, id_last4: f.id_last4, student_id: f.student_id, meet_staff: f.meet_staff, called_by: f.called_by,
+          relation: f.relation, org: f.org, role: f.role, purpose: f.purpose, items: f.items, others: f.others, photo, lat: f.lat, lng: f.lng, acc: f.acc, from_book: !!f.from_book, book_day: f.book_day, book_time: f.book_time};
+        S.gdone = await rpc('sec_gate_add', {p}); S.gp = {}; loadMe().catch(() => {}); return go('gdone', true);
+      } catch (e) { if (/upload/i.test(e.message)) S.gp.path = null; t.disabled = false; t.textContent = 'Save · సేవ్'; return err(e.message); } }
+    case 'gent': S.geId = d.id; S.ge = null; S.confirmId = null; go('gent'); await loadGateEntry().catch(e => toast(e.message)); return render(true);
+    case 'gexit': { const e = (S.gd && S.gd.entries.find(x => x.id === d.id)) || S.ge; if (!e) return;
+      if (e.kind === 'student' && !(S.gd && S.gd.boss)) { S.gx = e; S.gp = {}; return go('gexitv'); }
+      if (S.confirmId !== d.id) { S.confirmId = d.id; return render(true); }
+      S.confirmId = null; t.disabled = true;
+      try { await rpc('sec_gate_exit', {p_id: d.id, p_photo: null, p_time: null}); toast(`${gpad(e.no)} left · బయటకు`); } catch (x) { toast(x.message); }
+      await loadGate().catch(() => {}); if (S.view === 'gent') await loadGateEntry().catch(() => {}); loadMe().catch(() => {}); return render(true); }
+    case 'gexitsave': { t.disabled = true;
+      try { const photo = await gUpload(); await rpc('sec_gate_exit', {p_id: S.gx.id, p_photo: photo, p_time: null}); toast(`${gpad(S.gx.no)} left · బయటకు`); S.gp = {}; loadMe().catch(() => {});
+        go('gate', true); await loadGate().catch(() => {}); return render(true);
+      } catch (e) { if (/upload/i.test(e.message)) S.gp.path = null; t.disabled = false; return err(e.message); } }
+    case 'gexitt': { const tm = ($('#g_xt') || {}).value; if (!tm) return toast('Write the time they left.');
+      try { await rpc('sec_gate_exit', {p_id: d.id, p_photo: null, p_time: tm}); toast('Exit time saved'); await loadGateEntry(); loadMe().catch(() => {}); } catch (e) { toast(e.message); } return render(true); }
+    case 'gok': case 'gnogo': { const ok = d.act === 'gok', note = ok ? null : (($('#g_note') || {}).value || '').trim();
+      if (!ok && note.length < 3) return toast('Write why they are not allowed.');
+      try { await rpc('sec_gate_decide', {p_id: d.id, p_ok: ok, p_note: note}); toast(ok ? 'Allowed in' : 'Saved as not allowed'); loadMe().catch(() => {});
+        if (S.view === 'gent') await loadGateEntry(); else await loadGate(); } catch (e) { toast(e.message); } return render(true); }
+    case 'gfixgo': { const fld = $('#g_ff').value, v = $('#g_fv').value, why = $('#g_fr').value.trim();
+      if (why.length < 3) return err('Write why you are correcting it.');
+      try { S.ge = await rpc('sec_gate_fix', {p_id: d.id, p_field: fld, p_value: v, p_reason: why}); toast('Correction saved'); } catch (e) { return err(e.message); } return render(true); }
+    case 'gday': { const nd = addDays(S.gd.day, +d.n); if (nd > S.gd.today) return; S.gdDay = nd; await loadGate().catch(e => toast(e.message)); return render(true); }
+    case 'gmonth': S.gm = null; S.gmMon = S.gd ? S.gd.day : null; go('gmonth'); await loadGateMonth().catch(e => toast(e.message)); return render(true);
+    case 'gmon': { const [y, m] = S.gmMon.split('-').map(Number), dt = new Date(Date.UTC(y, m - 1 + +d.n, 1)); S.gmMon = dt.toISOString().slice(0, 10); await loadGateMonth().catch(e => toast(e.message)); return render(true); }
+    case 'gmday': S.gdDay = d.day; go('gate'); await loadGate().catch(e => toast(e.message)); return render(true);
     case 'pdday': { const nd = addDays(S.pd.day, +d.n); if (nd > S.pd.today) return; S.pdDay = nd; await loadPday().catch(e => toast(e.message)); return render(true); }
     case 'psheet': S.psKey = {p: +d.p, c: d.c || null, g: d.g || null, day: S.pd.day}; S.ps = null; go('psheet'); await loadPsheet().catch(e => toast(e.message)); return render(true);
     case 'pstick': { if (!S.ps || !S.ps.can_save) return; const v = S.psV[d.id]; S.psV[d.id] = v === 'p' ? 'a' : 'p'; S.psDirty = true; S.psLeave = false; return render(true); }
@@ -1739,6 +1977,7 @@ document.addEventListener('click', async ev => {
         if (pid && (du !== (s.duty || 'day') || ci !== (s.check_in || '') || co !== (s.check_out || '') || mk !== !!s.marks_others))
           await rpc('sec_set_staff_duty', {p_id: pid, p_duty: du, p_check_in: ci || null, p_check_out: co || null, p_marks_others: mk});
         const gb = $('#egirls'); if (s.id && gb && gb.checked !== !!s.girls_att) await rpc('sec_set_girls_att', {p_id: s.id, p_on: gb.checked});
+        const gsel = $('#egate'); if (s.id && gsel && (gsel.value || null) !== (s.gate_role || null)) await rpc('sec_set_gate_role', {p_id: s.id, p_role: gsel.value || null});
         await loadDay(); toast(r.temp_pin ? `Saved. Login ready – first PIN: ${r.temp_pin}` : 'Saved · సేవ్ అయింది'); return go('staff', true); }
       catch (e) { err(e.message, '#editerr'); } finally { t.disabled = false; } return; }
     case 'resetpin': { t.disabled = true; try { const r = await fn('reset_pin', {staff_id: S.edit.id}); await loadDay(); toast(`PIN reset. First PIN: ${r.temp_pin}`); } catch (e) { err(e.message, '#editerr'); } finally { t.disabled = false; } return; }
@@ -1767,7 +2006,7 @@ document.addEventListener('click', async ev => {
       catch (e) { err(e.message, '#placeerr'); } finally { t.disabled = false; } return; }
   }
 });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && S.camStream) { stopCam(); if (S.view === 'mark') render(true); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && S.camStream) { stopCam(); if (['mark', 'gnew', 'gexitv'].includes(S.view)) { if (S.gp) S.gp.live = false; render(true); } } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && session && Date.now() - store.get('pvbg_active', 0) > LOCK_MIN * 60000 && S.view !== 'mark') start(); });
 window.addEventListener('online', () => ['home'].includes(S.view) && render());
 window.addEventListener('offline', () => ['home'].includes(S.view) && render());
