@@ -128,6 +128,7 @@ const SB = 'https://fxbbiftwuzvjwhtiaroa.supabase.co';
 const KEY = 'sb_publishable_tnODMV5rlcZYrTuYSqb0mg_J4DUVDeg';
 const PLACE = 'school';
 const LOCK_MIN = 15;
+const INCHARGE_ON = false; // Prem, 8 Dec: "teacher in charge while the HM is away" is hidden for now – set true to bring it back
 const PRS_URL = '../';
 
 /* ---------- small helpers ---------- */
@@ -451,7 +452,7 @@ const leaveFields = (f, minDay) => {
 };
 const newForm = () => ({kind: 'leave', from: todayISO(), to: todayISO(), part: 'morning', perm: 'come_late', time: '', reason: '', incharge: '', staff: ''});
 V.ask = () => {
-  const f = S.f || (S.f = newForm()), hm = S.me.hm, needIc = hm && ['leave', 'half_day', 'on_duty'].includes(f.kind);
+  const f = S.f || (S.f = newForm()), hm = S.me.hm, needIc = INCHARGE_ON && hm && ['leave', 'half_day', 'on_duty'].includes(f.kind);
   const others = ((S.lv && S.lv.staff) || []).filter(x => x.id !== S.me.staff_id);
   return bar('Ask for leave or permission', 'సెలవు / అనుమతి అడగండి', 'home') + `<div class="pad"><div class="card">
     <label style="margin-top:0">What do you need? · మీకు ఏమి కావాలి?</label>${kindChoices(f, ['leave', 'half_day', 'permission', 'on_duty'])}
@@ -477,9 +478,9 @@ V.leaves = () => {
     <h3 class="h3" style="margin-top:4px">Waiting for a decision · నిర్ణయం కోసం (${L.waiting.length})</h3>
     ${L.waiting.map(l => leaveCard(l, act(l))).join('') || '<div class="card note">Nothing waiting. · ఏమీ లేవు.</div>'}
     <button class="btn gold" data-act="newrec">+ Write leave, permission or absent for a teacher</button>
-    <h3 class="h3">In charge when the HM is away · HM లేనప్పుడు ఇన్‌చార్జ్</h3>
+    ${INCHARGE_ON ? `<h3 class="h3">In charge when the HM is away · HM లేనప్పుడు ఇన్‌చార్జ్</h3>
     <div class="card">${L.incharge.map(i => `<div class="mini"><span><b>${esc(i.name)}</b> · ${esc(days(i))}</span>${hm ? `<button data-act="cancelic" data-id="${i.id}">${S.confirmId === i.id ? 'Tap again' : 'Remove'}</button>` : ''}</div>`).join('') || '<p class="note" style="margin:0">No one is set.</p>'}
-      ${hm ? '<button class="btn ghost" data-go="incharge">Put a teacher in charge · ఇన్‌చార్జ్‌ను పెట్టండి</button>' : ''}</div>
+      ${hm ? '<button class="btn ghost" data-go="incharge">Put a teacher in charge · ఇన్‌చార్జ్‌ను పెట్టండి</button>' : ''}</div>` : ''}
     <h3 class="h3">Last 2 weeks and coming · ఇటీవలివి, రాబోయేవి</h3>
     ${L.recent.map(l => leaveCard(l, act(l))).join('') || '<div class="card note">None yet.</div>'}
     ${own ? '<p class="note" style="text-align:center">You see everything and can change any decision. Nothing waits for you.</p>' : ''}</div>`;
@@ -647,10 +648,10 @@ document.addEventListener('click', async ev => {
       if (!f.from) return err('Choose the day. · రోజు ఎంచుకోండి.', '#formerr');
       if (to < f.from) return err('The last day is before the first day.', '#formerr');
       if (!(f.reason || '').trim()) return err('Please write the reason. · కారణం రాయండి.', '#formerr');
-      if (S.me.hm && ['leave', 'half_day', 'on_duty'].includes(k) && !f.incharge) return err('Choose the teacher who will be in charge.', '#formerr');
+      if (INCHARGE_ON && S.me.hm && ['leave', 'half_day', 'on_duty'].includes(k) && !f.incharge) return err('Choose the teacher who will be in charge.', '#formerr');
       t.disabled = true;
       try { const r = await rpc('sec_ask_leave', {p_kind: k, p_from: f.from, p_to: to, p_part: k === 'half_day' ? f.part : null, p_perm: k === 'permission' ? f.perm : null,
-          p_perm_time: k === 'permission' ? (f.time || (f.perm === 'leave_early' ? '15:00' : '10:00')) : null, p_reason: f.reason, p_incharge: f.incharge || null});
+          p_perm_time: k === 'permission' ? (f.time || (f.perm === 'leave_early' ? '15:00' : '10:00')) : null, p_reason: f.reason, p_incharge: INCHARGE_ON ? (f.incharge || null) : null});
         S.f = null; await loadMe(); toast(r.status === 'approved' ? 'Saved · సేవ్ అయింది' : 'Sent to the HM · HM కి పంపారు'); return go('home', true); }
       catch (e) { err(e.message, '#formerr'); } finally { t.disabled = false; } return; }
     case 'cancelmine': { if (S.confirmId !== d.id) { S.confirmId = d.id; return render(true); }
