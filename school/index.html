@@ -152,6 +152,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
 .sb.on i{background:var(--gold)!important;box-shadow:0 0 0 4px #fdf0c2,inset 0 0 0 1.5px var(--gl)}
 .sb.done i{background:#e2f4e8!important}
 .today{display:flex;align-items:center;gap:12px}
+.camwrap{border-radius:14px;overflow:hidden;background:#000;margin:10px 0 4px}.camwrap video{width:100%;display:block;max-height:58vh;object-fit:cover}.mirror{transform:scaleX(-1)}
 .vonly{background:#8b1d1d;color:#fff;text-align:center;font-weight:700;font-size:13.5px;padding:7px 10px}
 .vabar{position:sticky;top:0;z-index:20;background:#8b1d1d;color:#fff;display:flex;gap:10px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
 .viewing .bar{position:static}
@@ -256,7 +257,7 @@ async function photoUrl(path) {
   return SB + '/storage/v1' + (j.signedURL || j.signedUrl);
 }
 
-const TA = {"ఈరోజు ఇక్కడే ఉన్నారు": "இன்று இங்கே இருக்கிறீர்கள்", "ఈరోజు ఇక్కడ ఉన్నాను": "இன்று இங்கே இருக்கிறேன்", "ఇతరులకు హాజరు": "மற்றவர்களுக்கு வருகை", "ఫోటో మీ పేరుతో సేవ్ అవుతుంది.": "புகைப்படம் உங்கள் பெயருடன் சேமிக்கப்படும்.", "ఫోటో తీయండి": "புகைப்படம் எடுக்கவும்", "ముఖం స్పష్టంగా కనబడాలి.": "முகம் தெளிவாகத் தெரிய வேண்டும்.", "డ్యూటీ": "பணி", "బాలికల గృహం": "பெண்கள் இல்லம்", "అమ్మాయిల జాబితా": "பெண்கள் பட்டியல்", "అమ్మాయిలు": "பெண்கள்", "హాజరు పట్టిక": "வருகைப் பட்டியல்", "సెలవు పాస్": "விடுப்பு அனுமதிச் சீட்டு", "సందర్శకులు": "பார்வையாளர்கள்", "హోమ్ లొకేషన్, సమయాలు": "இல்லம் இடம், நேரங்கள்", "ఇన్‌చార్జ్": "பொறுப்பாளர்", "విద్యార్థులు – రోజు ముగింపు": "மாணவர்கள் – நாள் முடிவு", "విద్యార్థులు – ఉదయం": "மாணவர்கள் – காலை", "మార్పుకు కారణం.": "மாற்றத்திற்கான காரணம்.", "మార్పులు": "மாற்றங்கள்", "సెలవు దినాలు": "விடுமுறை நாட்கள்", "ఎందుకు రాలేదు?": "ஏன் வரவில்லை?", "ఇంటికి సెలవు": "வீட்டுக்கு விடுப்பு", "అనారోగ్యం": "உடல்நலக்குறைவு", "విద్యార్థి వివరాలు": "மாணவி விவரங்கள்", "గమనికలు": "குறிப்புகள்", "రోజు": "நாள்", "భోజన విరామం": "உணவு இடைவேளை", "విరామం": "இடைவேளை", "నేను బోధించేవి": "நான் கற்பிப்பவை", "నా పీరియడ్లు": "என் பாடவேளைகள்", "తరగతిలో లేనివారు": "வகுப்பில் இல்லாதவர்கள்", "గైర్హాజరు": "வரவில்லை", "హాస్టల్‌లో": "விடுதியில்", "మధ్యాహ్నం": "மதியம்", "ఉదయం": "காலை", "ఉదయం–మధ్యాహ్నం హాజరు, మార్కులు త్వరలో ఇక్కడ వస్తాయి.": "காலை–மதியம் வருகை, மதிப்பெண்கள் விரைவில் இங்கே வரும்.", "విద్యార్థిని చేర్చండి": "மாணவியைச் சேர்க்கவும்", "విద్యార్థులు": "மாணவர்கள்", "విద్యార్థి": "மாணவி", "ఇనిషియల్": "இனிஷியல்", "రోల్ నంబర్": "வரிசை எண்", "పేరు": "பெயர்", "మీ విద్యార్థుల జాబితా, ఉదయం–మధ్యాహ్నం హాజరు, మార్కులు త్వరలో ఇక్కడ వస్తాయి.": "உங்கள் மாணவர் பட்டியல், காலை–மதியம் வருகை, மதிப்பெண்கள் விரைவில் இங்கே வரும்.", "మీరు క్లాస్ టీచర్": "நீங்கள் வகுப்பு ஆசிரியர்", "క్లాస్ ఇన్‌చార్జ్": "வகுப்பு பொறுப்பாளர்", "క్లాస్ టీచర్": "வகுப்பு ஆசிரியர்", "ఈరోజు హాజరు": "இன்று வருகை", "మొదటిసారి పిన్ <b>1234</b>. తర్వాత మీ సొంత పిన్ ఎంచుకోవాలి.": "முதல் முறை பின் <b>1234</b>. பிறகு உங்கள் சொந்த பின்னைத் தேர்ந்தெடுக்க வேண்டும்.", "మీకు మాత్రమే తెలిసిన 4 అంకెలు ఎంచుకోండి.": "உங்களுக்கு மட்டும் தெரிந்த 4 இலக்கங்களைத் தேர்ந்தெடுக்கவும்.", "ఈ యాప్ పీవీ పాఠశాలల సిబ్బందికి మాత్రమే.": "இந்த ஆப் PV பள்ளி ஊழியர்களுக்கு மட்டுமே.", "మీరు పాఠశాలకు దూరంగా ఉన్నారు. ఎందుకు?": "நீங்கள் பள்ளியிலிருந்து தொலைவில் இருக்கிறீர்கள். ஏன்?", "పిన్ పూర్తవగానే లాగిన్ అవుతుంది": "பின் முடிந்ததும் தானாக உள்நுழையும்", "మీరు లేనప్పుడు ఇన్‌చార్జ్ ఎవరు?": "நீங்கள் இல்லாதபோது பொறுப்பாளர் யார்?", "మొబైల్ నంబర్ లేదా పిన్ తప్పు.": "மொபைல் எண் அல்லது பின் தவறு.", "ఇంటికి వెళ్ళే సమయం నమోదైంది": "புறப்படும் நேரம் பதிவானது", "బూడిద రంగువి త్వరలో వస్తాయి": "சாம்பல் நிறமானவை விரைவில் வரும்", "మీ ముఖం స్పష్టంగా కనబడాలి.": "உங்கள் முகம் தெளிவாகத் தெரிய வேண்டும்.", "రెండు పిన్‌లు ఒకేలా లేవు.": "இரண்டு பின்களும் ஒன்றாக இல்லை.", "ఈరోజు ఇంకా హాజరు వేయలేదు": "இன்று இன்னும் வருகை பதிவு செய்யவில்லை", "లొకేషన్ అనుమతి ఇవ్వండి.": "இருப்பிட அனுமதி கொடுக்கவும்.", "మీ సొంత పిన్ ఎంచుకోండి": "உங்கள் சொந்த பின்னைத் தேர்ந்தெடுக்கவும்", "తరగతులు, ఇన్‌చార్జ్‌లు": "வகுப்புகள், பொறுப்பாளர்கள்", "ఇన్‌చార్జ్‌ను పెట్టండి": "பொறுப்பாளரை நியமிக்கவும்", "పాఠశాల లొకేషన్, సమయాలు": "பள்ளி இருப்பிடம், நேரங்கள்", "సెలవు / అనుమతి అడగండి": "விடுப்பு / அனுமதி கேளுங்கள்", "ప్రస్తుత పిన్ రాయండి.": "தற்போதைய பின்னை எழுதவும்.", "మీ పిన్ నమోదు చేయండి": "உங்கள் பின்னை உள்ளிடவும்", "సిబ్బంది యాప్ చూడండి": "ஊழியர் ஆப்பைப் பார்க்கவும்", "HM లేనప్పుడు ఇన్‌చార్జ్": "HM இல்லாதபோது பொறுப்பாளர்", "కొత్త పిన్ 4 అంకెలు.": "புதிய பின் 4 இலக்கங்கள்.", "మళ్ళీ ప్రయత్నించండి": "மீண்டும் முயற்சிக்கவும்", "లొకేషన్ ఆన్ చేయండి.": "இருப்பிடத்தை (GPS) இயக்கவும்.", "పాఠశాల పని మీద బయట": "பள்ளி பணிக்காக வெளியே", "వారం లోడ్ అవుతోంది": "வாரம் ஏற்றப்படுகிறது", "ఇటీవలివి, రాబోయేవి": "சமீபத்தியவை, வரவிருப்பவை", "ప్రధానోపాధ్యాయులు": "தலைமை ஆசிரியர்", "సెలవులు, అనుమతులు": "விடுப்புகள், அனுமதிகள்", "విద్యార్థుల హాజరు": "மாணவர் வருகை", "ఈరోజు హాజరు లేదు.": "இன்று வருகை இல்லை.", "మీ పేరు నొక్కండి": "உங்கள் பெயரைத் தொடவும்", "మళ్ళీ కొత్త పిన్": "புதிய பின் மீண்டும்", "పిన్ సేవ్ చేయండి": "பின்னைச் சேமிக்கவும்", "ఈరోజు ఇన్‌చార్జ్": "இன்றைய பொறுப்பாளர்", "ఆలస్యంగా వస్తాను": "தாமதமாக வருவேன்", "ముందుగా వెళ్తాను": "முன்னதாகச் செல்வேன்", "మీకు ఏమి కావాలి?": "உங்களுக்கு என்ன வேண்டும்?", "టీచర్ కోసం నమోదు": "ஆசிரியருக்காகப் பதிவு", "పిన్ సేవ్ అయింది": "பின் சேமிக்கப்பட்டது", "సిబ్బంది జాబితా": "ஊழியர் பட்டியல்", "ప్రాథమిక పాఠశాల": "தொடக்கப் பள்ளி", "లొకేషన్, సమయాలు": "இருப்பிடம், நேரங்கள்", "రోజు ఎంచుకోండి.": "நாளைத் தேர்ந்தெடுக்கவும்.", "ఇంటర్నెట్ లేదు": "இணையம் இல்லை", "సిబ్బంది హాజరు": "ஊழியர் வருகை", "ఇంకా ఏమీ లేవు.": "இன்னும் எதுவும் இல்லை.", "కెమెరా తెరవండి": "கேமராவைத் திறக்கவும்", "హాజరు నమోదైంది": "வருகை பதிவானது", "సగం రోజు సెలవు": "அரை நாள் விடுப்பு", "పిన్ 4 అంకెలు.": "பின் 4 இலக்கங்கள்.", "ప్రస్తుత పిన్": "தற்போதைய பின்", "సెలవు, అనుమతి": "விடுப்பு, அனுமதி", "నా అభ్యర్థనలు": "என் கோரிக்கைகள்", "సెల్ఫీ తీయండి": "செல்ஃபி எடுக்கவும்", "సిబ్బంది యాప్": "ஊழியர் ஆப்", "నెల రిజిస్టర్": "மாதப் பதிவேடு", "కొత్త వ్యక్తి": "புதிய நபர்", "ఇది HM కి వెళ్తుంది.": "இது HM-க்குச் செல்லும்.", "కారణం రాయండి.": "காரணத்தை எழுதவும்.", "సేవ్ అవుతోంది": "சேமிக்கிறது", "మొబైల్ నంబర్": "மொபைல் எண்", "సెలవు దినాలు": "விடுமுறை நாட்கள்", "మళ్ళీ తీయండి": "மீண்டும் எடுக்கவும்", "HM నిర్ణయం కోసం": "HM முடிவுக்காக", "నిర్ణయం కోసం": "முடிவுக்காக", "ఉన్నత పాఠశాల": "உயர்நிலைப் பள்ளி", "రద్దు చేశారు": "ரத்து செய்யப்பட்டது", "పేరు రాయండి.": "பெயரை எழுதவும்.", "టైమ్‌టేబుల్": "கால அட்டவணை", "వెతుకుతోంది": "தேடுகிறது", "ఆమోదించలేదు": "அனுமதிக்கப்படவில்லை", "సెట్టింగ్స్": "அமைப்புகள்", "వెళ్ళే సమయం": "புறப்படும் நேரம்", "సేవ్ అయింది": "சேமிக்கப்பட்டது", "కొత్త పిన్": "புதிய பின்", "ని. ఆలస్యం": "நிமி. தாமதம்", "నా తరగతులు": "என் வகுப்புகள்", "హాజరు సేవ్": "வருகையைச் சேமி", "ఆమోదించారు": "அனுமதிக்கப்பட்டது", "వచ్చే సమయం": "வரும் நேரம்", "ఇన్‌చార్జ్": "பொறுப்பாளர்", "పాఠశాల పని": "பள்ளி பணி", "రోజు నమోదు": "நாள் பதிவு", "హాజరు సమయం": "வருகை நேரம்", "నేను కాదు": "நான் இல்லை", "బయలుదేరడం": "புறப்படுதல்", "దొరికింది": "கிடைத்தது", "గైర్హాజరు": "வரவில்லை", "మధ్యాహ్నం": "மதியம்", "HM కి పంపండి": "HM-க்கு அனுப்பவும்", "HM కి పంపారు": "HM-க்கு அனுப்பப்பட்டது", "ఏమీ లేవు.": "எதுவும் இல்லை.", "సమయానికి": "நேரத்திற்கு", "మార్కులు": "மதிப்பெண்கள்", "హోంవర్క్": "வீட்டுப்பாடம்", "నమోదైంది": "பதிவானது", "సిబ్బంది": "ஊழியர்கள்", "మార్చండి": "மாற்றவும்", "సగం రోజు": "அரை நாள்", "తొలగించు": "நீக்கு", "స్వాగతం": "வரவேற்கிறோம்", "నా రోజు": "என் நாள்", "సమాచారం": "தகவல்", "లొకేషన్": "இருப்பிடம்", "వచ్చారు": "வந்தனர்", "ఇప్పుడు": "இப்போது", "చూపించు": "காட்டு", "మరొకరు": "வேறு ஒருவர்", "లాగిన్": "உள்நுழைவு", "తర్వాత": "அடுத்து", "సూచనలు": "அறிவிப்புகள்", "నా నెల": "என் மாதம்", "అనుమతి": "அனுமதி", "ఈ వారం": "இந்த வாரம்", "ఆలస్యం": "தாமதம்", "రాలేదు": "வரவில்லை", "మొబైల్": "மொபைல்", "త్వరలో": "விரைவில்", "హాజరు": "வருகை", "బయటకు": "புறப்பாடு", "సెలవు": "விடுப்பு", "రద్దు": "ரத்து", "నుండి": "முதல்", "కారణం": "காரணம்", "గమనిక": "குறிப்பு", "టీచర్": "ஆசிரியர்", "ఏమిటి": "என்ன", "పిన్": "பின்", "సేవ్": "சேமி", "పేరు": "பெயர்", "హోదా": "பதவி", "వరకు": "வரை", "రోజు": "நாள்", "ఉదయం": "காலை", "సరే": "சரி", "పిన్ 4 అంకెలు ఉండాలి.": "பின் 4 இலக்கங்களாக இருக்க வேண்டும்.", "ఇది సులభమైన పిన్. వేరేది ఎంచుకోండి.": "இது எளிதான பின். வேறு ஒன்றைத் தேர்ந்தெடுக்கவும்.", "పాత పిన్ కాకుండా వేరేది ఎంచుకోండి.": "பழைய பின் அல்லாமல் வேறு ஒன்றைத் தேர்ந்தெடுக்கவும்.", "ప్రస్తుత పిన్ తప్పు.": "தற்போதைய பின் தவறு."};
+const TA = {"కెమెరా అనుమతి ఇవ్వండి.": "கேமரா அனுமதி கொடுக்கவும்.", "ఫోన్ కెమెరా వాడండి.": "போன் கேமராவைப் பயன்படுத்தவும்.", "ఫోన్ కెమెరా": "போன் கேமரா", "ఈరోజు ఇక్కడే ఉన్నారు": "இன்று இங்கே இருக்கிறீர்கள்", "ఈరోజు ఇక్కడ ఉన్నాను": "இன்று இங்கே இருக்கிறேன்", "ఇతరులకు హాజరు": "மற்றவர்களுக்கு வருகை", "ఫోటో మీ పేరుతో సేవ్ అవుతుంది.": "புகைப்படம் உங்கள் பெயருடன் சேமிக்கப்படும்.", "ఫోటో తీయండి": "புகைப்படம் எடுக்கவும்", "ముఖం స్పష్టంగా కనబడాలి.": "முகம் தெளிவாகத் தெரிய வேண்டும்.", "డ్యూటీ": "பணி", "బాలికల గృహం": "பெண்கள் இல்லம்", "అమ్మాయిల జాబితా": "பெண்கள் பட்டியல்", "అమ్మాయిలు": "பெண்கள்", "హాజరు పట్టిక": "வருகைப் பட்டியல்", "సెలవు పాస్": "விடுப்பு அனுமதிச் சீட்டு", "సందర్శకులు": "பார்வையாளர்கள்", "హోమ్ లొకేషన్, సమయాలు": "இல்லம் இடம், நேரங்கள்", "ఇన్‌చార్జ్": "பொறுப்பாளர்", "విద్యార్థులు – రోజు ముగింపు": "மாணவர்கள் – நாள் முடிவு", "విద్యార్థులు – ఉదయం": "மாணவர்கள் – காலை", "మార్పుకు కారణం.": "மாற்றத்திற்கான காரணம்.", "మార్పులు": "மாற்றங்கள்", "సెలవు దినాలు": "விடுமுறை நாட்கள்", "ఎందుకు రాలేదు?": "ஏன் வரவில்லை?", "ఇంటికి సెలవు": "வீட்டுக்கு விடுப்பு", "అనారోగ్యం": "உடல்நலக்குறைவு", "విద్యార్థి వివరాలు": "மாணவி விவரங்கள்", "గమనికలు": "குறிப்புகள்", "రోజు": "நாள்", "భోజన విరామం": "உணவு இடைவேளை", "విరామం": "இடைவேளை", "నేను బోధించేవి": "நான் கற்பிப்பவை", "నా పీరియడ్లు": "என் பாடவேளைகள்", "తరగతిలో లేనివారు": "வகுப்பில் இல்லாதவர்கள்", "గైర్హాజరు": "வரவில்லை", "హాస్టల్‌లో": "விடுதியில்", "మధ్యాహ్నం": "மதியம்", "ఉదయం": "காலை", "ఉదయం–మధ్యాహ్నం హాజరు, మార్కులు త్వరలో ఇక్కడ వస్తాయి.": "காலை–மதியம் வருகை, மதிப்பெண்கள் விரைவில் இங்கே வரும்.", "విద్యార్థిని చేర్చండి": "மாணவியைச் சேர்க்கவும்", "విద్యార్థులు": "மாணவர்கள்", "విద్యార్థి": "மாணவி", "ఇనిషియల్": "இனிஷியல்", "రోల్ నంబర్": "வரிசை எண்", "పేరు": "பெயர்", "మీ విద్యార్థుల జాబితా, ఉదయం–మధ్యాహ్నం హాజరు, మార్కులు త్వరలో ఇక్కడ వస్తాయి.": "உங்கள் மாணவர் பட்டியல், காலை–மதியம் வருகை, மதிப்பெண்கள் விரைவில் இங்கே வரும்.", "మీరు క్లాస్ టీచర్": "நீங்கள் வகுப்பு ஆசிரியர்", "క్లాస్ ఇన్‌చార్జ్": "வகுப்பு பொறுப்பாளர்", "క్లాస్ టీచర్": "வகுப்பு ஆசிரியர்", "ఈరోజు హాజరు": "இன்று வருகை", "మొదటిసారి పిన్ <b>1234</b>. తర్వాత మీ సొంత పిన్ ఎంచుకోవాలి.": "முதல் முறை பின் <b>1234</b>. பிறகு உங்கள் சொந்த பின்னைத் தேர்ந்தெடுக்க வேண்டும்.", "మీకు మాత్రమే తెలిసిన 4 అంకెలు ఎంచుకోండి.": "உங்களுக்கு மட்டும் தெரிந்த 4 இலக்கங்களைத் தேர்ந்தெடுக்கவும்.", "ఈ యాప్ పీవీ పాఠశాలల సిబ్బందికి మాత్రమే.": "இந்த ஆப் PV பள்ளி ஊழியர்களுக்கு மட்டுமே.", "మీరు పాఠశాలకు దూరంగా ఉన్నారు. ఎందుకు?": "நீங்கள் பள்ளியிலிருந்து தொலைவில் இருக்கிறீர்கள். ஏன்?", "పిన్ పూర్తవగానే లాగిన్ అవుతుంది": "பின் முடிந்ததும் தானாக உள்நுழையும்", "మీరు లేనప్పుడు ఇన్‌చార్జ్ ఎవరు?": "நீங்கள் இல்லாதபோது பொறுப்பாளர் யார்?", "మొబైల్ నంబర్ లేదా పిన్ తప్పు.": "மொபைல் எண் அல்லது பின் தவறு.", "ఇంటికి వెళ్ళే సమయం నమోదైంది": "புறப்படும் நேரம் பதிவானது", "బూడిద రంగువి త్వరలో వస్తాయి": "சாம்பல் நிறமானவை விரைவில் வரும்", "మీ ముఖం స్పష్టంగా కనబడాలి.": "உங்கள் முகம் தெளிவாகத் தெரிய வேண்டும்.", "రెండు పిన్‌లు ఒకేలా లేవు.": "இரண்டு பின்களும் ஒன்றாக இல்லை.", "ఈరోజు ఇంకా హాజరు వేయలేదు": "இன்று இன்னும் வருகை பதிவு செய்யவில்லை", "లొకేషన్ అనుమతి ఇవ్వండి.": "இருப்பிட அனுமதி கொடுக்கவும்.", "మీ సొంత పిన్ ఎంచుకోండి": "உங்கள் சொந்த பின்னைத் தேர்ந்தெடுக்கவும்", "తరగతులు, ఇన్‌చార్జ్‌లు": "வகுப்புகள், பொறுப்பாளர்கள்", "ఇన్‌చార్జ్‌ను పెట్టండి": "பொறுப்பாளரை நியமிக்கவும்", "పాఠశాల లొకేషన్, సమయాలు": "பள்ளி இருப்பிடம், நேரங்கள்", "సెలవు / అనుమతి అడగండి": "விடுப்பு / அனுமதி கேளுங்கள்", "ప్రస్తుత పిన్ రాయండి.": "தற்போதைய பின்னை எழுதவும்.", "మీ పిన్ నమోదు చేయండి": "உங்கள் பின்னை உள்ளிடவும்", "సిబ్బంది యాప్ చూడండి": "ஊழியர் ஆப்பைப் பார்க்கவும்", "HM లేనప్పుడు ఇన్‌చార్జ్": "HM இல்லாதபோது பொறுப்பாளர்", "కొత్త పిన్ 4 అంకెలు.": "புதிய பின் 4 இலக்கங்கள்.", "మళ్ళీ ప్రయత్నించండి": "மீண்டும் முயற்சிக்கவும்", "లొకేషన్ ఆన్ చేయండి.": "இருப்பிடத்தை (GPS) இயக்கவும்.", "పాఠశాల పని మీద బయట": "பள்ளி பணிக்காக வெளியே", "వారం లోడ్ అవుతోంది": "வாரம் ஏற்றப்படுகிறது", "ఇటీవలివి, రాబోయేవి": "சமீபத்தியவை, வரவிருப்பவை", "ప్రధానోపాధ్యాయులు": "தலைமை ஆசிரியர்", "సెలవులు, అనుమతులు": "விடுப்புகள், அனுமதிகள்", "విద్యార్థుల హాజరు": "மாணவர் வருகை", "ఈరోజు హాజరు లేదు.": "இன்று வருகை இல்லை.", "మీ పేరు నొక్కండి": "உங்கள் பெயரைத் தொடவும்", "మళ్ళీ కొత్త పిన్": "புதிய பின் மீண்டும்", "పిన్ సేవ్ చేయండి": "பின்னைச் சேமிக்கவும்", "ఈరోజు ఇన్‌చార్జ్": "இன்றைய பொறுப்பாளர்", "ఆలస్యంగా వస్తాను": "தாமதமாக வருவேன்", "ముందుగా వెళ్తాను": "முன்னதாகச் செல்வேன்", "మీకు ఏమి కావాలి?": "உங்களுக்கு என்ன வேண்டும்?", "టీచర్ కోసం నమోదు": "ஆசிரியருக்காகப் பதிவு", "పిన్ సేవ్ అయింది": "பின் சேமிக்கப்பட்டது", "సిబ్బంది జాబితా": "ஊழியர் பட்டியல்", "ప్రాథమిక పాఠశాల": "தொடக்கப் பள்ளி", "లొకేషన్, సమయాలు": "இருப்பிடம், நேரங்கள்", "రోజు ఎంచుకోండి.": "நாளைத் தேர்ந்தெடுக்கவும்.", "ఇంటర్నెట్ లేదు": "இணையம் இல்லை", "సిబ్బంది హాజరు": "ஊழியர் வருகை", "ఇంకా ఏమీ లేవు.": "இன்னும் எதுவும் இல்லை.", "కెమెరా తెరవండి": "கேமராவைத் திறக்கவும்", "హాజరు నమోదైంది": "வருகை பதிவானது", "సగం రోజు సెలవు": "அரை நாள் விடுப்பு", "పిన్ 4 అంకెలు.": "பின் 4 இலக்கங்கள்.", "ప్రస్తుత పిన్": "தற்போதைய பின்", "సెలవు, అనుమతి": "விடுப்பு, அனுமதி", "నా అభ్యర్థనలు": "என் கோரிக்கைகள்", "సెల్ఫీ తీయండి": "செல்ஃபி எடுக்கவும்", "సిబ్బంది యాప్": "ஊழியர் ஆப்", "నెల రిజిస్టర్": "மாதப் பதிவேடு", "కొత్త వ్యక్తి": "புதிய நபர்", "ఇది HM కి వెళ్తుంది.": "இது HM-க்குச் செல்லும்.", "కారణం రాయండి.": "காரணத்தை எழுதவும்.", "సేవ్ అవుతోంది": "சேமிக்கிறது", "మొబైల్ నంబర్": "மொபைல் எண்", "సెలవు దినాలు": "விடுமுறை நாட்கள்", "మళ్ళీ తీయండి": "மீண்டும் எடுக்கவும்", "HM నిర్ణయం కోసం": "HM முடிவுக்காக", "నిర్ణయం కోసం": "முடிவுக்காக", "ఉన్నత పాఠశాల": "உயர்நிலைப் பள்ளி", "రద్దు చేశారు": "ரத்து செய்யப்பட்டது", "పేరు రాయండి.": "பெயரை எழுதவும்.", "టైమ్‌టేబుల్": "கால அட்டவணை", "వెతుకుతోంది": "தேடுகிறது", "ఆమోదించలేదు": "அனுமதிக்கப்படவில்லை", "సెట్టింగ్స్": "அமைப்புகள்", "వెళ్ళే సమయం": "புறப்படும் நேரம்", "సేవ్ అయింది": "சேமிக்கப்பட்டது", "కొత్త పిన్": "புதிய பின்", "ని. ఆలస్యం": "நிமி. தாமதம்", "నా తరగతులు": "என் வகுப்புகள்", "హాజరు సేవ్": "வருகையைச் சேமி", "ఆమోదించారు": "அனுமதிக்கப்பட்டது", "వచ్చే సమయం": "வரும் நேரம்", "ఇన్‌చార్జ్": "பொறுப்பாளர்", "పాఠశాల పని": "பள்ளி பணி", "రోజు నమోదు": "நாள் பதிவு", "హాజరు సమయం": "வருகை நேரம்", "నేను కాదు": "நான் இல்லை", "బయలుదేరడం": "புறப்படுதல்", "దొరికింది": "கிடைத்தது", "గైర్హాజరు": "வரவில்லை", "మధ్యాహ్నం": "மதியம்", "HM కి పంపండి": "HM-க்கு அனுப்பவும்", "HM కి పంపారు": "HM-க்கு அனுப்பப்பட்டது", "ఏమీ లేవు.": "எதுவும் இல்லை.", "సమయానికి": "நேரத்திற்கு", "మార్కులు": "மதிப்பெண்கள்", "హోంవర్క్": "வீட்டுப்பாடம்", "నమోదైంది": "பதிவானது", "సిబ్బంది": "ஊழியர்கள்", "మార్చండి": "மாற்றவும்", "సగం రోజు": "அரை நாள்", "తొలగించు": "நீக்கு", "స్వాగతం": "வரவேற்கிறோம்", "నా రోజు": "என் நாள்", "సమాచారం": "தகவல்", "లొకేషన్": "இருப்பிடம்", "వచ్చారు": "வந்தனர்", "ఇప్పుడు": "இப்போது", "చూపించు": "காட்டு", "మరొకరు": "வேறு ஒருவர்", "లాగిన్": "உள்நுழைவு", "తర్వాత": "அடுத்து", "సూచనలు": "அறிவிப்புகள்", "నా నెల": "என் மாதம்", "అనుమతి": "அனுமதி", "ఈ వారం": "இந்த வாரம்", "ఆలస్యం": "தாமதம்", "రాలేదు": "வரவில்லை", "మొబైల్": "மொபைல்", "త్వరలో": "விரைவில்", "హాజరు": "வருகை", "బయటకు": "புறப்பாடு", "సెలవు": "விடுப்பு", "రద్దు": "ரத்து", "నుండి": "முதல்", "కారణం": "காரணம்", "గమనిక": "குறிப்பு", "టీచర్": "ஆசிரியர்", "ఏమిటి": "என்ன", "పిన్": "பின்", "సేవ్": "சேமி", "పేరు": "பெயர்", "హోదా": "பதவி", "వరకు": "வரை", "రోజు": "நாள்", "ఉదయం": "காலை", "సరే": "சரி", "పిన్ 4 అంకెలు ఉండాలి.": "பின் 4 இலக்கங்களாக இருக்க வேண்டும்.", "ఇది సులభమైన పిన్. వేరేది ఎంచుకోండి.": "இது எளிதான பின். வேறு ஒன்றைத் தேர்ந்தெடுக்கவும்.", "పాత పిన్ కాకుండా వేరేది ఎంచుకోండి.": "பழைய பின் அல்லாமல் வேறு ஒன்றைத் தேர்ந்தெடுக்கவும்.", "ప్రస్తుత పిన్ తప్పు.": "தற்போதைய பின் தவறு."};
 // Prem, 8 Dec: each person's second language (Telugu for everyone, Tamil for Selvi). The English stays.
 const TA_KEYS = Object.keys(TA).sort((a, b) => b.length - a.length);
 const lang = () => { if (S.me && S.me.owner && !S.viewing) return 'te'; return (S.me && S.me.lang) || ((store.get('pvbg_people', []).find(p => p.mobile === (S.form || {}).mobile) || {}).lang) || 'te'; };
@@ -384,16 +385,22 @@ V.myleave = () => {
 };
 
 // ----- marking: selfie + location + save
+const locText = m => m.pos ? `Found (within ${Math.round(m.pos.acc)} m) · దొరికింది` : m.posErr ? esc(m.posErr) : 'Finding your location… · వెతుకుతోంది…';
 V.mark = () => {
   const m = S.mark, out = m.kind === 'out', fo = m.forName;
   return bar(out ? 'Check out · బయలుదేరడం' : 'Mark attendance · హాజరు', fo ? 'For ' + esc(fo) + ' · marked by ' + esc(S.me.name) : esc(S.me.name)) + `<div class="pad"><div class="card">
     <div class="step ${m.photo ? 'done' : ''}"><b>${m.photo ? '✓' : '1'}</b><div><b style="width:auto;height:auto;background:none;color:inherit;display:inline;font-size:16px">${fo ? 'Take ' + esc(fo) + '’s photo · ఫోటో తీయండి' : 'Take a selfie · సెల్ఫీ తీయండి'}</b>
       <p class="note" style="margin:2px 0 0">${fo ? 'Her face should be clear. · ముఖం స్పష్టంగా కనబడాలి.' : 'Your face should be clear. · మీ ముఖం స్పష్టంగా కనబడాలి.'}</p></div></div>
     <input id="cam" type="file" accept="image/*" capture="${fo ? 'environment' : 'user'}" hidden>
-    ${m.photo ? `<img class="shot" src="${m.photo}" alt="Your selfie">` : ''}
-    <button class="btn ${m.photo ? 'ghost' : 'gold'}" data-act="cam">${IC('camera', 22)} ${m.photo ? 'Take again · మళ్ళీ తీయండి' : 'Open camera · కెమెరా తెరవండి'}</button>
+    ${m.live ? `<div class="camwrap"><video id="vid" autoplay playsinline muted class="${fo ? '' : 'mirror'}"></video></div>
+      <button class="btn gold big" data-act="snap">${IC('camera', 22)} Take photo · ఫోటో తీయండి</button>
+      <button class="btn ghost" data-act="camstop">Cancel · రద్దు</button>`
+    : `${m.photo ? `<img class="shot" src="${m.photo}" alt="Your selfie">` : ''}
+      ${m.camErr ? `<p class="err" style="margin:8px 0 0">${esc(m.camErr)}</p>` : ''}
+      <button class="btn ${m.photo ? 'ghost' : 'gold'}" data-act="cam">${IC('camera', 22)} ${m.photo ? 'Take again · మళ్ళీ తీయండి' : 'Open camera · కెమెరా తెరవండి'}</button>
+      ${m.camErr ? '<button class="btn ghost" data-act="camfile">Use the phone camera · ఫోన్ కెమెరా</button>' : ''}`}
     <div class="step ${m.pos ? 'done' : ''}" style="margin-top:16px"><b>${m.pos ? '✓' : '2'}</b><div><b style="width:auto;height:auto;background:none;color:inherit;display:inline;font-size:16px">Location · లొకేషన్</b>
-      <p class="note" style="margin:2px 0 0">${m.pos ? `Found (within ${Math.round(m.pos.acc)} m) · దొరికింది` : m.posErr ? esc(m.posErr) : 'Finding your location… · వెతుకుతోంది…'}</p></div></div>
+      <p class="note" id="locnote" style="margin:2px 0 0">${locText(m)}</p></div></div>
     ${m.posErr ? '<button class="btn ghost" data-act="relocate">Try location again · మళ్ళీ ప్రయత్నించండి</button>' : ''}
     ${m.needReason ? `<label for="why">You are ${esc(metres(m.needReason))} away from the school. Why? · మీరు పాఠశాలకు దూరంగా ఉన్నారు. ఎందుకు?</label><textarea id="why" placeholder="e.g. Exam duty at another school">${esc(m.reason || '')}</textarea>` : ''}
     <div id="markerr" class="err"></div>
@@ -1018,10 +1025,12 @@ async function render(keep) {
   document.querySelectorAll('img[data-photo]').forEach(async im => { const u = await photoUrl(im.dataset.photo).catch(() => null); if (u) im.src = u; else im.replaceWith(Object.assign(document.createElement('p'), {className: 'note', textContent: 'Photo not available.'})); });
 }
 function go(view, replace) {
+  if (view !== 'mark') { stopCam(); if (S.view === 'mark') store.del(MARKP); }
   S.view = view; render();
   try { replace || view === 'home' ? history.replaceState({view}, '') : history.pushState({view}, ''); } catch (e) {}
 }
-window.addEventListener('popstate', () => { if (S.me && S.view === 'msheet') { S.view = 'marks'; render(); loadBoard().then(() => S.view === 'marks' && render(true)).catch(() => {}); return; }
+window.addEventListener('popstate', () => { if (S.view === 'mark') { stopCam(); store.del(MARKP); }
+  if (S.me && S.view === 'msheet') { S.view = 'marks'; render(); loadBoard().then(() => S.view === 'marks' && render(true)).catch(() => {}); return; }
   if (S.me && S.view !== 'home') { S.view = S.view === 'mcard' ? (S.mcardBack || 'mclass') : S.view === 'mclass' ? 'marks' : S.view === 'child' ? (S.chBack || 'satt') : S.view === 'satt' ? (S.saBack || 'home') : S.view === 'editstu' ? 'students' : S.view === 'students' ? (S.stuBack || 'home') : S.view === 'editclass' ? 'classes' : S.view === 'setday' ? (S.sd ? S.sd.back : 'att') : S.view === 'pmonth' ? 'month' : S.view === 'month' ? 'att' : S.view === 'who' ? 'att' : S.view === 'editp' ? 'staff' : ['record', 'incharge'].includes(S.view) ? 'leaves' : S.view === 'ask' && isStaff() ? 'myleave' : 'home'; render(); } });
 function wire() {
   const chn = $('#ch_note'); if (chn) chn.oninput = () => { S.chNote = chn.value; };
@@ -1039,10 +1048,38 @@ function wire() {
   }
   const m = $('#mob'); if (m) m.focus();
   const cam = $('#cam'); if (cam) cam.onchange = () => cam.files && cam.files[0] && takePhoto(cam.files[0]);
+  const vid = $('#vid'); if (vid && S.camStream) { vid.srcObject = S.camStream; vid.play().catch(() => {}); }
   const why = $('#why'); if (why) why.oninput = () => { S.mark.reason = why.value; };
 }
 
 /* ---------- attendance: photo and location ---------- */
+// Live camera inside the app. Opening the phone's own camera app can make Android close this app ("it goes back").
+const MARKP = 'pv_markp_' + PLACE;
+async function startCam() {
+  const m = S.mark; stopCam();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { m.camErr = 'This phone cannot open the camera inside the app. Use the phone camera below.'; return render(true); }
+  try {
+    const want = m.forName ? {facingMode: {ideal: 'environment'}} : {facingMode: 'user'};
+    S.camStream = await navigator.mediaDevices.getUserMedia({audio: false, video: {...want, width: {ideal: 960}, height: {ideal: 960}}});
+    if (S.view !== 'mark') return stopCam();
+    m.live = true; m.camErr = null; render(true);
+  } catch (e) {
+    m.camErr = e && e.name === 'NotAllowedError' ? 'Camera is blocked for this app. Allow Camera for it in the phone settings – or use the phone camera below. · కెమెరా అనుమతి ఇవ్వండి.'
+      : 'The camera did not open here. Use the phone camera below. · ఫోన్ కెమెరా వాడండి.';
+    render(true);
+  }
+}
+function stopCam() { if (S.camStream) { S.camStream.getTracks().forEach(t => t.stop()); S.camStream = null; } if (S.mark) S.mark.live = false; }
+async function snap() {
+  const v = $('#vid'); if (!v || !v.videoWidth) return toast('The camera is starting – try again in a second.');
+  const k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
+  c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  S.mark.blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.75)); S.mark.photo = c.toDataURL('image/jpeg', 0.6);
+  stopCam(); render(true);
+}
+// location updates while the live camera is showing change only the location line (a full redraw would blink the camera)
+function markRefresh() { if (S.view !== 'mark') return; if (S.mark.live && $('#vid')) { const n = $('#locnote'); if (n) n.innerHTML = tr(locText(S.mark)); return; } render(true); }
 async function takePhoto(file) {
   try {
     const img = await new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = u; });
@@ -1050,8 +1087,8 @@ async function takePhoto(file) {
     c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     S.mark.blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.75));
-    S.mark.photo = c.toDataURL('image/jpeg', 0.6);
-    render();
+    S.mark.photo = c.toDataURL('image/jpeg', 0.6); store.del(MARKP);
+    render(true);
   } catch (e) { toast('Could not read the photo. Please take it again.'); }
 }
 function locate() {
@@ -1060,11 +1097,11 @@ function locate() {
   let best = null, done = false;
   const finish = () => { if (done) return; done = true; navigator.geolocation.clearWatch(w); clearTimeout(tm);
     if (best) m.pos = best; else m.posErr = 'Location not found. Turn on Location (GPS) and allow it for this app, then try again. · లొకేషన్ ఆన్ చేయండి.';
-    if (S.view === 'mark') render(); };
+    markRefresh(); };
   const w = navigator.geolocation.watchPosition(p => {
     const c = p.coords; if (!best || c.accuracy < best.acc) best = {lat: c.latitude, lng: c.longitude, acc: c.accuracy};
-    if (c.accuracy <= 30) finish(); else if (S.view === 'mark') { m.pos = best; render(); }
-  }, e => { if (e.code === 1) { m.posErr = 'Location is blocked. Allow Location for this app in the phone settings. · లొకేషన్ అనుమతి ఇవ్వండి.'; done = true; navigator.geolocation.clearWatch(w); clearTimeout(tm); if (S.view === 'mark') render(); } },
+    if (c.accuracy <= 30) finish(); else if (S.view === 'mark') { m.pos = best; markRefresh(); }
+  }, e => { if (e.code === 1) { m.posErr = 'Location is blocked. Allow Location for this app in the phone settings. · లొకేషన్ అనుమతి ఇవ్వండి.'; done = true; navigator.geolocation.clearWatch(w); clearTimeout(tm); markRefresh(); } },
   {enableHighAccuracy: true, maximumAge: 0, timeout: 20000});
   const tm = setTimeout(finish, 15000);
 }
@@ -1123,6 +1160,11 @@ async function enter() {
   if (isStaff() && S.me.must_change_pin) return go('newpin', true);
   if (isOwner() && !isStaff()) { S.list = null; go('home', true); await loadDay().catch(e => toast(e.message)); if (S.view === 'home') render(); return; }
   go('home', true);
+  const pm = store.get(MARKP, null); store.del(MARKP);
+  if (pm && Date.now() - pm.at < 10 * 60000 && !(pm.for && !(S.me.others || []).some(x => x.id === pm.for))) {
+    S.mark = {kind: pm.kind, for: pm.for, forName: pm.forName}; go('mark'); locate(); startCam();
+    toast('The phone closed the app while the camera was open. Please take the photo again here.');
+  }
 }
 async function start() {
   if (S.viewing) exitView();
@@ -1355,8 +1397,11 @@ document.addEventListener('click', async ev => {
       session = null; store.del('pvbg_session'); S.me = null; S.pinTyped = null; S.list = null; return go('pick', true); }
 
     // attendance
-    case 'startmark': { const fo = d.for ? (S.me.others || []).find(x => x.id === d.for) : null; S.mark = {kind: d.kind, for: fo ? fo.id : null, forName: fo ? fo.name : null}; go('mark'); locate(); return; }
-    case 'cam': { const c = $('#cam'); if (c) { c.value = ''; c.click(); } return; }
+    case 'startmark': { const fo = d.for ? (S.me.others || []).find(x => x.id === d.for) : null; S.mark = {kind: d.kind, for: fo ? fo.id : null, forName: fo ? fo.name : null}; go('mark'); locate(); startCam(); return; }
+    case 'cam': return startCam();
+    case 'snap': return snap();
+    case 'camstop': stopCam(); return render(true);
+    case 'camfile': { const c = $('#cam'); if (c) { store.set(MARKP, {kind: S.mark.kind, for: S.mark.for, forName: S.mark.forName, at: Date.now()}); c.value = ''; c.click(); } return; }
     case 'relocate': locate(); return render();
     case 'savemark': { const m = S.mark; if (!m.blob || !m.pos) return;
       const why = $('#why'); if (why) m.reason = why.value.trim();
@@ -1413,6 +1458,7 @@ document.addEventListener('click', async ev => {
       catch (e) { err(e.message, '#placeerr'); } finally { t.disabled = false; } return; }
   }
 });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && S.camStream) { stopCam(); if (S.view === 'mark') render(true); } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && session && Date.now() - store.get('pvbg_active', 0) > LOCK_MIN * 60000 && S.view !== 'mark') start(); });
 window.addEventListener('online', () => ['home'].includes(S.view) && render());
 window.addEventListener('offline', () => ['home'].includes(S.view) && render());
