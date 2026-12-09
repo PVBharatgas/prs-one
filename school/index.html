@@ -475,7 +475,7 @@ V.home = () => {
       ${st(0, 'clock', 'Staff attendance', 'సిబ్బంది హాజరు', '', {attrs: 'data-go="att"'})}${st(0, 'leave', 'Leaves & permissions', 'సెలవులు, అనుమతులు', '', {badge: S.me.waiting || 0, attrs: 'data-go="leaves"'})}${HOME ? '' : st(0, 'school', 'Classes & in-charge', 'తరగతులు, ఇన్‌చార్జ్‌లు', '', {attrs: 'data-go="classes"'}) + st(0, 'check', 'Students’ attendance', 'విద్యార్థుల హాజరు', '', {attrs: 'data-go="sday"'}) + (S.me.period_any ? st(0, 'scissors', 'Tailoring', 'టైలరింగ్', 'Attendance', {attrs: 'data-go="pday"'}) : '')}${S.me.gate && S.me.gate.role === 'boss' ? gTile() : ''}${S.me.health === 'boss' ? st(0, 'leave', 'Sick girls', 'అనారోగ్యం', S.me.sick_open ? S.me.sick_open + ' sick now' : '', {badge: S.me.sick_open || 0, attrs: 'data-go="hsick"'}) + st(0, 'reg', 'Clinic register', 'క్లినిక్ రిజిస్టర్', S.me.clinic_today ? S.me.clinic_today + ' today' : '', {attrs: 'data-go="hclinic"'}) : ''}</div></div>` : '';
   const todayCard = off ? `<div class="state ok"><i>${IC('leave', 24)}</i><div>${esc(KIND[lt.kind][0])} today<small>${esc(KIND[lt.kind][1])} · ${lt.kind === 'absent' ? 'written by the HM' : 'approved'}</small></div></div>`
     : markState(t) + (lt ? `<p class="note" style="margin:8px 0 0">Today: ${esc(leaveWhat(lt))} (approved)</p>` : '') + (!t.in ? (S.me.duty === 'live_in' ? '<p class="note" style="margin:8px 0 0">You live in the hostel: tap <b>1 · I’m here today</b> once every day. No check-out.</p>' : `<p class="note" style="margin:8px 0 0">Tap <b>1 · Attendance</b> to check in. School time ${esc(hhmm12(p.check_in))}.</p>`) : '');
-  return hdr() + `<div class="pad">${todoBox()}${S.mypd && !pdFilled(S.mypd) && !S.viewing ? `<button class="card mdn" data-go="mypay" style="border-color:#1faa59!important"><i>💳</i><div><b>Add your UPI ID and bank account</b><small>For your salary · జీతం కోసం · only you and Prem see it</small></div><em>›</em></button>` : ''}<div class="card">${todayCard}</div>${gateBanners()}
+  return hdr() + `<div class="pad">${todoBox()}${newPays().map(y => `<button class="card mdn" data-act="payseen" style="border-color:#1faa59!important"><i>💰</i><div><b>Salary paid: ${rsm(y.net)} – ${esc(monOf(y.month))}</b><small>Paid ${esc(shortDay(y.paid_on))} · ${esc(PAY_MODE[y.mode][0])} · జీతం జమ అయింది · tap to see the payslip</small></div><em>›</em></button>`).join('')}${S.mypd && !pdFilled(S.mypd) && !S.viewing ? `<button class="card mdn" data-go="mypay" style="border-color:#1faa59!important"><i>💳</i><div><b>Add your UPI ID and bank account</b><small>For your salary · జీతం కోసం · only you and Prem see it</small></div><em>›</em></button>` : ''}<div class="card">${todayCard}</div>${gateBanners()}
     <div class="sec"><h3>My day <span class="te">నా రోజు – step by step</span></h3><div class="sgrid">${attTile}${ct ? stuTiles + outTile + leaveTile : S.me.duty === 'live_in' ? leaveTile : leaveTile + outTile}</div></div>
     ${S.me.gate && S.me.gate.role !== 'boss' ? gateBox() : ''}${S.me.marks_others ? othersBox() : ''}
     ${S.me.health === 'nurse' ? `<div class="sec"><h3>Girls’ health <span class="te">అమ్మాయిల ఆరోగ్యం</span></h3><div class="sgrid four">${st(0, 'clinic', 'Clinic visit', 'క్లినిక్', 'Came to the nurse', {on: 1, attrs: 'data-act="cnnew" data-back="home"'})}${st(0, 'reg', 'Clinic register', 'క్లినిక్ రిజిస్టర్', S.me.clinic_today ? S.me.clinic_today + ' today' : 'None today', {attrs: 'data-go="hclinic"'})}${st(0, 'clock', 'Medicines to give', 'ఇవ్వాల్సిన మందులు', S.me.meds_due ? S.me.meds_due + ' to give' : 'None now', {badge: S.me.meds_due || 0, attrs: 'data-go="hmeds"'})}${st(0, 'leave', 'Sick girls', 'అనారోగ్యం', S.me.sick_open ? S.me.sick_open + ' sick now' : 'None sick', {on: !!S.me.sick_open, badge: S.me.sick_open || 0, attrs: 'data-go="hsick"'})}${st(0, 'people', 'Girls’ health', 'అమ్మాయిల ఆరోగ్యం', 'Class → girl', {attrs: 'data-go="hgirls"'})}${st(0, 'check', 'Check-ups', 'తనిఖీలు', 'Class-wise', {attrs: 'data-go="hcheck"'})}${st(0, 'book', 'Medicine stock', 'మందుల స్టాక్', '', {later: 1})}${st(0, 'calendar', 'Periods (private)', 'వ్యక్తిగతం', '', {later: 1})}</div></div>` : ''}
@@ -778,6 +778,8 @@ const waSheet = () => { const W = S.wa; if (!W || !waOk()) return '';
   }
   return `<button class="wsb" data-act="wax" aria-label="Close"></button><div class="wsheet" role="dialog" aria-modal="true">${h}${close}</div>`; };
 /* Bank & UPI for salary (Prem 10 Dec 12:04 am): the staff member types her own; only she and Prem see it */
+const newPays = () => { const m = S.mym; if (!m || S.viewing) return []; const seen = store.get('pv_pay_seen', []), lim = Date.now() - 10 * 864e5;
+  return (m.pays || []).filter(y => !y.cancelled && !seen.includes(y.id) && new Date(y.at).getTime() > lim); };
 const pdFilled = d => !!(d && (d.upi || d.acc_no));
 const IFSC_BANK = {SBIN: 'State Bank of India', ICIC: 'ICICI Bank', HDFC: 'HDFC Bank', UTIB: 'Axis Bank', CNRB: 'Canara Bank', UBIN: 'Union Bank of India', IDIB: 'Indian Bank', IOBA: 'Indian Overseas Bank',
   BARB: 'Bank of Baroda', PUNB: 'Punjab National Bank', BKID: 'Bank of India', MAHB: 'Bank of Maharashtra', CBIN: 'Central Bank of India', UCBA: 'UCO Bank', PSIB: 'Punjab & Sind Bank', KKBK: 'Kotak Mahindra Bank',
@@ -1821,7 +1823,7 @@ V.mcard = () => {
 };
 
 // ----- downloads: each list screen describes its report; ../lib/reports.js makes the A4 PDF or the Excel file
-const REPORTS_JS = '../lib/reports.js?v=5';
+const REPORTS_JS = '../lib/reports.js?v=6';
 let repLoad = null;
 const loadReports = () => repLoad || (repLoad = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = REPORTS_JS;
   sc.onload = ok; sc.onerror = () => { repLoad = null; no(new Error('Could not load the report tools. Check the internet and try again.')); }; document.head.appendChild(sc); }));
@@ -2218,17 +2220,32 @@ const payWays = (r, mon, net) => { const d = r.pd; if (!pdFilled(d)) return `<p 
       <p class="note" style="margin:6px 0 0">UPI ${esc(d.upi)}${cpBtn(d.upi, 'UPI ID')}<button class="chip" style="border:1px solid var(--line);background:#fff;margin-left:6px" data-act="copyamt">Copy amount</button></p>
       <p class="note" style="margin:4px 0 0">After paying, come back here and tap Mark paid. If one UPI app refuses, try another app above, or copy the UPI ID and pay in your app yourself. A business UPI ID (a shop or the gas agency) can refuse after its daily limit – use the person's own UPI ID.</p>` : ''}
     ${d.acc_no ? `<p class="note" style="margin:${d.upi ? '8px' : '0'} 0 0"><b>Bank:</b> ${esc(d.acc_name || '')}${cpBtn(d.acc_name, 'Name')} · A/c ${esc(d.acc_no)}${cpBtn(d.acc_no, 'Account number')} · ${esc(d.ifsc || '')}${cpBtn(d.ifsc, 'IFSC')}${d.benef ? ' · <span class="chip ok">beneficiary ✓</span>' : ''}</p>` : ''}</div>`; };
+const payRef = y => ((String(y.note || '').match(/Ref ([^ ·]+)/) || [])[1] || '');
+const staffRow = id => ((S.list && S.list.staff) || []).find(x => x.id === id) || {};
+const paidMsg = (name, y, ta) => [`Dear ${name},`, `Your salary for ${monOf(y.month)} is paid ✓`,
+  `Salary ${rsm(y.salary)}` + (+y.help_with ? ` + help ${rsm(y.help_with)}` : '') + (+y.adjusted ? ` − adjusted (advance etc.) ${rsm(y.adjusted)}` : '') + (+y.help_with || +y.adjusted ? ` = ${rsm(y.net)}` : ''),
+  `Paid on ${dayText(y.paid_on)} by ${PAY_MODE[y.mode][0]}` + (payRef(y) ? ` · Ref ${payRef(y)}` : ''),
+  `You can see the payslip in the ${CFG.name} app → Salary & advances.`, (ta ? 'சம்பளம் வரவு வைக்கப்பட்டது' : 'జీతం జమ అయింది') + ' 🙏 – Prem'].join('\n');
+const tellPaid = r => { const st = staffRow(r.id), msg = paidMsg(r.name, r.pay, st.lang === 'ta'), mob = String(st.mobile || '').replace(/\D/g, '');
+  return `<div class="card" style="background:#f3faf5;border-color:#cde9d7;padding:10px 12px"><b>Tell ${esc(r.name)} · తెలియజేయండి</b>
+    <a class="btn wa" href="${esc(mob.length >= 10 ? waTo(mob, msg) : waLink(msg))}" target="_blank" rel="noopener">💬 Send to ${esc(r.name)} on WhatsApp</a>
+    <button class="btn ghost" data-act="slipshare">📄 Share the payslip (PDF)</button>
+    <p class="note" style="margin:6px 0 0">${mob.length >= 10 ? 'Opens ' + esc(r.name) + '’s own chat with the message written; you press send.' : 'No mobile number in Staff list – choose the chat in WhatsApp.'} ${esc(r.name)} also sees "Salary paid" in the app.</p></div>`; };
+const payAsk = (r, mon, net) => !S.payAsk ? '' : `<div class="card" style="border:2px solid #1faa59!important"><h2>Did the payment go through?</h2>
+  <p class="note" style="margin:0 0 6px">${rsm(net)} to ${esc(r.name)} · ${esc(mon)} salary</p>
+  <label for="pay_ref2">UPI / bank reference no. (RRN, from the bank message)</label><div style="display:flex;gap:6px;align-items:center"><input id="pay_ref2" inputmode="numeric" value="${esc(S.payF.ref || '')}" placeholder="12 digits"><button class="chip" style="border:1.5px solid #1faa59;background:#fff;color:#1a7f45;padding:10px 12px" data-act="pastref">📋 Paste</button></div>
+  <div id="askerr" class="err"></div><button class="btn gold big" data-act="payyes">✓ Yes, paid – mark it paid</button><button class="btn ghost" data-act="payno">✗ No, it failed / not yet</button></div>`;
 const payOwes = () => { const r = S.payr; return Math.max(0, +r.owes) + (S.payEdit && r.pay ? +r.pay.adjusted || 0 : 0); };
 const payNet = () => { const r = S.payr, F = S.payF; return (+F.sal || 0) + +r.help_with - Math.max(0, +F.adj || 0); };
 V.payp = () => { const r = S.payr, P = S.pys, back = S.payBack || 'salary';
   if (!r || !P) return bar('Pay', '', back) + '<div class="pad"><div class="card note">Loading…</div></div>';
   const mon = monOf(P.month);
-  if (r.pay && !S.payEdit) return bar(esc(r.name), esc(mon) + ' salary · paid', back) + `<div class="pad">${slipCard(r.pay, r.name)}
+  if (r.pay && !S.payEdit) return bar(esc(r.name), esc(mon) + ' salary · paid', back) + `<div class="pad">${slipCard(r.pay, r.name)}${tellPaid(r)}
     <button class="btn ghost" data-act="payedit">✎ Change this month · మార్చండి</button>
     ${S.payx ? `<div class="card"><label for="payxr">Why cancel this payment? · ఎందుకు</label><input id="payxr" placeholder="e.g. wrong amount, entered twice"><div id="formerr" class="err"></div><button class="btn red" data-act="payxgo">Cancel the payment</button></div>` : '<button class="btn ghost" data-act="payx">Not paid? Cancel this payment</button>'}
     <p class="note">${esc(r.name)} sees this payslip in the app.</p></div>`;
   const F = S.payF, owes = payOwes(), max = Math.min(owes, (+F.sal || 0) + +r.help_with), net = payNet();
-  return bar((S.payEdit ? 'Change · ' : 'Pay · ') + esc(r.name), esc(mon) + ' salary · జీతం', back) + `<div class="pad"><div class="card">
+  return bar((S.payEdit ? 'Change · ' : 'Pay · ') + esc(r.name), esc(mon) + ' salary · జీతం', back) + `<div class="pad">${payAsk(r, mon, net)}<div class="card">
     <label for="pay_sal">Salary for ${esc(mon)} (₹)</label><input id="pay_sal" data-pf="sal" type="number" inputmode="decimal" min="1" value="${esc(F.sal)}" placeholder="e.g. 12000">
     ${r.salary && +F.sal !== +r.salary ? `<p class="note" style="margin:4px 0 0">Monthly salary is ${rsm(r.salary)}; only ${esc(mon)} changes.</p>` : ''}
     ${r.pd && r.pd.changed ? `<p class="err" style="margin:8px 0 0">${esc(r.name)} changed the UPI / bank on ${esc(whenText(r.pd.changed_at))} – check with them before paying.</p>` : ''}
@@ -2244,7 +2261,7 @@ V.payp = () => { const r = S.payr, P = S.pys, back = S.payBack || 'salary';
     <p class="note">Only you and ${esc(r.name)} see this. Help – separate is not part of the salary; give it from the person's page.</p></div>`;
 };
 V.slip = () => { const x = S.slip;
-  return bar('Payslip · జీతం స్లిప్', x ? esc(x.name) : '', S.slipBack || 'mymoney') + `<div class="pad">${x ? slipCard(x.pay, x.name) : ''}</div>`; };
+  return bar('Payslip · జీతం స్లిప్', x ? esc(x.name) : '', S.slipBack || 'mymoney') + `<div class="pad">${x ? slipCard(x.pay, x.name) + '<button class="btn ghost" data-act="slipshare">📄 Share / save the payslip (PDF)</button>' : ''}</div>`; };
 V.salaryp = () => {
   const m = S.smp; if (!m) return bar('Salary & advances', '', 'salary') + '<div class="pad"><div class="card note">Loading…</div></div>';
   return bar(esc(m.name), esc(m.place) + ' · Salary & advances', 'salary') + `<div class="pad">${salCard(m, false)}${pdCard()}${m.monthly || (m.pays || []).length ? earnCard(m, false) : ''}
@@ -2275,6 +2292,10 @@ function go(view, replace) { S.clr = null; S.saClear = null; S.wa = null;
   S.view = view; render();
   try { replace || view === 'home' ? history.replaceState({view}, '') : history.pushState({view}, ''); } catch (e) {}
 }
+// back from the UPI / bank app: ask whether the payment went through
+document.addEventListener('visibilitychange', () => { const A = S.payAwait;
+  if (document.visibilityState !== 'visible' || !A || S.view !== 'payp' || !S.payr || S.payr.id !== A.id || S.payr.pay || Date.now() - A.t < 2500) return;
+  S.payAsk = true; render(); });
 window.addEventListener('popstate', () => { if (S.wa) { S.wa = null; render(true); } if (S.view === 'mark') { stopCam(); store.del(MARKP); }
   if (S.me && ['gnew', 'gent', 'gdone', 'gexitv', 'gmonth'].includes(S.view)) { stopCam(); S.view = 'gate'; render(); loadGate().then(() => S.view === 'gate' && render(true)).catch(() => {}); return; }
   if (S.view === 'gate' && S.me) { S.view = 'home'; render(); loadMe().then(() => S.view === 'home' && render(true)).catch(() => {}); return; }
@@ -2294,7 +2315,8 @@ function wire() {
     if (['adj', 'sal'].includes(el.dataset.pf) && S.payr) { const n = $('#pay_net'); if (n) n.textContent = rsm(payNet());
       document.querySelectorAll('[data-upiapp]').forEach(a => { if (S.payr.pd && S.payr.pd.upi) a.href = upiApp(S.payr.pd, S.payr.name, payNet(), 'Salary ' + monOf(S.pys.month), a.dataset.upiapp); });
       const u = $('#pay_upi'); if (u && S.payr.pd && S.payr.pd.upi) { u.href = upiLink(S.payr.pd, S.payr.name, payNet(), 'Salary ' + monOf(S.pys.month)); u.textContent = `Pay ${rsm(payNet())} with UPI · PhonePe / GPay / bank app`; } } }; });
-  document.querySelectorAll('a[data-upi]').forEach(pu => { pu.onclick = () => { if (S.payF && S.payF.mode !== 'upi') { S.payF.mode = 'upi'; setTimeout(() => render(true), 600); } }; });
+  document.querySelectorAll('a[data-upi]').forEach(pu => { pu.onclick = () => { if (S.payr) S.payAwait = {id: S.payr.id, t: Date.now()}; if (S.payF && S.payF.mode !== 'upi') { S.payF.mode = 'upi'; setTimeout(() => render(true), 600); } }; });
+  const pr2 = $('#pay_ref2'); if (pr2) pr2.oninput = () => { if (S.payF) S.payF.ref = pr2.value; };
   document.querySelectorAll('[data-pd]').forEach(el => { el.oninput = el.onchange = () => { S.pdF = S.pdF || {}; S.pdF[el.dataset.pd] = el.value;
     if (el.dataset.pd === 'ifsc') { const b = ifscBank(el.value), bb = $('#pd_bank'); if (b && bb && !bb.value) { bb.value = b; S.pdF.bank = b; } } }; });
   const msn = $('#ms_note'); if (msn) msn.oninput = () => { S.msNote = msn.value; };
@@ -2556,6 +2578,18 @@ document.addEventListener('click', async ev => {
       const r = S.pys && S.pys.rows.find(x => x.id === id); if (!r) return render(true); S.payr = r; S.payF = {sal: r.salary ? String(+r.salary) : '', adj: '', on: S.pys && S.pys.month < thisMon() ? new Date(Date.UTC(+S.pys.month.slice(0, 4), +S.pys.month.slice(5, 7), 0)).toISOString().slice(0, 10) : todayISO(), mode: null, note: ''}; return render(true); }
     case 'payedit': { const y = S.payr.pay; S.payEdit = true; S.payx = false; S.payF = {sal: String(+y.salary), adj: +y.adjusted ? String(+y.adjusted) : '', on: y.paid_on, mode: y.mode, note: y.note || ''}; return render(true); }
     case 'payeditx': S.payEdit = false; return render(true);
+    case 'pastref': { let txt = ''; try { txt = await navigator.clipboard.readText(); } catch (e) { return toast('Long-press the box and choose Paste.'); }
+      const m = String(txt || '').match(/\b\d{12}\b/) || String(txt || '').match(/[A-Za-z0-9]{8,30}/); if (!m) return toast('No reference number found in what you copied.');
+      S.payF.ref = m[0]; const i = $('#pay_ref2'); if (i) i.value = m[0]; return toast('Pasted ✓'); }
+    case 'payyes': { const i = $('#pay_ref2'); S.payF.ref = i ? i.value.trim() : S.payF.ref; S.payF.mode = S.payF.mode || 'upi'; S.payF.on = S.payF.on || todayISO();
+      S.payAsk = false; S.payAwait = null; render(true); const b = $('[data-act="paysave"]'); if (b) b.click(); return; }
+    case 'payno': S.payAsk = false; S.payAwait = null; return render(true);
+    case 'payseen': { const m = S.mym; store.set('pv_pay_seen', [...store.get('pv_pay_seen', []), ...((m && m.pays) || []).map(y => y.id)].slice(-200));
+      S.earn = null; go('mymoney'); S.mym = await rpc('my_staff_money').catch(() => S.mym); render(true); if (S.mym && (S.mym.monthly || (S.mym.pays || []).length)) loadEarn(S.mym); return; }
+    case 'slipshare': { const rp = REP[S.view]; if (!rp || !rp.ok()) return; t.disabled = true;
+      try { const spec = rp.make(); await loadReports(); Object.assign(spec, {place: CFG.name, tag: HOME ? '' : CFG.tag, logo: 'icon-192.png'}, spec.head || {}, {by: S.me && S.me.name, share: true, shareText: spec.title + ' – ' + spec.sub});
+        const r2 = await window.PVReport.pdf(spec); toast(r2 === 'shared' ? 'Shared ✓' : r2 === 'cancelled' ? 'Not shared' : 'PDF saved – see Downloads'); }
+      catch (e) { toast(e.message || 'Could not make the PDF. Please try again.'); } finally { t.disabled = false; } return; }
     case 'pbopen': S.pb = {mode: null}; return render(true);
     case 'pbx': S.pb = null; return render(true);
     case 'pbmode': S.pb = {...(S.pb || {}), mode: d.v}; return render(true);
@@ -2581,7 +2615,7 @@ document.addEventListener('click', async ev => {
       if (!F.mode) return err('Choose how it was paid – cash, bank or PhonePe.', '#formerr');
       t.disabled = true;
       try { await rpc('salary_paid_save', {p_kind: 'sec', p_id: r.id, p_month: S.pys.month, p_adjust: adj, p_paid_on: F.on, p_mode: F.mode, p_note: [(F.ref || '').trim() ? 'Ref ' + F.ref.trim() : '', (F.note || '').trim()].filter(Boolean).join(' · ') || null, p_salary: sal, p_replace: S.payEdit && r.pay ? r.pay.id : null});
-        const was = S.payEdit; S.payEdit = false; S.sml = null;
+        const was = S.payEdit; S.payEdit = false; S.payAsk = false; S.payAwait = null; S.sml = null;
         S.pys = await rpc('salary_sheet', {p_place: PLACE, p_month: S.pys.month}); S.payr = S.pys.rows.find(x => x.id === r.id) || null; toast(was ? 'Changed ✓ · new payslip' : 'Paid ✓ · payslip ready'); return render(); }
       catch (e) { t.disabled = false; return err(e.message, '#formerr'); } }
     case 'payx': S.payx = true; return render(true);
