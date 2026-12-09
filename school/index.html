@@ -218,6 +218,8 @@ const store = {
 };
 const touch = () => store.set('pvbg_active', Date.now());
 const IST = {timeZone: 'Asia/Kolkata'};
+const pmOpenNow = () => !(S.me && S.me.place && S.me.place.pm_open) || nowHM() >= S.me.place.pm_open;
+const nowHM = () => new Intl.DateTimeFormat('en-GB', {...IST, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date());
 const todayISO = () => new Intl.DateTimeFormat('en-CA', IST).format(new Date());
 const dayText = iso => new Intl.DateTimeFormat('en-IN', {...IST, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'}).format(new Date(iso + 'T12:00:00+05:30')).replace(/,/g, '');
 const timeText = ts => new Intl.DateTimeFormat('en-IN', {...IST, hour: 'numeric', minute: '2-digit', hour12: true}).format(new Date(ts)).replace(/\s?([ap])\.?m\.?/i, (m, a) => ' ' + a.toLowerCase() + 'm');
@@ -380,7 +382,7 @@ V.home = () => {
   const halfOff = lt && ['half_day', 'permission', 'on_duty', 'leave', 'absent'].includes(lt.kind), needEnd = ct && !(amDone && pmDone) && !halfOff;
   const leaveTile = st(ct ? 0 : 2, 'leave', 'Leave & permission', 'సెలవు, అనుమతి', wait ? `${wait} waiting` : 'Ask', {attrs: 'data-go="myleave"'});
   const stuTiles = !ct ? '' : st(2, 'check', 'Students – Morning', 'విద్యార్థులు – ఉదయం', amDone ? 'Saved ✓' : 'Mark at 9:15', {done: amDone, on: !amDone && !!t.in, attrs: 'data-go="satt"'})
-    + st(3, 'check', 'Students – Day end', 'విద్యార్థులు – రోజు ముగింపు', pmDone ? 'Saved ✓' : 'Mark after lunch', {done: pmDone, on: amDone && !pmDone, attrs: 'data-go="satt"'});
+    + st(3, 'check', 'Students – Day end', 'విద్యార్థులు – రోజు ముగింపు', pmDone ? 'Saved ✓' : pmOpenNow() ? 'Mark after lunch' : `Opens at ${esc(hhmm12(S.me.place.pm_open))}`, {done: pmDone, on: amDone && !pmDone && pmOpenNow(), attrs: 'data-go="satt"'});
   const outTile = !outSet ? st(oN, 'door', 'Check out', 'బయటకు', 'Time not set yet', {later: 1, msg: 'The check-out time will be set by the school.'})
     : t.out ? st(oN, 'door', 'Check out', 'బయటకు', esc(timeText(t.out.at)) + ' ✓', {done: 1, attrs: `data-act="info" data-msg="Checked out at ${esc(timeText(t.out.at))}"`})
     : !t.in ? st(oN, 'door', 'Check out', 'బయటకు', 'After ' + esc(hhmm12(p.check_out)), {attrs: 'data-act="info" data-msg="Check in first."'})
@@ -763,7 +765,8 @@ V.satt = () => {
   const A = S.sa, back = S.saBack || 'home';
   if (!A) return bar('Students’ attendance', 'విద్యార్థుల హాజరు', back) + '<div class="pad"><div class="card note">Loading…</div></div>';
   const st = A.students, V2 = S.saV, boss = S.viewing ? !!(S.me && S.me.approver) : A.boss, mc = (S.me && S.me.my_classes) || [], ed = A.can_save, T = st.length;
-  const locked = k => A[k].taken && !S.saEdit[k], cnt = (k, f) => st.filter(x => f(V2[k][x.id])).length;
+  const pmLock = A.day === A.today && !!A.pm_open && !A.pm.taken && nowHM() < A.pm_open;
+  const locked = k => (A[k].taken && !S.saEdit[k]) || (k === 'pm' && pmLock), cnt = (k, f) => st.filter(x => f(V2[k][x.id])).length;
   const head = k => { const p = cnt(k, v => v === 'p'), x = cnt(k, v => v && v !== 'p'), left = T - p - x;
     return left === T ? '–' : left ? `${p}✓ ${x}✗ <small style="font-size:12px;color:var(--late)">${left} left</small>` : `${p}/${T}`; };
   const full = k => st.every(x => V2[k][x.id]);
@@ -771,9 +774,9 @@ V.satt = () => {
   const dirty = ['am', 'pm'].filter(k => S.saDirty[k]);
   const lab = k => k === 'am' ? SES.am : HOME ? 'Night' : 'Afternoon (day end)';
   const sline = k => A[k].taken ? `saved ${esc(timeText(A[k].at))} · ${esc(A[k].by)}${S.saEdit[k] ? ' · <b style="color:var(--late)">editing – ' + esc(S.saEdit[k]) + '</b>'
-      + ` <button class="allb" data-act="saclear" data-ses="${k}" style="margin-left:4px;color:var(--red);border-color:var(--red)">${S.saClear === k ? 'Tap again to clear' : '✕ Clear ' + (k === 'am' ? SES.am : HOME ? 'Night' : 'Afternoon')}</button>` : ' · 🔒'}` : S.saDirty[k] ? '<b style="color:var(--late)">not saved yet</b>' : 'not marked';
+      + ` <button class="allb" data-act="saclear" data-ses="${k}" style="margin-left:4px;color:var(--red);border-color:var(--red)">${S.saClear === k ? 'Tap again to clear' : '✕ Clear ' + (k === 'am' ? SES.am : HOME ? 'Night' : 'Afternoon')}</button>` : ' · 🔒'}` : k === 'pm' && pmLock ? `opens at ${esc(hhmm12(A.pm_open))} 🔒` : S.saDirty[k] ? '<b style="color:var(--late)">not saved yet</b>' : 'not marked';
   const away = (x, k) => { const v = A[k].taken && !S.saDirty[k] && V2[k][x.id]; return v && v !== 'p' ? `${k === 'am' ? 'M' : SES.pmS}: ${SST[v.s][0]}${v.n ? ' – ' + esc(v.n) : ''}` : ''; };
-  const quick = k => !ed ? '<span></span>' : A[k].taken ? (S.saEdit[k] ? '<span class="note" style="margin:0;font-size:11px;text-align:center">editing</span>' : `<button class="allb" data-act="saedit" data-ses="${k}">✎ Edit</button>`)
+  const quick = k => !ed ? '<span></span>' : k === 'pm' && pmLock ? `<span class="note" style="margin:0;font-size:11px;text-align:center">opens ${esc(hhmm12(A.pm_open))}</span>` : A[k].taken ? (S.saEdit[k] ? '<span class="note" style="margin:0;font-size:11px;text-align:center">editing</span>' : `<button class="allb" data-act="saedit" data-ses="${k}">✎ Edit</button>`)
     : k === 'pm' && full('am') ? `<button class="allb" data-act="sacopy" data-ses="pm">Same as M</button>` : `<button class="allb" data-act="saall" data-ses="${k}">✓ All</button>`;
   const ask = S.saAsk ? `<div class="card" style="border-color:var(--late)"><h2>Why change the saved ${lab(S.saAsk).toLowerCase()} attendance?</h2><p class="note" style="margin-top:0">This is saved with your name and the time. Then change the ticks – or, if the whole ${lab(S.saAsk).toLowerCase()} was marked by mistake, tap “✕ Clear” to remove it. మార్పుకు కారణం.</p>
       <div class="rsn">${[...EDITR, 'Other'].map(r => `<button data-act="sapick" data-v="${esc(r)}" class="${S.saPick === r ? 'on' : ''}">${esc(r)}</button>`).join('')}</div>
@@ -1152,7 +1155,7 @@ V.marks = () => {
     const mine = sh.filter(x => x.mine), wait = sh.filter(x => x.my_class && x.status === 'sent');
     body = (wait.length ? `<h3 class="h3">Check and approve (${wait.length}) · ఆమోదించండి</h3><div class="card" style="padding:4px 12px">${wait.map(row).join('')}</div>` : '')
       + (mine.length ? `<h3 class="h3">My subjects – enter marks · నా సబ్జెక్టులు</h3><div class="card" style="padding:4px 12px">${mine.map(row).join('')}</div>` : '')
-      + groupC(sh.filter(x => x.my_class)).map(c => `<h3 class="h3">My class – ${esc(c.name)} · నా తరగతి</h3><div class="card" style="padding:4px 12px">${c.rows.filter(x => !x.mine).map(row).join('')}
+      + groupC(sh.filter(x => x.my_class)).map(c => `<h3 class="h3">My class – ${esc(c.name)} · నా తరగతి</h3><div class="card" style="padding:4px 12px">${c.rows.map(row).join('')}
         <button class="btn ghost" data-act="mclass" data-id="${c.id}" style="margin:8px 0">Class mark sheet · తరగతి మార్కులు ›</button></div>`).join('')
       || '<div class="card note">You have no subjects for this exam.</div>';
   }
@@ -1443,6 +1446,8 @@ V.place = () => {
       <p class="note" style="margin:6px 0 0">After this time it shows as late.</p>
       <label for="cout">Check out time · వెళ్ళే సమయం</label><input id="cout" type="time" value="${esc(d.cout ?? (p.check_out ? p.check_out.slice(0, 5) : ''))}">
       <p class="note" style="margin:6px 0 0">Leave empty until you decide. The Check out button appears for staff once this is set.</p>
+      <label for="pmopen">${HOME ? 'Night roll call opens at' : 'Afternoon (day end) attendance opens at'} · ${HOME ? 'రాత్రి' : 'మధ్యాహ్నం'}</label><input id="pmopen" type="time" value="${esc(d.pmopen ?? (p.pm_open ? p.pm_open.slice(0, 5) : ''))}">
+      <p class="note" style="margin:6px 0 0">Before this time nobody can mark today’s ${HOME ? 'night roll call' : 'afternoon attendance'} – so two sessions are never marked together by mistake.</p>
     </div>
     <button class="btn gold big" data-act="saveplace">Save · సేవ్</button></div>`;
 };
@@ -1558,8 +1563,8 @@ function parsePoint(s) {
 }
 function keepPlaceForm() {
   const d = S.pl = S.pl || {};
-  const g = $('#gl'), r = $('#rad'), ci = $('#cin'), co = $('#cout');
-  if (g) d.paste = g.value; if (r) d.radius = +r.value; if (ci) d.cin = ci.value; if (co) d.cout = co.value;
+  const g = $('#gl'), r = $('#rad'), ci = $('#cin'), co = $('#cout'), pm = $('#pmopen');
+  if (g) d.paste = g.value; if (r) d.radius = +r.value; if (ci) d.cin = ci.value; if (co) d.cout = co.value; if (pm) d.pmopen = pm.value;
   return d;
 }
 
@@ -1838,8 +1843,8 @@ document.addEventListener('click', async ev => {
       if (S.saClear !== k) { S.saClear = k; return render(true); }
       S.saClear = null; t.disabled = true;
       try { await rpc(HOME ? 'sec_clear_home_att' : 'sec_clear_class_att', {p_class: S.clsId, p_day: A.day, p_session: k, p_reason: S.saEdit[k]});
-        toast(`${k === 'am' ? SES.am : HOME ? 'Night' : 'Afternoon'} cleared – you can mark it again`); S.saEdit[k] = null; S.saDirty[k] = false;
-        await loadSatt(); if (isStaff()) loadMe().catch(() => {}); } catch (e) { toast(e.message); }
+        S.saEdit[k] = null; S.saDirty[k] = false; await loadSatt(); const A2 = S.sa;
+        toast(`${k === 'am' ? SES.am : HOME ? 'Night' : 'Afternoon'} cleared – ${k === 'pm' && A2.pm_open && A2.day === A2.today && nowHM() < A2.pm_open ? 'mark it after ' + hhmm12(A2.pm_open) : 'you can mark it again'}`); if (isStaff()) loadMe().catch(() => {}); } catch (e) { toast(e.message); }
       return render(true); }
     case 'saeditgo': { const r = S.saPick === 'Other' ? (S.saOther || '').trim() : S.saPick; if (!r) return err(S.saPick === 'Other' ? 'Write the reason.' : 'Choose a reason.', '#formerr');
       S.saEdit[S.saAsk] = r; S.saAsk = null; return render(true); }
@@ -2029,6 +2034,7 @@ document.addEventListener('click', async ev => {
       if (!f.cin) return err('Write the check-in time.', '#placeerr');
       t.disabled = true;
       try { await rpc('sec_set_place', {p_place: PLACE, p_lat: f.lat ?? null, p_lng: f.lng ?? null, p_radius: f.radius || p.radius_m, p_check_in: f.cin, p_check_out: f.cout || null, p_clear_out: !f.cout});
+        const pmo = f.pmopen ?? (p.pm_open || '').slice(0, 5); if (pmo !== (p.pm_open || '').slice(0, 5)) await rpc('sec_set_pm_open', {p_place: PLACE, p_time: pmo || null});
         S.pl = null; await loadDay(); toast('Saved · సేవ్ అయింది'); return go('home', true); }
       catch (e) { err(e.message, '#placeerr'); } finally { t.disabled = false; } return; }
   }
