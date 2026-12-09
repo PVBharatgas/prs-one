@@ -142,6 +142,10 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
 .mki{min-height:44px;padding:8px 4px;text-align:center;font-size:18px;font-weight:700}.mki.bad{border-color:var(--red);background:#fde8e8}.mki:disabled{background:#eee;color:#999}
 .abb{height:44px;border-radius:10px;border:2px solid #cdb67a;background:#fff;font:inherit;font-weight:800;color:var(--mute)}.abb.on{background:var(--red);border-color:var(--red);color:#fff}.abb:disabled{opacity:.5}
 .mval{text-align:center;font-weight:800;font-size:17px}.mval.lo,.mtab td.lo{color:var(--red)}
+.mkr.hk,.mkh{grid-template-columns:30px 1fr 46px 76px 48px}.mkr.hk.ro,.mkh.ro{grid-template-columns:30px 1fr 46px 62px}
+.mkh{display:grid;gap:8px;font-size:12px;font-weight:800;color:var(--mute);padding:8px 0 4px;border-bottom:1px solid #ead9b0;text-align:center}
+.tmk{text-align:center;color:var(--mute);font-weight:700;font-size:15px}.mval.chg,.mki.chg{color:#1a3e8c}.mki.chg{border-color:#1a3e8c;background:#eef3fc}
+.mtab td.rc{background:#fff1c9;font-weight:800}.hmnote{background:#eef3fc;border:1.5px solid #c9d6ef;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:14px}
 .mtab{overflow-x:auto;padding:0!important}.mtab table{border-collapse:collapse;font-size:14px;min-width:100%}
 .mtab th,.mtab td{padding:9px 5px;border-bottom:1px solid #ead9b0;text-align:center;white-space:nowrap}.mtab th{font-size:12px;color:var(--mute);background:#fbf3df;line-height:1.25}
 .mtab .st{position:sticky;left:0;background:var(--cream);text-align:left;z-index:1;max-width:150px;overflow:hidden;text-overflow:ellipsis}.mtab th.st{background:#fbf3df}
@@ -244,7 +248,7 @@ async function token() {
 }
 // reads that the main office may open as a staff member (server: public.sec_see)
 const SEE_READS = ['sec_me', 'sec_my_leaves', 'sec_day', 'sec_leaves', 'sec_register', 'sec_holiday_list', 'sec_timetable', 'sec_classes', 'sec_class_students', 'sec_class_att', 'sec_school_att', 'sec_student_record',
-  'sec_home_day', 'sec_home_class_att', 'sec_exam_list', 'sec_marks_board', 'sec_mark_sheet', 'sec_marks_class', 'sec_marks_student', 'sec_period_day', 'sec_period_sheet', 'sec_period_register', 'sec_group_get',
+  'sec_home_day', 'sec_home_class_att', 'sec_exam_list', 'sec_marks_board', 'sec_mark_sheet', 'sec_marks_class', 'sec_marks_student', 'sec_marks_class_hm', 'sec_period_day', 'sec_period_sheet', 'sec_period_register', 'sec_group_get',
   'sec_gate_day', 'sec_gate_entry', 'sec_gate_lists', 'sec_gate_month'];
 const VIEW_ONLY = 'View only – nothing is saved here. Tap Exit to work as yourself.';
 async function rpc(name, args) {
@@ -1181,6 +1185,7 @@ V.msheet = () => {
   const M = S.ms;
   if (!M) return bar('Marks', 'మార్కులు', 'marks') + '<div class="pad"><div class="card note">Loading…</div></div>';
   const role = M.role, st = M.status, mx = M.max, T = M.students.length, boss = role === 'boss';
+  const H = M.hm, hmMode = !!H && S.msMode === 'hm';
   const enter = (['teacher', 'both'].includes(role) && ['none', 'draft', 'returned'].includes(st)) || (boss && (!['approved', 'final'].includes(st) || !!S.msEdit));
   const vals = M.students.map(x => S.mv[x.id]), got = vals.filter(v => v.ab || v.m !== '');
   const nums = vals.filter(v => !v.ab && v.m !== '' && !isNaN(+v.m)).map(v => +v.m), lo = mx * 0.35;
@@ -1212,24 +1217,48 @@ V.msheet = () => {
   const info = enter ? `<p class="note" style="margin:0 2px 8px">Type the marks out of ${mx} (half marks like 32.5 are fine). Tap <b>Ab</b> if she was absent for the exam. ${boss ? '' : `When all ${T} girls are done, send it to the ${who}.`}</p>`
     : ['teacher', 'both'].includes(role) ? `<p class="note" style="margin:0 2px 8px">${st === 'final' ? 'Final – these marks are closed.' : `These marks are with the ${st === 'sent' ? 'class teacher' : 'HM'} now. If something must change, ask them to send it back.`}</p>`
     : role === 'class' && ['none', 'draft', 'returned'].includes(st) ? '<p class="note" style="margin:0 2px 8px">The subject teacher has not sent these marks yet.</p>' : '';
+  if (hmMode) return bar(`${esc(M.class)} · ${esc(M.subject)}`, `${esc(M.exam.name)} · HM re-checked`, 'marks') + `<div class="pad">${status}${maxEdit}${hmSeg(M)}${hmSheet(M)}</div>`;
   const canClear = !isViewer() && !S.viewing && st !== 'none' && (boss || (['teacher', 'both'].includes(role) && ['draft', 'returned'].includes(st)));
   return bar(`${esc(M.class)} · ${esc(M.subject)}`, `${esc(M.exam.name)} · ${esc(M.teacher || '')}${M.class_teacher ? ' · Class teacher: ' + esc(M.class_teacher) : ''}`, 'marks') + `<div class="pad">
-    ${status}${maxEdit}${ask}${clrBox('marks')}${head}${info}
+    ${status}${H ? hmSeg(M) : ''}${maxEdit}${ask}${clrBox('marks')}${head}${info}
     ${S.msEdit ? `<p class="note" style="margin:0 2px 8px;color:var(--late)"><b>Correcting – ${esc(S.msEdit)}</b></p>` : ''}
     <div class="card" style="padding:2px 12px">${rows || '<p class="note">No students in this class.</p>'}</div>
     ${acts}${canClear && !S.clr && !S.msAsk ? '<button class="btn ghost" data-act="clrask" data-k="marks" style="color:var(--red)">✕ Clear all the marks</button>' : ''}
     ${M.log.length ? `<h3 class="h3">History · చరిత్ర</h3><div class="card">${M.log.map(l => `<div class="mini" style="display:block"><b>${esc(MACT[l.action] || l.action)}</b> · ${esc(timeText(l.at))} ${esc(shortDay(l.at.slice(0, 10)))} · ${esc(l.by || '')}${l.reason ? `<br><small>${esc(l.reason)}</small>` : ''}${l.changes && ['corrected', 'cleared'].includes(l.action) ? `<br><small>${l.changes.map(c => `${esc(c.name)} ${esc(c.from ?? '–')} → ${esc(c.to ?? '–')}`).join(', ')}</small>` : ''}</div>`).join('')}</div>` : ''}</div>`;
 };
+// ----- the Head Master's re-checked marks (only the HM enters; the main office sees; teachers never see)
+const hmSame = (x, e) => !e || (!!e.ab === !!x.ab && (e.ab || +e.m === +x.m));
+const hmSeg = M => { const n = Object.keys(M.hm.marks).length;
+  return `<div class="seg"><button data-act="mmode" data-v="t" class="${S.msMode !== 'hm' ? 'on' : ''}">Teacher’s marks</button><button data-act="mmode" data-v="hm" class="${S.msMode === 'hm' ? 'on' : ''}">HM re-checked${n ? ` (${n})` : ''}</button></div>`; };
+const hmSheet = M => {
+  const H = M.hm, ed = H.can === 'edit', mx = M.max, T = M.students.length;
+  const tv = x => x.ab ? 'Ab' : x.m == null ? '–' : num(x.m);
+  const diff = M.students.filter(x => !hmSame(x, H.marks[x.id])).length;
+  const rows = M.students.map((x, i) => { const v = S.hv[x.id], e = H.marks[x.id], bad = !v.ab && v.m !== '' && !mOk(v.m, mx);
+    const chg = v.ab ? !x.ab : v.m !== '' && (x.ab || x.m == null || +v.m !== +x.m);
+    const nm = `<span class="roll" style="width:28px;height:28px;font-size:13px">${x.roll}</span><div class="nm">${esc(x.name)}${x.initial ? ' ' + esc(x.initial) : ''}</div>`;
+    if (ed) return `<div class="mkr hk">${nm}<span class="tmk">${tv(x)}</span><input class="mki ${bad ? 'bad' : chg ? 'chg' : ''}" data-hv="${x.id}" data-i="${i}" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="${esc(v.ab ? '' : v.m)}" placeholder="${x.ab || x.m == null ? '' : esc(num(x.m))}" ${v.ab ? 'disabled' : ''} aria-label="Re-checked marks for ${esc(x.name)}"><button class="abb ${v.ab ? 'on' : ''}" data-act="hab" data-id="${x.id}" aria-label="Absent ${esc(x.name)}">Ab</button></div>`;
+    return `<div class="mkr hk ro">${nm}<span class="tmk">${tv(x)}</span><span class="mval ${e && !hmSame(x, e) ? 'chg' : ''}">${!e ? '<small style="color:var(--mute);font-weight:600">same</small>' : e.ab ? 'Ab' : esc(num(e.m))}</span></div>`; }).join('');
+  return `<div class="hmnote">${ed ? `<b>Your re-checked marks.</b> Only you and the main office see this – the teachers do not. Type a mark only where the re-checked paper is different; an empty box keeps the teacher’s mark. The downloads below use these marks.`
+      : `<b>Re-checked by the Head Master.</b> Only the HM and the main office see this – the teachers do not. “same” = the teacher’s mark is kept. The downloads use these marks.`}</div>
+    <div class="sum" style="grid-template-columns:repeat(3,1fr)"><div><b>${T}</b><span>Girls</span></div><div><b>${Object.keys(H.marks).length}</b><span>Re-checked</span></div><div><b style="color:${diff ? '#1a3e8c' : 'inherit'}">${diff}</b><span>Different</span></div></div>
+    <div class="card" style="padding:2px 12px"><div class="mkh ${ed ? '' : 'ro'}"><span></span><span></span><span>Teacher</span><span>HM</span>${ed ? '<span></span>' : ''}</div>${rows || '<p class="note">No students in this class.</p>'}</div>
+    ${ed ? `<div class="savebar"><button class="btn gold big" data-act="hsave">Save re-checked marks · సేవ్</button></div>` : ''}
+    ${H.log.length ? `<h3 class="h3">Re-check history · చరిత్ర</h3><div class="card">${H.log.map(l => `<div class="mini" style="display:block"><b>Re-checked</b> · ${esc(timeText(l.at))} ${esc(shortDay(l.at.slice(0, 10)))} · ${esc(l.by || '')}<br><small>${l.changes.map(c => `${esc(c.name)} ${esc(c.from ?? 'teacher’s')} → ${esc(c.to ?? 'teacher’s')}`).join(', ')}</small></div>`).join('')}</div>` : ''}`;
+};
+const hmCan = () => !isViewer() && !HOME && (isOwner() || !!(S.me && S.me.hm));
 const mOk = (v, mx) => { const n = +v; return v !== '' && /^\d+(\.5|\.0)?$/.test(String(v).trim()) && n >= 0 && n <= mx; };
 V.mclass = () => {
-  const C = S.mc;
+  const HMC = hmCan() && S.mcMode === 'hm', C = HMC ? S.mch : S.mc;
   if (!C) return bar('Class mark sheet', 'తరగతి మార్కులు', 'marks') + '<div class="pad"><div class="card note">Loading…</div></div>';
   const subs = C.subjects, sort = S.mcSort || 'roll', lo = +(C.pass_pct || 35);
   const stu = [...C.students].sort((a, b) => sort === 'rank' ? ((a.rank ?? 999) - (b.rank ?? 999) || a.roll - b.roll) : a.roll - b.roll);
   const done = stu.filter(x => x.pct != null), avg = done.length ? done.reduce((a, x) => a + +x.pct, 0) / done.length : null, below = done.filter(x => +x.pct < lo);
   const allFinal = subs.length && subs.every(x => x.status === 'final');
-  const cell = (x, sb) => { const k = x.marks[sb.cs]; if (!k) return '<td>–</td>'; if (k.ab) return '<td class="lo">Ab</td>'; return `<td class="${+k.m < sb.max * lo / 100 ? 'lo' : ''}">${mfmt(k.m)}</td>`; };
-  return bar(`${esc(C.class)} · ${esc(C.exam.name)}`, 'Class mark sheet · తరగతి మార్కుల పట్టిక', 'marks') + `<div class="pad">
+  const cell = (x, sb) => { const k = x.marks[sb.cs]; if (!k) return '<td>–</td>'; const rc = HMC && k.hm ? ' rc' : ''; if (k.ab) return `<td class="lo${rc}">Ab</td>`; return `<td class="${+k.m < sb.max * lo / 100 ? 'lo' : ''}${rc}">${mfmt(k.m)}</td>`; };
+  const seg = hmCan() ? `<div class="seg"><button data-act="mcmode" data-v="t" class="${HMC ? '' : 'on'}">Teachers’ marks</button><button data-act="mcmode" data-v="hm" class="${HMC ? 'on' : ''}">HM re-checked</button></div>` : '';
+  return bar(`${esc(C.class)} · ${esc(C.exam.name)}`, HMC ? 'HM re-checked marks' : 'Class mark sheet · తరగతి మార్కుల పట్టిక', 'marks') + `<div class="pad">${seg}
+    ${HMC ? `<div class="hmnote"><b>Re-checked marks</b> – the Head Master’s mark where he re-checked the paper (<span style="background:#fff1c9;padding:0 4px;border-radius:4px">shaded</span>, ${C.changed} in all), otherwise the teacher’s mark. Only the HM and the main office see this. The downloads below use these marks.</div>` : ''}
     <div class="sum"><div><b>${avg == null ? '–' : num(Math.round(avg * 10) / 10) + '%'}</b><span>Class average</span></div><div><b>${done.length - below.length}/${stu.length}</b><span>35% and above</span></div><div><b style="color:${below.length ? 'var(--red)' : 'inherit'}">${below.length}</b><span>Below 35%</span></div></div>
     <div class="seg"><button data-act="mcsort" data-v="roll" class="${sort === 'roll' ? 'on' : ''}">By roll</button><button data-act="mcsort" data-v="rank" class="${sort === 'rank' ? 'on' : ''}">By rank</button></div>
     ${!allFinal ? '<p class="note" style="margin:0 2px 8px">Not final yet – totals and ranks will change until every subject is final.</p>' : ''}
@@ -1335,7 +1364,14 @@ const REP = {
         rows: sh.map(x => [x.class, x.subject, x.teacher || '', `${x.entered}/${x.total}`, x.max, {v: MST[x.status][0].replace(' ✓', ''), c: x.status === 'final' ? 'green' : x.status === 'returned' ? 'red' : x.status === 'none' ? 'grey' : 'amber'}])}]};
   }},
   msheet: {ok: () => !!S.ms, make: () => {
-    const M = S.ms, lo = M.max * .35;
+    const M = S.ms, lo = M.max * .35, HMS = !!M.hm && S.msMode === 'hm';
+    if (HMS) { const eff = x => { const e = M.hm.marks[x.id]; return e ? {m: e.m, ab: e.ab} : {m: x.m, ab: x.ab}; };
+      return {title: `${M.class} class – ${M.subject} – ${M.exam.name}`, sheet: 'Marks', file: `${CFG.name} - ${M.class} ${M.subject} ${M.exam.name} - re-checked`,
+        sub: `Out of ${M.max} · Marks after the Head Master’s re-check`,
+        sections: [{cols: [{h: 'Roll', w: 14, a: 'c'}, {h: 'Name', w: 70}, {h: `Marks (out of ${M.max})`, w: 34, a: 'c'}, {h: '%', w: 18, a: 'c'}],
+          rows: M.students.map(x => { const v = eff(x); return [x.roll, x.name + (x.initial ? ' ' + x.initial : ''), v.ab ? {v: 'Ab', c: 'red'} : v.m == null ? '' : (+v.m < lo ? {v: +v.m, c: 'red'} : +v.m),
+            v.ab || v.m == null ? '' : Math.round(+v.m * 1000 / M.max) / 10]; })}],
+        notes: ['Ab = absent for the exam. Red = below 35%.']}; }
     return {title: `${M.class} class – ${M.subject} – ${M.exam.name}`, sheet: 'Marks', file: `${CFG.name} - ${M.class} ${M.subject} ${M.exam.name}`,
       sub: `Out of ${M.max} · Teacher: ${M.teacher || '–'} · ${MST[M.status][0].replace(' ✓', '')}`,
       sections: [{cols: [{h: 'Roll', w: 14, a: 'c'}, {h: 'Name', w: 70}, {h: `Marks (out of ${M.max})`, w: 34, a: 'c'}, {h: '%', w: 18, a: 'c'}],
@@ -1343,12 +1379,12 @@ const REP = {
           v.ab || v.m === '' ? '' : Math.round(+v.m * 1000 / M.max) / 10]; })}],
       notes: ['Ab = absent for the exam. Red = below 35%.']};
   }},
-  mclass: {ok: () => !!S.mc, make: () => {
-    const C = S.mc, subs = C.subjects, lo = +(C.pass_pct || 35), stu = [...C.students].sort((a, b) => a.roll - b.roll);
+  mclass: {ok: () => !!(hmCan() && S.mcMode === 'hm' ? S.mch : S.mc), make: () => {
+    const HMC = hmCan() && S.mcMode === 'hm', C = HMC ? S.mch : S.mc, subs = C.subjects, lo = +(C.pass_pct || 35), stu = [...C.students].sort((a, b) => a.roll - b.roll);
     const cell = (x, sb) => { const k = x.marks[sb.cs]; if (!k) return ''; if (k.ab) return {v: 'Ab', c: 'red'}; return +k.m < sb.max * lo / 100 ? {v: +k.m, c: 'red'} : +k.m; };
     const nw = subs.length > 7 ? 11.5 : subs.length > 5 ? 12.5 : 15;
     return {title: `${C.class} class – ${C.exam.name} – mark sheet`, sheet: 'Mark sheet', file: `${CFG.name} - ${C.class} ${C.exam.name} marks`,
-      sub: subs.every(x => x.status === 'final') ? 'All subjects final' : 'Not final yet – some subjects are still being checked',
+      sub: (HMC ? 'Marks after the Head Master’s re-check · ' : '') + (subs.every(x => x.status === 'final') ? 'All subjects final' : 'Not final yet – some subjects are still being checked'),
       sections: [{cols: [{h: 'Roll', w: 10, a: 'c'}, {h: 'Name', w: 38}, ...subs.map(x => ({h: `${sshort(x.subject)}\n${x.max}`, w: nw, a: 'c'})), {h: 'Total', w: 19, a: 'c'}, {h: '%', w: 11.5, a: 'c'}, {h: 'Grade', w: 13, a: 'c'}],
         rows: stu.map(x => [x.roll, x.name + (x.initial ? ' ' + x.initial : ''), ...subs.map(sb => cell(x, sb)), x.outof ? `${mfmt(x.total)}/${x.outof}` : '',
           x.pct == null ? '' : (+x.pct < lo ? {v: +x.pct, c: 'red'} : +x.pct), x.grade || '']),
@@ -1489,7 +1525,7 @@ function wire() {
   const sao = $('#sa_other'); if (sao) sao.oninput = () => { S.saOther = sao.value; };
   const msn = $('#ms_note'); if (msn) msn.oninput = () => { S.msNote = msn.value; };
   const mks = [...document.querySelectorAll('.mki')];
-  mks.forEach((el, i) => { el.oninput = () => { const v = el.value.replace(',', '.').replace(/[^\d.]/g, ''); if (v !== el.value) el.value = v; S.mv[el.dataset.id].m = v; S.msDirty = true; S.msLeave = false;
+  mks.forEach((el, i) => { el.oninput = () => { const v = el.value.replace(',', '.').replace(/[^\d.]/g, ''); if (v !== el.value) el.value = v; (el.dataset.hv ? S.hv[el.dataset.hv] : S.mv[el.dataset.id]).m = v; S.msDirty = true; S.msLeave = false;
       el.classList.toggle('bad', v !== '' && !mOk(v, S.ms.max)); };
     el.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); const nx = mks.slice(i + 1).find(m => !m.disabled); if (nx) nx.focus(); else el.blur(); } }; });
   const i = $('#pin'); if (i) {
@@ -1623,8 +1659,9 @@ async function loadExams() { if (!S.ex) S.ex = await rpc('sec_exam_list', {p_pla
   if (!S.exId || !S.ex.some(e => e.id === S.exId)) { const t = todayISO(), past = S.ex.filter(e => e.from && e.from <= t); S.exId = (past[past.length - 1] || S.ex[0] || {}).id; } }
 async function loadBoard() { await loadExams(); S.mb = S.exId ? await rpc('sec_marks_board', {p_exam: S.exId}) : {boss: false, sheets: []}; }
 async function loadSheet() { S.ms = await rpc('sec_mark_sheet', {p_exam: S.exId, p_cs: S.csId}); msFill(); }
-function msFill() { const v = {}; S.ms.students.forEach(x => v[x.id] = {m: x.m == null ? '' : num(x.m), ab: !!x.ab}); S.mv = v; S.msDirty = false; S.msLeave = false; S.msEdit = null; S.msAsk = null; S.msNote = ''; S.msMax = false; }
-async function loadMclass() { S.mc = await rpc('sec_marks_class', {p_exam: S.exId, p_class: S.mcCls}); }
+function msFill() { const v = {}; S.ms.students.forEach(x => v[x.id] = {m: x.m == null ? '' : num(x.m), ab: !!x.ab}); S.mv = v;
+  const h = {}, hm = (S.ms.hm || {}).marks || {}; S.ms.students.forEach(x => { const e = hm[x.id]; h[x.id] = {m: e && !e.ab && e.m != null ? num(e.m) : '', ab: !!(e && e.ab)}; }); S.hv = h; S.msDirty = false; S.msLeave = false; S.msEdit = null; S.msAsk = null; S.msNote = ''; S.msMax = false; }
+async function loadMclass() { S.mc = await rpc('sec_marks_class', {p_exam: S.exId, p_class: S.mcCls}); S.mch = hmCan() && S.mcMode === 'hm' ? await rpc('sec_marks_class_hm', {p_exam: S.exId, p_class: S.mcCls}) : null; }
 async function loadMcard() { S.mcard = await rpc('sec_marks_student', {p_student: S.mcStu}); }
 async function loadDay() {
   if (!S.day) S.day = todayISO();
@@ -1698,7 +1735,7 @@ document.addEventListener('click', async ev => {
     if ((d.go === 'home' || d.go === 'office' || d.go === 'myleave') && isStaff()) await loadMe().catch(() => {});
     return go(d.go === 'office' ? 'home' : d.go);
   }
-  const SAVES = ['saclear', 'clrgo', 'gsave', 'gexitsave', 'gok', 'gnogo', 'gfixgo', 'gexitt', 'gexit', 'savepsheet', 'savepgroup', 'msave', 'mapprove', 'mreturngo', 'mfinal', 'mfixgo', 'mmaxsave', 'mexsave', 'saeditgo', 'savechday', 'addrem', 'delrem', 'savesatt', 'savestu', 'remstu', 'saveclass', 'addsec', 'remsec', 'saveday', 'addhol', 'delhol', 'startmark', 'sendask', 'cancelmine', 'decide', 'cancellv', 'cancelic', 'saverec', 'saveic', 'savepin', 'switch', 'cam', 'savemark', 'relocate'];
+  const SAVES = ['hsave', 'hab', 'saclear', 'clrgo', 'gsave', 'gexitsave', 'gok', 'gnogo', 'gfixgo', 'gexitt', 'gexit', 'savepsheet', 'savepgroup', 'msave', 'mapprove', 'mreturngo', 'mfinal', 'mfixgo', 'mmaxsave', 'mexsave', 'saeditgo', 'savechday', 'addrem', 'delrem', 'savesatt', 'savestu', 'remstu', 'saveclass', 'addsec', 'remsec', 'saveday', 'addhol', 'delhol', 'startmark', 'sendask', 'cancelmine', 'decide', 'cancellv', 'cancelic', 'saverec', 'saveic', 'savepin', 'switch', 'cam', 'savemark', 'relocate'];
   if (S.viewing && SAVES.includes(d.act)) return toast('View only – nothing is saved here. Tap Exit to work as yourself.');
   if (isViewer() && (SAVES.includes(d.act) || ['savep', 'resetpin', 'offp', 'onp', 'saveplace', 'findpoint', 'herepoint', 'viewas'].includes(d.act))) return toast('View only – nothing can be changed here. · చూడటానికి మాత్రమే');
   const keepForm = () => { const f = S.f = S.f || newForm(); ['from', 'to', 'time', 'reason', 'incharge', 'staff'].forEach(k => { const e = $('#f_' + k); if (e) f[k] = e.value; }); return f; };
@@ -1796,6 +1833,16 @@ document.addEventListener('click', async ev => {
         S.ex = null; S.mexEdit = false; await loadBoard(); toast('Saved · సేవ్ అయింది'); return render(true); }
       catch (e) { err(e.message, '#formerr'); } finally { t.disabled = false; } return; }
     case 'msheet': S.csId = d.cs; S.ms = null; go('msheet'); await loadSheet().catch(e => toast(e.message)); return render(true);
+    case 'mmode': S.msMode = d.v; window.scrollTo(0, 0); return render(true);
+    case 'hab': { const v = S.hv[d.id]; v.ab = !v.ab; if (v.ab) v.m = ''; S.msDirty = true; S.msLeave = false; return render(true); }
+    case 'hsave': { const M = S.ms, mx = M.max;
+      const bad = M.students.filter(x => { const v = S.hv[x.id]; return !v.ab && v.m !== '' && !mOk(v.m, mx); });
+      if (bad.length) return toast(`Check the marks of ${bad.map(x => x.name).slice(0, 3).join(', ')} – must be 0 to ${mx}.`);
+      t.disabled = true;
+      try { const r = await rpc('sec_save_hm_marks', {p_exam: S.exId, p_cs: S.csId, p_marks: M.students.map(x => ({id: x.id, m: S.hv[x.id].ab || S.hv[x.id].m === '' ? null : +S.hv[x.id].m, ab: S.hv[x.id].ab}))});
+        await loadSheet(); toast(r.changed ? `Saved – ${r.changed} changed · సేవ్ అయింది` : 'Nothing changed'); return render(true); }
+      catch (e) { toast(e.message); } finally { t.disabled = false; } return; }
+    case 'mcmode': S.mcMode = d.v; if (d.v === 'hm' && !S.mch) { render(true); S.mch = await rpc('sec_marks_class_hm', {p_exam: S.exId, p_class: S.mcCls}).catch(e => { toast(e.message); return null; }); if (!S.mch) S.mcMode = 't'; } return render(true);
     case 'mab': { const v = S.mv[d.id]; v.ab = !v.ab; if (v.ab) v.m = ''; S.msDirty = true; S.msLeave = false; return render(true); }
     case 'msave': { const M = S.ms, send = d.send === '1', mx = M.max;
       const bad = M.students.filter(x => { const v = S.mv[x.id]; return !v.ab && v.m !== '' && !mOk(v.m, mx); });
@@ -1822,7 +1869,7 @@ document.addEventListener('click', async ev => {
     case 'mmaxsave': { const v = ($('#ms_max') || {}).value || ''; t.disabled = true;
       try { await rpc('sec_set_sheet_max', {p_exam: S.exId, p_cs: S.csId, p_max: v ? +v : null}); const keep = S.mv, dirty = S.msDirty; await loadSheet(); if (dirty) { S.mv = keep; S.msDirty = true; } toast('Saved · సేవ్ అయింది'); return render(true); }
       catch (e) { err(e.message, '#formerr'); } finally { t.disabled = false; } return; }
-    case 'mclass': S.mcCls = d.id; S.mc = null; S.mcSort = null; go('mclass'); await loadMclass().catch(e => toast(e.message)); return render(true);
+    case 'mclass': S.mcCls = d.id; S.mc = null; S.mch = null; S.mcSort = null; go('mclass'); await loadMclass().catch(e => toast(e.message)); return render(true);
     case 'mcsort': S.mcSort = d.v; return render(true);
     case 'mcard': S.mcStu = d.id; S.mcardBack = S.view; S.mcard = null; go('mcard'); await loadMcard().catch(e => toast(e.message)); return render(true);
     case 'dl': { const rp = REP[S.view]; if (!rp || !rp.ok()) return toast('Nothing to download yet.');
