@@ -146,6 +146,30 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
 .mkh{display:grid;gap:8px;font-size:12px;font-weight:800;color:var(--mute);padding:8px 0 4px;border-bottom:1px solid #ead9b0;text-align:center}
 .tmk{text-align:center;color:var(--mute);font-weight:700;font-size:15px}.mval.chg,.mki.chg{color:#1a3e8c}.mki.chg{border-color:#1a3e8c;background:#eef3fc}
 .mtab td.rc{background:#fff1c9;font-weight:800}
+html.tc body,html.tc #app{background:#f6f5fb}
+html.tc .card,html.tc .sec,html.tc .lv{background:#fff!important;border:1px solid #ece9f5!important;box-shadow:0 2px 12px rgba(40,30,80,.07)}
+html.tc .sum div{background:#fff!important;border:1px solid #ece9f5!important;box-shadow:0 2px 12px rgba(40,30,80,.07)}
+html.tc .sec h3{color:#1f1a33}html.tc .sec h3::before{background:#0F4D2F!important}
+html.tc .sb i{background:var(--ic)!important;box-shadow:0 6px 12px -6px var(--ic)!important;color:#fff!important}
+html.tc .sgrid .sb:nth-child(6n+1){--ic:#2f9e44}html.tc .sgrid .sb:nth-child(6n+2){--ic:#e03131}html.tc .sgrid .sb:nth-child(6n+3){--ic:#1c7ed6}
+html.tc .sgrid .sb:nth-child(6n+4){--ic:#d6336c}html.tc .sgrid .sb:nth-child(6n+5){--ic:#7048e8}html.tc .sgrid .sb:nth-child(6n+6){--ic:#f08c00}
+html.tc .sb.later i{background:#f1f3f5!important;box-shadow:none!important;border:1.5px dashed #ced4da!important;color:#adb5bd!important}
+html.tc .sb.on i{box-shadow:0 0 0 4px #ffe08a!important}html.tc .sb span{color:#1f1a33}
+.gcard{display:flex;gap:12px;align-items:center}.gcard .av{width:58px;height:58px;border-radius:50%;background:#0F4D2F;color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px;flex:none}
+.gcard b{font-size:20px;display:block}.gcard small{display:block;color:var(--mute);font-size:13.5px}
+.snap{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}.snap div{background:var(--cream);border:1.5px solid var(--gl);border-radius:14px;padding:10px 12px}
+html.tc .snap div{background:#fff;border:1px solid #ece9f5;box-shadow:0 2px 12px rgba(40,30,80,.07)}
+.snap span{display:block;font-size:12.5px;color:var(--mute)}.snap b{font-size:20px}.snap small{display:block;font-size:11.5px;color:var(--mute)}
+.hrow2{display:flex;align-items:center;gap:12px;padding:10px 2px;border:0;border-bottom:1px solid #ead9b0;background:none;width:100%;text-align:left;font:inherit;color:inherit}.hrow2:last-child{border-bottom:0}
+html.tc .hrow2{border-bottom-color:#eee}.hrow2.on{background:#f2f8f4;border-radius:10px}
+.hrow2 i{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-size:20px;flex:none;background:#FFFDF8;box-shadow:inset 0 0 0 1.5px var(--gl)}
+html.tc .hrow2 i{background:var(--ic);box-shadow:none}
+.hrow2 div{flex:1;min-width:0}.hrow2 b{display:block;font-size:15.5px}.hrow2 small{color:var(--mute);font-size:13px}.hrow2 em{font-style:normal;color:var(--mute);font-size:22px}
+.ck{display:grid;grid-template-columns:24px 1fr 54px 54px 58px 58px;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid #eee;font-size:14px}
+.ck.h{font-size:11.5px;font-weight:800;color:var(--mute);text-align:center}.ck input{min-height:42px;padding:4px;text-align:center;font-size:15px;font-weight:700}
+.ck .nmb{text-align:left;font-weight:700;font-size:14px;color:var(--ink);background:none;border:0;padding:0;font-family:inherit}
+.tb{border-radius:9px;border:1.5px solid #cdb67a;background:#fff;min-height:42px;font:inherit;font-size:12.5px;font-weight:800;color:var(--mute)}.tb.ok{background:#e3f4ea;border-color:var(--ok);color:var(--ok)}.tb.no{background:#fdf0dc;border-color:var(--late);color:var(--late)}
+.ckx{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px 0 10px 30px;border-bottom:1px solid #eee}.ckx .full{grid-column:1/3}
 .hds{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 2px}.hdose{min-height:50px;border-radius:10px;border:1.5px solid #cdb67a;background:#fff;font:inherit;font-weight:800;font-size:14px;color:var(--green);line-height:1.15;padding:4px 2px}
 .hdose small{display:block;font-weight:600;font-size:11.5px;color:var(--mute)}.hdose.ok{background:#e3f4ea;border-color:var(--ok)}.hdose.ok small{color:var(--ok)}.hdose.late{background:#fdf0dc;border-color:var(--late)}.hdose.late small{color:var(--late)}.hdose:disabled{opacity:.75}
 .hcard h2{margin:0}.htl{border-left:3px solid #ead9b0;margin:0 0 0 6px;padding:0 0 0 12px}.htl .mini{display:block;border:0;padding:6px 0}.htl small{color:var(--mute)}
@@ -256,7 +280,7 @@ async function token() {
 const SEE_READS = ['sec_me', 'sec_my_leaves', 'sec_day', 'sec_leaves', 'sec_register', 'sec_holiday_list', 'sec_timetable', 'sec_classes', 'sec_class_students', 'sec_class_att', 'sec_school_att', 'sec_student_record',
   'sec_home_day', 'sec_home_class_att', 'sec_exam_list', 'sec_marks_board', 'sec_mark_sheet', 'sec_marks_class', 'sec_marks_student', 'sec_marks_class_hm', 'sec_period_day', 'sec_period_sheet', 'sec_period_register', 'sec_group_get',
   'sec_gate_day', 'sec_gate_entry', 'sec_gate_lists', 'sec_gate_month',
-  'sec_health_lists', 'sec_health_now', 'sec_health_list', 'sec_health_girl', 'sec_health_ep'];
+  'sec_health_lists', 'sec_health_check_class', 'sec_health_checks', 'sec_health_now', 'sec_health_list', 'sec_health_girl', 'sec_health_ep'];
 const VIEW_ONLY = 'View only – nothing is saved here. Tap Exit to work as yourself.';
 async function rpc(name, args) {
   if (S.viewing && name !== 'sec_staff_view') {
@@ -417,9 +441,9 @@ V.home = () => {
   return hdr() + `<div class="pad"><div class="card">${todayCard}</div>${gateBanners()}
     <div class="sec"><h3>My day <span class="te">నా రోజు – step by step</span></h3><div class="sgrid">${attTile}${ct ? stuTiles + outTile + leaveTile : S.me.duty === 'live_in' ? leaveTile : leaveTile + outTile}</div></div>
     ${S.me.gate && S.me.gate.role !== 'boss' ? gateBox() : ''}${S.me.marks_others ? othersBox() : ''}
-    ${S.me.health === 'nurse' ? `<div class="sec"><h3>Girls’ health <span class="te">అమ్మాయిల ఆరోగ్యం</span></h3><div class="sgrid four">${st(0, 'leave', 'Sick girls', 'అనారోగ్యం', S.me.sick_open ? S.me.sick_open + ' sick now' : 'None sick', {on: !!S.me.sick_open, badge: S.me.sick_open || 0, attrs: 'data-go="hsick"'})}${st(0, 'pen', 'Report a sick girl', 'అనారోగ్యం చెప్పండి', '', {attrs: 'data-act="hnew" data-back="home"'})}${st(0, 'people', 'Girls’ health', 'అమ్మాయిల ఆరోగ్యం', 'Class → girl', {attrs: 'data-go="hgirls"'})}${st(0, 'check', 'Check-ups', 'తనిఖీలు', '', {later: 1})}${st(0, 'book', 'Medicine stock', 'మందుల స్టాక్', '', {later: 1})}${st(0, 'calendar', 'Periods (private)', 'వ్యక్తిగతం', '', {later: 1})}</div></div>` : ''}
+    ${S.me.health === 'nurse' ? `<div class="sec"><h3>Girls’ health <span class="te">అమ్మాయిల ఆరోగ్యం</span></h3><div class="sgrid four">${st(0, 'leave', 'Sick girls', 'అనారోగ్యం', S.me.sick_open ? S.me.sick_open + ' sick now' : 'None sick', {on: !!S.me.sick_open, badge: S.me.sick_open || 0, attrs: 'data-go="hsick"'})}${st(0, 'pen', 'Report a sick girl', 'అనారోగ్యం చెప్పండి', '', {attrs: 'data-act="hnew" data-back="home"'})}${st(0, 'people', 'Girls’ health', 'అమ్మాయిల ఆరోగ్యం', 'Class → girl', {attrs: 'data-go="hgirls"'})}${st(0, 'check', 'Check-ups', 'తనిఖీలు', 'Class-wise', {attrs: 'data-go="hcheck"'})}${st(0, 'book', 'Medicine stock', 'మందుల స్టాక్', '', {later: 1})}${st(0, 'calendar', 'Periods (private)', 'వ్యక్తిగతం', '', {later: 1})}</div></div>` : ''}
     ${boss}
-    ${HOME ? `<div class="sec"><h3>Girls <span class="te">అమ్మాయిలు</span></h3><div class="sgrid four">${S.me.girls_att ? st(0, 'people', 'Roll call', 'హాజరు పట్టిక', 'Morning · Night', {on: 1, attrs: 'data-go="sday"'}) : st(0, 'people', 'Roll call', 'హాజరు పట్టిక', '', {later: 1})}${S.me.health === 'warden' ? st(0, 'leave', 'Sick in hostel', 'అనారోగ్యం', S.me.sick_open ? S.me.sick_open + ' sick now' : 'Report · medicines', {on: !!S.me.sick_open, badge: S.me.sick_open || 0, attrs: 'data-go="hsick"'}) : st(0, 'leave', 'Sick in hostel', 'అనారోగ్యం', '', {later: 1})}${st(0, 'door', 'Leave passes', 'సెలవు పాస్', '', {later: 1})}${S.me.gate ? '' : st(0, 'family', 'Visitors', 'సందర్శకులు', '', {later: 1})}</div></div>` : schoolBox()}
+    ${HOME ? `<div class="sec"><h3>Girls <span class="te">అమ్మాయిలు</span></h3><div class="sgrid four">${S.me.girls_att ? st(0, 'people', 'Roll call', 'హాజరు పట్టిక', 'Morning · Night', {on: 1, attrs: 'data-go="sday"'}) : st(0, 'people', 'Roll call', 'హాజరు పట్టిక', '', {later: 1})}${S.me.health === 'warden' ? st(0, 'leave', 'Sick in hostel', 'అనారోగ్యం', S.me.sick_open ? S.me.sick_open + ' sick now' : 'Report · medicines', {on: !!S.me.sick_open, badge: S.me.sick_open || 0, attrs: 'data-go="hsick"'}) : st(0, 'leave', 'Sick in hostel', 'అనారోగ్యం', '', {later: 1})}${st(0, 'door', 'Leave passes', 'సెలవు పాస్', '', {later: 1})}${S.me.gate ? '' : st(0, 'family', 'Visitors', 'సందర్శకులు', '', {later: 1})}</div></div>` : S.me.health === 'nurse' && !(S.me.my_classes || []).length && !S.me.my_periods && !S.me.my_subjects ? '' : schoolBox()}
     <div class="sec"><h3>Information <span class="te">సమాచారం</span></h3><div class="sgrid four">
       ${st(0, 'bell', 'Notices', 'సూచనలు', '', {later: 1})}${HOME ? '' : st(0, 'calendar', 'Holidays', 'సెలవు దినాలు', '', {attrs: 'data-go="hols"'}) + st(0, 'clock', 'Timetable', 'టైమ్‌టేబుల్', '', {attrs: 'data-go="tt"'})}${st(0, 'chart', 'My month', 'నా నెల', '', {later: 1})}</div></div>
     <p class="note" style="text-align:center">Greyed icons are coming soon · బూడిద రంగువి త్వరలో వస్తాయి</p></div>`;
@@ -568,7 +592,7 @@ V.hsick = () => {
   const N = S.hhNow, r = (N && N.role) || (S.me && S.me.health), head = bar('Sick girls · అనారోగ్యం', r === 'warden' ? 'Report a sick girl · give medicines on time' : 'Girls’ health – Nurse Prabhavathi', 'home');
   if (!N) return head + hLoad();
   const canRep = ['nurse', 'boss', 'warden'].includes(r), month = S.hhTab === 'month' && r !== 'warden', M = S.hhMonth;
-  const tiles = `<div class="sgrid four">${canRep ? st(0, 'leave', 'Report a sick girl', 'అనారోగ్యం చెప్పండి', '', {on: 1, attrs: 'data-act="hnew" data-back="hsick"'}) : ''}${r !== 'warden' ? st(0, 'people', 'Girls’ health', 'అమ్మాయిల ఆరోగ్యం', 'Class → girl', {attrs: 'data-go="hgirls"'}) : ''}${r === 'nurse' ? st(0, 'check', 'Check-ups', 'తనిఖీలు', '', {later: 1}) + st(0, 'book', 'Medicine stock', 'మందుల స్టాక్', '', {later: 1}) : ''}</div>`;
+  const tiles = `<div class="sgrid four">${canRep ? st(0, 'leave', 'Report a sick girl', 'అనారోగ్యం చెప్పండి', '', {on: 1, attrs: 'data-act="hnew" data-back="hsick"'}) : ''}${r !== 'warden' ? st(0, 'people', 'Girls’ health', 'అమ్మాయిల ఆరోగ్యం', 'Class → girl', {attrs: 'data-go="hgirls"'}) : ''}${r === 'nurse' ? st(0, 'check', 'Check-ups', 'తనిఖీలు', 'Class-wise', {attrs: 'data-go="hcheck"'}) + st(0, 'book', 'Medicine stock', 'మందుల స్టాక్', '', {later: 1}) : ''}</div>`;
   const seg = r === 'warden' ? '' : `<div class="seg"><button data-act="htab" data-v="now" class="${month ? '' : 'on'}">Sick now (${N.open.length})</button><button data-act="htab" data-v="month" class="${month ? 'on' : ''}">Between dates</button></div>`;
   const body = month ? `<div class="card"><div class="two"><div><label for="hm_from">From · నుండి</label><input id="hm_from" type="date" value="${esc(M ? M.from : '')}" max="${N.today}"></div><div><label for="hm_to">To · వరకు</label><input id="hm_to" type="date" value="${esc(M ? M.to : N.today)}" max="${N.today}"></div></div><button class="btn ghost" data-act="hmonth" style="margin-top:8px">Show · చూపించు</button></div>
       ${!M ? '' : M.eps.length ? `<p class="note">${M.eps.length} illness${M.eps.length > 1 ? 'es' : ''} between ${esc(shortDay(M.from))} and ${esc(shortDay(M.to))}.</p><div class="card" style="padding:4px 12px">${M.eps.map(e => hRow(e, 'hsick')).join('')}</div>` : '<div class="card note">No illness in these days.</div>'}`
@@ -598,21 +622,67 @@ V.hgirls = () => {
 V.hgirl = () => {
   const G = S.hhGirl, head = bar(G ? hName(G.girl) : 'Health record', G ? `${esc(G.girl.class)} · Roll ${G.girl.roll} · Health record` : '', S.hhGirlBack || 'hgirls');
   if (!G) return head + hLoad();
-  const from = S.hhFrom || '', to = S.hhTo || '', eps = hGirlEps(), open = G.eps.filter(e => e.status === 'open'), meds = open.flatMap(e => e.meds.filter(m => m.active));
-  const fu = open.map(e => e.follow_up).filter(Boolean).sort()[0];
-  return head + `<div class="pad"><div class="card"><h2 style="margin-top:0">Now · ఇప్పుడు</h2>
-      <div class="kv"><span>Allergies</span><b style="color:var(--late)">Not yet checked</b></div>
-      <div class="kv"><span>Sick now</span><b>${open.length ? open.map(e => `${esc(e.symptoms.join(', ') || 'Unwell')} (since ${esc(shortDay(e.started_at.slice(0, 10)))})`).join('; ') : 'No'}</b></div>
-      <div class="kv"><span>Medicines now</span><b>${meds.length ? meds.map(m => esc(m.name)).join(', ') : 'None'}</b></div>
-      <div class="kv"><span>Rest in hostel</span><b>${open.filter(e => e.resting).map(hRest).join(', ') || 'No'}</b></div>
-      <div class="kv"><span>Next follow-up</span><b>${fu ? esc(shortDay(fu)) : '–'}</b></div></div>
-    ${['nurse', 'boss'].includes(G.role) ? `<button class="btn gold" data-act="hnew" data-girl="${G.girl.id}" data-n="${esc(G.girl.name + (G.girl.initial ? ' ' + G.girl.initial : '') + ' (' + G.girl.class + ')')}" data-open="${open.length}" data-back="hgirl">+ She is sick · కొత్త అనారోగ్యం</button>` : ''}
-    <h3 class="h3">Illnesses · అనారోగ్యాలు (${eps.length}${eps.length !== G.eps.length ? ' of ' + G.eps.length : ''})</h3>
+  const g = G.girl, from = S.hhFrom || '', to = S.hhTo || '', eps = hGirlEps(), open = G.eps.filter(e => e.status === 'open'), meds = G.eps.flatMap(e => e.meds.map(m => ({...m, ep: e})));
+  const now = meds.filter(m => m.active), lc = (G.checks || [])[0], sec = S.hhSec || 'ill', ini = (g.name[0] || '') + (g.initial ? g.initial[0] : (g.name.split(' ')[1] || '')[0] || '');
+  const lastOf = k => (G.checks || []).find(c => c[k] != null);
+  const lh = lastOf('h'), lw = lastOf('w'), le = lastOf('eyes_ok'), lt = lastOf('teeth_ok');
+  const row = (k, ic, icon, t, sub, act) => `<button class="hrow2 ${sec === k ? 'on' : ''}" style="--ic:${ic}" ${act || `data-act="hgsec" data-k="${k}"`}><i>${icon}</i><div><b>${t}</b><small>${sub}</small></div><em>›</em></button>`;
+  let body = '';
+  if (sec === 'ill') body = `<h3 class="h3">Sickness & treatment · అనారోగ్యాలు (${eps.length}${eps.length !== G.eps.length ? ' of ' + G.eps.length : ''})</h3>
     <div class="card"><div class="two"><div><label for="hg_from">From</label><input id="hg_from" type="date" value="${esc(from)}" max="${G.today}"></div><div><label for="hg_to">To</label><input id="hg_to" type="date" value="${esc(to)}" max="${G.today}"></div></div>
       <div class="two"><button class="btn ghost" data-act="hgfilter">Show these days</button><button class="btn ghost" data-act="hgall">Whole history</button></div></div>
-    ${eps.length ? `<div class="card" style="padding:4px 12px">${eps.map(e => hRow(e, 'hgirl')).join('')}</div>` : '<div class="card note">No illness recorded' + (from || to ? ' in these days' : '') + '.</div>'}
-    <p class="note">Check-ups, allergies, vaccinations, hospital bills and documents come in the next steps. Periods will be private – only the nurse and the main office.</p></div>`;
+    ${eps.length ? `<div class="card" style="padding:4px 12px">${eps.map(e => hRow(e, 'hgirl')).join('')}</div>` : '<div class="card note">No illness recorded' + (from || to ? ' in these days' : '') + '.</div>'}`;
+  if (sec === 'chk') body = `<h3 class="h3">Check-ups · తనిఖీలు (${(G.checks || []).length})</h3>${(G.checks || []).length ? `<div class="card mtab"><table><thead><tr><th class="st">Day</th><th>Height<br>cm</th><th>Weight<br>kg</th><th>Eyes</th><th>Teeth</th></tr></thead><tbody>
+      ${G.checks.map(c => `<tr><td class="st">${esc(shortDay(c.day))}${c.note ? `<br><small>${esc(c.note)}</small>` : ''}</td><td>${c.h != null ? num(c.h) : '–'}</td><td>${c.w != null ? num(c.w) : '–'}</td><td class="${c.eyes_ok === false ? 'lo' : ''}">${hOk(c.eyes_ok)}${c.eye_r || c.eye_l ? `<br><small>R ${esc(c.eye_r || '–')} · L ${esc(c.eye_l || '–')}</small>` : ''}</td><td class="${c.teeth_ok === false ? 'lo' : ''}">${hOk(c.teeth_ok)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="card note">No check-up yet. The nurse enters them class-wise in Check-ups.</div>'}`;
+  if (sec === 'med') body = `<h3 class="h3">Medicines & doses · మందులు (${meds.length})</h3>${meds.length ? `<div class="card">${meds.map(m => `<div class="mini" style="display:block"><b>💊 ${hMedLine(m)}</b><br><small>${hNo(m.ep.no)} · ${esc(shortDay(m.from))} – ${m.stopped_on ? 'stopped ' + esc(shortDay(m.stopped_on)) : m.to ? esc(shortDay(m.to)) : '…'}${m.by ? ' · ' + esc(m.by) : ''}${m.active ? ' · <b style="color:var(--ok)">giving now</b>' : ''}</small></div>`).join('')}</div>` : '<div class="card note">No medicine written.</div>'}`;
+  return head + `<div class="pad"><div class="card gcard"><div class="av">${esc(ini.toUpperCase())}</div><div><b>${hName(g)}</b><small>${esc(g.class)} · Roll ${g.roll} · Girls Home and School</small><small>Allergies: <b style="font-size:13.5px;color:var(--late);display:inline">Not yet checked</b></small></div></div>
+    <div class="snap"><div><span>Weight</span><b>${lw ? num(lw.w) + ' kg' : '–'}</b><small>${lw ? 'Check-up ' + esc(shortDay(lw.day)) : 'No check-up yet'}</small></div><div><span>Height</span><b>${lh ? num(lh.h) + ' cm' : '–'}</b><small>${lh ? 'Check-up ' + esc(shortDay(lh.day)) : 'No check-up yet'}</small></div>
+      <div><span>Eyes</span><b style="font-size:17px;color:${le && le.eyes_ok === false ? 'var(--late)' : 'inherit'}">${le ? hOk(le.eyes_ok) + (le.eye_r || le.eye_l ? ` · R ${esc(le.eye_r || '–')} L ${esc(le.eye_l || '–')}` : '') : '–'}</b><small>${le ? esc(shortDay(le.day)) : 'Not checked'}</small></div>
+      <div><span>Teeth</span><b style="font-size:17px;color:${lt && lt.teeth_ok === false ? 'var(--late)' : 'inherit'}">${lt ? hOk(lt.teeth_ok) : '–'}</b><small>${lt ? esc(shortDay(lt.day)) : 'Not checked'}</small></div></div>
+    ${['nurse', 'boss'].includes(G.role) ? `<button class="btn gold" data-act="hnew" data-girl="${g.id}" data-n="${esc(g.name + (g.initial ? ' ' + g.initial : '') + ' (' + g.class + ')')}" data-open="${open.length}" data-back="hgirl" style="margin:0 0 12px">+ She is sick · కొత్త అనారోగ్యం</button>` : ''}
+    <div class="card" style="padding:4px 12px">
+      ${row('ill', '#e03131', '🤒', 'Sickness & treatment', open.length ? `Open: ${esc(open.map(e => (e.symptoms.join(', ') || 'Unwell')).join('; '))} – since ${esc(shortDay(open[0].started_at.slice(0, 10)))}` : `${G.eps.length} illness${G.eps.length === 1 ? '' : 'es'} recorded`)}
+      ${row('chk', '#2f9e44', '📏', 'Check-ups', lc ? `Height, weight, eyes, teeth · last ${esc(shortDay(lc.day))}` : 'Height, weight, eyes, teeth · none yet')}
+      ${row('med', '#1c7ed6', '💊', 'Medicines & doses given', now.length ? esc(now.map(m => m.name).join(', ')) + ' – giving now' : `${meds.length} written`)}
+      ${row('per', '#d6336c', '🔒', 'Periods (private)', 'Only the nurse and the main office · step 4', 'data-act="later" data-msg="Periods come in step 4 – private: only the nurse and the main office."')}
+      ${row('hosp', '#7048e8', '🏥', 'Hospital visits & bills', `${G.eps.reduce((a, e) => a + (e.visits || 0), 0)} visit(s) inside the illnesses · bills in step 3`, 'data-act="later" data-msg="Hospital bills come in step 3. Visits are inside each illness now."')}
+      ${row('doc', '#f08c00', '📄', 'Admission record & documents', 'Step 3', 'data-act="later" data-msg="Admission record, allergies, vaccinations and documents come in step 3."')}</div>
+    ${body}
+    <p class="note">The Health report (PDF / Excel at the top) has her illnesses, medicines and check-ups. Periods will never be in it.</p></div>`;
 };
+const hOk = v => v === true ? 'OK' : v === false ? 'Check' : '–';
+V.hcheck = () => {
+  const O = S.ckAll, head = bar('Check-ups · తనిఖీలు', 'Height, weight, eyes, teeth – class-wise', S.ckBack || 'home');
+  if (!O) return head + hLoad();
+  const day = S.ckDay || O.today, on = O.days.filter(x => x.day === day);
+  return head + `<div class="pad"><div class="card"><label for="ck_day">Check-up day · రోజు</label><input id="ck_day" type="date" value="${esc(day)}" max="${O.today}">
+      <p class="note" style="margin:6px 0 0">Choose the class. You can also write a check-up done earlier from the paper (last 4 months).</p></div>
+    <div class="sgrid four">${O.classes.map(c => { const d = on.find(x => x.class_id === c.id);
+      return `<button class="sb ${d ? 'done' : ''}" data-act="ckopen" data-id="${c.id}"><i>${esc(c.name.replace(/[a-z]+$/, ''))}</i><span>${esc(c.name)}</span><small>${d ? `${d.done}/${c.girls} done${d.need ? ` · ${d.need} check` : ''}` : `${c.girls} girls`}</small></button>`; }).join('')}</div>
+    ${O.days.length ? `<h3 class="h3">Check-ups so far · ఇప్పటివరకు</h3><div class="card" style="padding:4px 12px">${O.days.map(x => `<button class="row" data-act="ckopen" data-id="${x.class_id}" data-day="${x.day}"><div class="nm"><b>${esc(x.class)} · ${esc(dayText(x.day))}</b><small>${x.done}/${x.girls} girls${x.need ? ` · <span style="color:var(--late)">${x.need} need a check</span>` : ''}</small></div></button>`).join('')}</div>` : '<div class="card note">No check-ups yet.</div>'}</div>`;
+};
+V.hcks = () => {
+  const C = S.ck, head = bar(C ? `Check-ups – ${esc(C.class.name)}` : 'Check-ups', C ? `${esc(dayText(C.day))} · Nurse Prabhavathi` : '', 'hcheck');
+  if (!C) return head + hLoad();
+  const ed = C.role === 'nurse' && !S.viewing, V2 = S.ckV, T = C.students.length;
+  const has = id => { const v = V2[id]; return v.h !== '' || v.w !== '' || v.eyes_ok != null || v.teeth_ok != null; };
+  const done = C.students.filter(x => has(x.id)).length, need = C.students.filter(x => V2[x.id].eyes_ok === false || V2[x.id].teeth_ok === false).length;
+  const ws = C.students.map(x => +V2[x.id].w).filter(n => n > 0), avg = ws.length ? ws.reduce((a, b) => a + b, 0) / ws.length : null;
+  const tb = (x, k) => { const v = V2[x.id][k]; return `<button class="tb ${v === true ? 'ok' : v === false ? 'no' : ''}" ${ed ? `data-act="cktog" data-id="${x.id}" data-k="${k}"` : 'disabled'} aria-label="${k === 'eyes_ok' ? 'Eyes' : 'Teeth'} ${esc(x.name)}">${hOk(v)}</button>`; };
+  const rows = C.students.map(x => { const v = V2[x.id], l = x.last || {}, more = S.ckMore === x.id;
+    return `<div class="ck"><span class="roll" style="width:24px;height:24px;font-size:12px">${x.roll}</span><button class="nmb" data-act="ckmore" data-id="${x.id}">${esc(x.name)}${x.initial ? ' ' + esc(x.initial) : ''}${v.note || v.eye_r || v.eye_l ? ' ✎' : ''}</button>
+      <input data-ck="h" data-id="${x.id}" inputmode="decimal" maxlength="5" value="${esc(v.h)}" placeholder="${l.h != null ? esc(num(l.h)) : 'cm'}" ${ed ? '' : 'disabled'} aria-label="Height of ${esc(x.name)}">
+      <input data-ck="w" data-id="${x.id}" inputmode="decimal" maxlength="5" value="${esc(v.w)}" placeholder="${l.w != null ? esc(num(l.w)) : 'kg'}" ${ed ? '' : 'disabled'} aria-label="Weight of ${esc(x.name)}">${tb(x, 'eyes_ok')}${tb(x, 'teeth_ok')}</div>
+      ${more ? `<div class="ckx"><div><label>Eye right</label><input data-ck="eye_r" data-id="${x.id}" maxlength="12" value="${esc(v.eye_r)}" placeholder="e.g. 6/6" ${ed ? '' : 'disabled'}></div><div><label>Eye left</label><input data-ck="eye_l" data-id="${x.id}" maxlength="12" value="${esc(v.eye_l)}" placeholder="e.g. 6/9" ${ed ? '' : 'disabled'}></div>
+        <div class="full"><label>Note</label><input data-ck="note" data-id="${x.id}" maxlength="300" value="${esc(v.note)}" placeholder="e.g. Cavity in a back tooth – dentist" ${ed ? '' : 'disabled'}></div>${l.day ? `<small class="note full">Last check-up ${esc(shortDay(l.day))}: ${l.h != null ? num(l.h) + ' cm' : '–'} · ${l.w != null ? num(l.w) + ' kg' : '–'} · eyes ${hOk(l.eyes_ok)} · teeth ${hOk(l.teeth_ok)}</small>` : ''}</div>` : ''}`; }).join('');
+  return head + `<div class="pad"><div class="sum" style="grid-template-columns:repeat(3,1fr)"><div><b>${done}/${T}</b><span>Done</span></div><div><b style="color:${need ? 'var(--late)' : 'inherit'}">${need}</b><span>Need a check</span></div><div><b>${avg == null ? '–' : num(Math.round(avg * 10) / 10)}</b><span>Avg kg</span></div></div>
+    <p class="note" style="margin:0 2px 8px">${ed ? 'Type height (cm) and weight (kg). Tap Eyes and Teeth: once for <b>OK</b>, again for <b>Check</b> (needs a doctor), again to clear. Tap a name for eye numbers and a note. Grey numbers are her last check-up.' : 'View only – the nurse enters check-ups.'}</p>
+    <div class="card" style="padding:4px 10px"><div class="ck h"><span></span><span style="text-align:left">Name</span><span>Height cm</span><span>Weight kg</span><span>Eyes</span><span>Teeth</span></div>${rows}</div>
+    ${ed ? `<div class="savebar"><button class="btn gold big" data-act="cksave">Save check-ups · సేవ్</button></div>` : ''}</div>`;
+};
+async function loadCk() { const C = S.ck = await rpc('sec_health_check_class', {p_class: S.ckCls, p_day: S.ckDay || null}); S.ckDay = C.day;
+  S.ckV = {}; C.students.forEach(x => { const c = x.c || {}; S.ckV[x.id] = {h: c.h != null ? num(c.h) : '', w: c.w != null ? num(c.w) : '', eyes_ok: c.eyes_ok ?? null, teeth_ok: c.teeth_ok ?? null, eye_r: c.eye_r || '', eye_l: c.eye_l || '', note: c.note || ''}; });
+  S.ckDirty = false; S.ckLeave = false; S.ckMore = null; }
 const hGirlEps = () => { const G = S.hhGirl, from = S.hhFrom || '', to = S.hhTo || '';
   return G.eps.filter(e => (!from || (e.closed_on || G.today) >= from) && (!to || e.started_at.slice(0, 10) <= to)); };
 V.hep = () => {
@@ -660,6 +730,7 @@ async function hOpen(v, replace) {
   try {
     if (v === 'hsick') { S.hhAsk = null; go('hsick', replace); S.hhNow = await rpc('sec_health_now');
       if (S.hhTab === 'month' && S.hhMonth) S.hhMonth = await rpc('sec_health_list', {p_from: S.hhMonth.from, p_to: S.hhMonth.to}); return render(true); }
+    if (v === 'hcheck') { S.ck = null; go('hcheck', replace); S.ckAll = await rpc('sec_health_checks'); return render(true); }
     if (v === 'hgirls') { go('hgirls', replace); if (!S.hhLists) S.hhLists = await rpc('sec_health_lists'); return render(true); }
     if (v === 'hgirl') { if (S.hhGirl && S.hhGirl.girl.id !== S.hhGid) S.hhGirl = null; go('hgirl', replace); S.hhGirl = await rpc('sec_health_girl', {p_student: S.hhGid}); hSeen(S.hhGid, null, 'opened'); return render(true); }
     if (v === 'hep') { S.hhAdd = null; S.hhAsk = null; if (S.hhEp && S.hhEp.id !== S.hhEid) S.hhEp = null; go('hep', replace); await loadHep(); hSeen(S.hhEp.student_id, S.hhEid, 'opened'); return render(true); }
@@ -697,7 +768,7 @@ V.office = () => {
       ${tile('leaves', 'leave', 'Leaves & permissions', 'సెలవులు, అనుమతులు', {badge: waiting || 0})}
       ${tile('staff', 'people', 'Staff list', 'సిబ్బంది జాబితా')}
       ${isViewer() ? '' : tile('preview', 'phone', 'See staff app', 'సిబ్బంది యాప్')}${S.me && S.me.gate ? tile('gate', 'gate', 'Gate register', 'గేట్ రిజిస్టర్', {sub: `${S.me.gate.inside} inside · ${S.me.gate.today} today`, badge: S.me.gate.waiting || 0}) : ''}</div></div>
-    ${HOME ? `<div class="sec sec-blue"><h3>Girls <span class="te">అమ్మాయిలు</span></h3><div class="sgrid four">${tile('', 'people', 'Girls register', 'అమ్మాయిల జాబితా', {later: 1})}${tile('sday', 'check', 'Roll call', 'హాజరు పట్టిక', {sub: 'Girls · class-wise'})}${S.me.health ? tile('hsick', 'leave', 'Sick in hostel', 'అనారోగ్యం', {badge: S.me.sick_open || 0, sub: S.me.sick_open ? S.me.sick_open + ' sick now' : 'Nurse Prabhavathi'}) : tile('', 'leave', 'Sick in hostel', 'అనారోగ్యం', {later: 1})}${tile('', 'door', 'Leave passes', 'సెలవు పాస్', {later: 1})}</div></div>` : schoolBoxes(p) + (S.me && S.me.health ? `<div class="sec sec-orange"><h3>Girls’ health <span class="te">అమ్మాయిల ఆరోగ్యం</span></h3><div class="sgrid four">${tile('hsick', 'leave', 'Sick girls', 'అనారోగ్యం', {badge: S.me.sick_open || 0, sub: S.me.sick_open ? S.me.sick_open + ' sick now' : 'Nurse Prabhavathi'})}${tile('hgirls', 'people', 'Girls’ health', 'అమ్మాయిల ఆరోగ్యం', {sub: 'Class → girl'})}</div></div>` : '')}
+    ${HOME ? `<div class="sec sec-blue"><h3>Girls <span class="te">అమ్మాయిలు</span></h3><div class="sgrid four">${tile('', 'people', 'Girls register', 'అమ్మాయిల జాబితా', {later: 1})}${tile('sday', 'check', 'Roll call', 'హాజరు పట్టిక', {sub: 'Girls · class-wise'})}${S.me.health ? tile('hsick', 'leave', 'Sick in hostel', 'అనారోగ్యం', {badge: S.me.sick_open || 0, sub: S.me.sick_open ? S.me.sick_open + ' sick now' : 'Nurse Prabhavathi'}) : tile('', 'leave', 'Sick in hostel', 'అనారోగ్యం', {later: 1})}${tile('', 'door', 'Leave passes', 'సెలవు పాస్', {later: 1})}</div></div>` : schoolBoxes(p) + (S.me && S.me.health ? `<div class="sec sec-orange"><h3>Girls’ health <span class="te">అమ్మాయిల ఆరోగ్యం</span></h3><div class="sgrid four">${tile('hsick', 'leave', 'Sick girls', 'అనారోగ్యం', {badge: S.me.sick_open || 0, sub: S.me.sick_open ? S.me.sick_open + ' sick now' : 'Nurse Prabhavathi'})}${tile('hgirls', 'people', 'Girls’ health', 'అమ్మాయిల ఆరోగ్యం', {sub: 'Class → girl'})}${tile('hcheck', 'check', 'Check-ups', 'తనిఖీలు', {sub: 'Class-wise'})}</div></div>` : '')}
     ${isViewer() ? '' : `<div class="sec sec-grey"><h3>Settings <span class="te">సెట్టింగ్స్</span></h3><div class="sgrid">
       ${tile('place', 'pin', 'School location & times', 'లొకేషన్, సమయాలు', {sub: 'In by ' + esc(hhmm12((p.check_in || '09:15').slice(0, 5)))})}${isOwner() && !isViewer() ? tile('plan', 'chart', 'Our plan', 'ప్రణాళిక', {sub: 'Started · Working · Completed'}) : ''}</div></div>`}
   </div>`;
@@ -1634,8 +1705,18 @@ const REP = {
       sections: [{heading: 'Illnesses', cols: [{h: 'No', w: 16, a: 'c'}, {h: 'Started', w: 24}, {h: 'What', w: 48}, {h: '°F', w: 12, a: 'c'}, {h: 'Rest in hostel', w: 28}, {h: 'Doctor visits', w: 16, a: 'c'}, {h: 'How it ended', w: 40}],
         rows: eps.map(e => [hNo(e.no), shortDay(e.started_at.slice(0, 10)), (e.symptoms.join(', ') || 'Unwell') + (e.details ? ' – ' + e.details : ''), e.temp ? num(e.temp) : '', hRest(e), e.visits || '', e.status === 'open' ? {v: 'Open', c: 'amber'} : `${e.outcome || 'Closed'} (${shortDay(e.closed_on)})`])},
         {heading: 'Medicines', cols: [{h: 'Illness', w: 16, a: 'c'}, {h: 'Medicine', w: 48}, {h: 'How much', w: 26}, {h: 'When', w: 34}, {h: 'From – to', w: 34}, {h: 'Written by', w: 30}],
-        rows: eps.flatMap(e => e.meds.map(m => [hNo(e.no), m.name + (m.strength ? ' ' + m.strength : ''), m.dose || '', hWhen(m), `${shortDay(m.from)} – ${m.stopped_on ? 'stopped ' + shortDay(m.stopped_on) : m.to ? shortDay(m.to) : '…'}`, m.by || '']))}],
+        rows: eps.flatMap(e => e.meds.map(m => [hNo(e.no), m.name + (m.strength ? ' ' + m.strength : ''), m.dose || '', hWhen(m), `${shortDay(m.from)} – ${m.stopped_on ? 'stopped ' + shortDay(m.stopped_on) : m.to ? shortDay(m.to) : '…'}`, m.by || '']))},
+        {heading: 'Check-ups', cols: [{h: 'Day', w: 30}, {h: 'Height cm', w: 22, a: 'c'}, {h: 'Weight kg', w: 22, a: 'c'}, {h: 'Eyes', w: 30, a: 'c'}, {h: 'Teeth', w: 18, a: 'c'}, {h: 'Note', w: 60}],
+          rows: (G.checks || []).filter(c => (!S.hhFrom || c.day >= S.hhFrom) && (!S.hhTo || c.day <= S.hhTo)).map(c => [shortDay(c.day), c.h ?? '', c.w ?? '', hOk(c.eyes_ok) + (c.eye_r || c.eye_l ? ` (R ${c.eye_r || '–'} L ${c.eye_l || '–'})` : ''), hOk(c.teeth_ok), c.note || ''])}],
       notes: ['Confidential – for the girl’s care only. Periods are kept in a separate private record.', 'Prepared by: ______________________ (Nurse)          Checked by: ______________________']};
+  }},
+  hcks: {ok: () => !!S.ck, make: () => {
+    const C = S.ck, ok = v => v === true ? 'OK' : v === false ? {v: 'Check', c: 'amber'} : '';
+    return {title: `Check-ups – ${C.class.name} class – ${dayText(C.day)}`, sheet: 'Check-ups', file: `Check-ups ${C.class.name} ${C.day}`, head: HHEAD,
+      sub: 'Height, weight, eyes, teeth · Nurse Prabhavathi',
+      sections: [{cols: [{h: 'Roll', w: 12, a: 'c'}, {h: 'Name', w: 48}, {h: 'Height cm', w: 20, a: 'c'}, {h: 'Weight kg', w: 20, a: 'c'}, {h: 'Eyes', w: 16, a: 'c'}, {h: 'Eye R / L', w: 22, a: 'c'}, {h: 'Teeth', w: 16, a: 'c'}, {h: 'Note', w: 50}],
+        rows: C.students.map(x => { const v = S.ckV[x.id]; return [x.roll, x.name + (x.initial ? ' ' + x.initial : ''), v.h === '' ? '' : +v.h, v.w === '' ? '' : +v.w, ok(v.eyes_ok), v.eye_r || v.eye_l ? `${v.eye_r || '–'} / ${v.eye_l || '–'}` : '', ok(v.teeth_ok), v.note || '']; })}],
+      notes: ['Check = needs a doctor’s check.', 'Checked by: ______________________ (Nurse)']};
   }},
   hep: {ok: () => !!S.hhEp, make: () => {
     const E = S.hhEp, nm = E.name + (E.initial ? ' ' + E.initial : '');
@@ -1706,7 +1787,7 @@ V.place = () => {
 
 /* ---------- moving between screens ---------- */
 async function render(keep) {
-  const y = window.scrollY, app = $('#app'); app.classList.toggle('viewing', !!S.viewing);
+  const y = window.scrollY, app = $('#app'); app.classList.toggle('viewing', !!S.viewing); document.documentElement.classList.toggle('tc', !!(S.me && S.me.theme === 'colour'));
   let html = V[S.view](); const rp = REP[S.view]; if (rp && rp.ok()) html = html.replace('<div class="pad">', '<div class="pad">' + dlBar());
   app.innerHTML = tr((S.viewing ? vaBar() : '') + html); window.scrollTo(0, keep ? y : 0); wire();
   document.querySelectorAll('img[data-photo]').forEach(async im => { const u = await photoUrl(im.dataset.photo).catch(() => null); if (u) im.src = u; else im.replaceWith(Object.assign(document.createElement('p'), {className: 'note', textContent: 'Photo not available.'})); });
@@ -1722,7 +1803,7 @@ window.addEventListener('popstate', () => { if (S.view === 'mark') { stopCam(); 
   if (S.me && ['psheet', 'preg', 'pgroup'].includes(S.view)) { S.view = S.view === 'pgroup' && S.pgBack === 'psheet' ? 'psheet' : 'pday'; render();
     (S.view === 'pday' ? loadPday() : loadPsheet()).then(() => ['pday', 'psheet'].includes(S.view) && render(true)).catch(() => {}); return; }
   if (S.view === 'pday' && S.me) { S.view = 'home'; render(); loadMe().then(() => S.view === 'home' && render(true)).catch(() => {}); return; }
-  if (S.me && ['hsick', 'hgirls', 'hgirl', 'hep', 'hnew'].includes(S.view)) { stopCam(); const t = {hsick: 'home', hgirls: S.hhGirlsBack || 'hsick', hgirl: S.hhGirlBack || 'hgirls', hep: S.hhEpBack || 'hsick', hnew: S.hhNewBack || 'hsick'}[S.view];
+  if (S.me && ['hsick', 'hgirls', 'hgirl', 'hep', 'hnew', 'hcheck', 'hcks'].includes(S.view)) { stopCam(); const t = {hcheck: S.ckBack || 'home', hcks: 'hcheck', hsick: 'home', hgirls: S.hhGirlsBack || 'hsick', hgirl: S.hhGirlBack || 'hgirls', hep: S.hhEpBack || 'hsick', hnew: S.hhNewBack || 'hsick'}[S.view];
     if (t === 'home') { S.view = 'home'; render(); loadMe().then(() => S.view === 'home' && render(true)).catch(() => {}); } else hOpen(t, true); return; }
   if (S.me && S.view === 'msheet') { S.view = 'marks'; render(); loadBoard().then(() => S.view === 'marks' && render(true)).catch(() => {}); return; }
   if (S.me && S.view !== 'home') { S.view = S.view === 'mcard' ? (S.mcardBack || 'mclass') : S.view === 'mclass' ? 'marks' : S.view === 'child' ? (S.chBack || 'satt') : S.view === 'satt' ? (S.saBack || 'home') : S.view === 'editstu' ? 'students' : S.view === 'students' ? (S.stuBack || 'home') : S.view === 'editclass' ? 'classes' : S.view === 'setday' ? (S.sd ? S.sd.back : 'att') : S.view === 'pmonth' ? 'month' : S.view === 'month' ? 'att' : S.view === 'who' ? 'att' : S.view === 'editp' ? 'staff' : ['record', 'incharge'].includes(S.view) ? 'leaves' : S.view === 'ask' && isStaff() ? 'myleave' : 'home'; render(); } });
@@ -1743,6 +1824,8 @@ function wire() {
   const m = $('#mob'); if (m) m.focus();
   const cam = $('#cam'); if (cam) cam.onchange = () => cam.files && cam.files[0] && takePhoto(cam.files[0]);
   const vid = $('#vid'); if (vid && S.camStream) { vid.srcObject = S.camStream; vid.play().catch(() => {}); }
+  document.querySelectorAll('[data-ck]').forEach(el => { el.oninput = () => { const k = el.dataset.ck, v = ['h', 'w'].includes(k) ? el.value.replace(',', '.').replace(/[^\d.]/g, '') : el.value;
+    if (v !== el.value) el.value = v; if (S.ckV && S.ckV[el.dataset.id]) { S.ckV[el.dataset.id][k] = v; S.ckDirty = true; S.ckLeave = false; } }; });
   document.querySelectorAll('[data-hf]').forEach(el => { el.oninput = el.onchange = () => { if (S.hhF) S.hhF[el.dataset.hf] = el.value; }; });
   document.querySelectorAll('[data-ha]').forEach(el => { el.oninput = el.onchange = () => { if (S.hhAdd) S.hhAdd[el.dataset.ha] = el.value; }; });
   document.querySelectorAll('[data-gf]').forEach(el => { el.oninput = el.onchange = () => { const k = el.dataset.gf, v = el.type === 'checkbox' ? el.checked : el.value; const was = S.gf[k]; S.gf[k] = v;
@@ -1919,7 +2002,9 @@ document.addEventListener('click', async ev => {
     if (d.go === 'incharge') S.f = newForm();
     if (d.go === 'myclass' && (S.me.my_classes || []).length === 1) { S.clsId = S.me.my_classes[0].id; S.stuBack = 'home'; S.stu = null; S.confirmId = null;
       go('students'); await loadStu().catch(e => toast(e.message)); return render(true); }
-    if (['hsick', 'hgirls', 'hgirl', 'hep'].includes(d.go)) { if (d.go === 'hgirls' && ['home', 'hsick'].includes(S.view)) S.hhGirlsBack = S.view; return hOpen(d.go); }
+    if (d.go === 'hcheck' && S.view === 'hcks' && S.ckDirty && !S.ckLeave) { S.ckLeave = true; return toast('Not saved. Tap Save – or tap Back again to leave without saving.'); }
+    if (d.go === 'hcheck' && ['home', 'hsick'].includes(S.view)) S.ckBack = S.view;
+    if (['hsick', 'hgirls', 'hgirl', 'hep', 'hcheck'].includes(d.go)) { if (d.go === 'hgirls' && ['home', 'hsick'].includes(S.view)) S.hhGirlsBack = S.view; return hOpen(d.go); }
     if (d.go === 'plan') { S.plan = null; S.planNote = null; go('plan'); S.plan = await rpc('sec_plan_list', {p_place: PLACE}).catch(e => { toast(e.message); return null; }); return render(true); }
     if (d.go === 'hols') { S.hols = null; go('hols'); S.hols = await rpc('sec_holiday_list', {p_place: PLACE}).catch(e => { toast(e.message); return null; }); return render(true); }
     if (d.go === 'tt') { S.ttMode = null; S.ttDow = null; go('tt'); await loadTt().catch(e => toast(e.message)); return render(true); }
@@ -1946,7 +2031,7 @@ document.addEventListener('click', async ev => {
     if ((d.go === 'home' || d.go === 'office' || d.go === 'myleave') && isStaff()) await loadMe().catch(() => {});
     return go(d.go === 'office' ? 'home' : d.go);
   }
-  const SAVES = ['hnsave', 'hdsave', 'hdpick', 'hasave', 'hreopen', 'planst', 'plannotesave', 'hsave', 'hab', 'saclear', 'clrgo', 'gsave', 'gexitsave', 'gok', 'gnogo', 'gfixgo', 'gexitt', 'gexit', 'savepsheet', 'savepgroup', 'msave', 'mapprove', 'mreturngo', 'mfinal', 'mfixgo', 'mmaxsave', 'mexsave', 'saeditgo', 'savechday', 'addrem', 'delrem', 'savesatt', 'savestu', 'remstu', 'saveclass', 'addsec', 'remsec', 'saveday', 'addhol', 'delhol', 'startmark', 'sendask', 'cancelmine', 'decide', 'cancellv', 'cancelic', 'saverec', 'saveic', 'savepin', 'switch', 'cam', 'savemark', 'relocate'];
+  const SAVES = ['cksave', 'cktog', 'hnsave', 'hdsave', 'hdpick', 'hasave', 'hreopen', 'planst', 'plannotesave', 'hsave', 'hab', 'saclear', 'clrgo', 'gsave', 'gexitsave', 'gok', 'gnogo', 'gfixgo', 'gexitt', 'gexit', 'savepsheet', 'savepgroup', 'msave', 'mapprove', 'mreturngo', 'mfinal', 'mfixgo', 'mmaxsave', 'mexsave', 'saeditgo', 'savechday', 'addrem', 'delrem', 'savesatt', 'savestu', 'remstu', 'saveclass', 'addsec', 'remsec', 'saveday', 'addhol', 'delhol', 'startmark', 'sendask', 'cancelmine', 'decide', 'cancellv', 'cancelic', 'saverec', 'saveic', 'savepin', 'switch', 'cam', 'savemark', 'relocate'];
   if (S.viewing && SAVES.includes(d.act)) return toast('View only – nothing is saved here. Tap Exit to work as yourself.');
   if (isViewer() && (SAVES.includes(d.act) || ['savep', 'resetpin', 'offp', 'onp', 'saveplace', 'findpoint', 'herepoint', 'viewas'].includes(d.act))) return toast('View only – nothing can be changed here. · చూడటానికి మాత్రమే');
   const keepForm = () => { const f = S.f = S.f || newForm(); ['from', 'to', 'time', 'reason', 'incharge', 'staff'].forEach(k => { const e = $('#f_' + k); if (e) f[k] = e.value; }); return f; };
@@ -2059,8 +2144,19 @@ document.addEventListener('click', async ev => {
         if (S.me.health === 'nurse') { S.hhEid = r.id; S.hhEpBack = S.hhNewBack === 'hgirl' ? 'hgirl' : 'hsick'; return hOpen('hep', true); }
         return S.hhNewBack === 'hgirl' ? hOpen('hgirl', true) : hOpen('hsick', true); }
       catch (e) { err(e.message, '#formerr'); } finally { t.disabled = false; } return; }
+    case 'hgsec': S.hhSec = d.k; render(true); { const h = document.querySelectorAll('.h3'); if (h.length) h[h.length - 1].scrollIntoView({behavior: 'smooth', block: 'start'}); } return;
+    case 'ckopen': { const day = d.day || (($('#ck_day') || {}).value) || null; if (day && S.ckAll && day > S.ckAll.today) return toast('That day has not come yet.');
+      S.ckCls = d.id; S.ckDay = day; S.ck = null; go('hcks'); try { await loadCk(); } catch (e) { toast(e.message); } return render(true); }
+    case 'cktog': { const v = S.ckV[d.id]; v[d.k] = v[d.k] == null ? true : v[d.k] === true ? false : null; S.ckDirty = true; S.ckLeave = false; return render(true); }
+    case 'ckmore': S.ckMore = S.ckMore === d.id ? null : d.id; return render(true);
+    case 'cksave': { const C = S.ck, bad = C.students.find(x => { const v = S.ckV[x.id]; return (v.h !== '' && !(+v.h >= 50 && +v.h <= 200)) || (v.w !== '' && !(+v.w >= 10 && +v.w <= 150)); });
+      if (bad) return toast(`Check ${bad.name}: height 50–200 cm, weight 10–150 kg.`);
+      t.disabled = true;
+      try { const r = await rpc('sec_health_check_save', {p_class: S.ckCls, p_day: S.ckDay, p_rows: C.students.map(x => { const v = S.ckV[x.id]; return {id: x.id, h: v.h, w: v.w, eyes_ok: v.eyes_ok, teeth_ok: v.teeth_ok, eye_r: v.eye_r, eye_l: v.eye_l, note: v.note}; })});
+        await loadCk(); toast(r.changed ? `Saved – ${r.changed} girl${r.changed > 1 ? 's' : ''} · సేవ్ అయింది` : 'Nothing changed'); return render(true); }
+      catch (e) { toast(e.message); } finally { t.disabled = false; } return; }
     case 'hgcls': S.hhPick = {...(S.hhPick || {}), cls: d.id}; return render(true);
-    case 'hggirl': S.hhGid = d.id; S.hhGirlBack = 'hgirls'; S.hhFrom = ''; S.hhTo = ''; return hOpen('hgirl');
+    case 'hggirl': S.hhGid = d.id; S.hhGirlBack = 'hgirls'; S.hhFrom = ''; S.hhTo = ''; S.hhSec = 'ill'; return hOpen('hgirl');
     case 'hgfilter': { const a = ($('#hg_from') || {}).value || '', b = ($('#hg_to') || {}).value || ''; if (a && b && b < a) return toast('“To” is before “From”.'); S.hhFrom = a; S.hhTo = b; hSeen(S.hhGid, null, 'dates'); return render(true); }
     case 'hgall': S.hhFrom = ''; S.hhTo = ''; return render(true);
     case 'hopen': S.hhEid = d.id; S.hhEpBack = d.back || 'hsick'; return hOpen('hep');
