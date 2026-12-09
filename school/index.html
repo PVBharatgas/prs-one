@@ -242,7 +242,16 @@ async function token() {
   if (Date.now() / 1000 > session.expires_at - 60) await authCall('refresh_token', {refresh_token: session.refresh_token});
   return session.access_token;
 }
+// reads that the main office may open as a staff member (server: public.sec_see)
+const SEE_READS = ['sec_me', 'sec_my_leaves', 'sec_day', 'sec_leaves', 'sec_register', 'sec_holiday_list', 'sec_timetable', 'sec_classes', 'sec_class_students', 'sec_class_att', 'sec_school_att', 'sec_student_record',
+  'sec_home_day', 'sec_home_class_att', 'sec_exam_list', 'sec_marks_board', 'sec_mark_sheet', 'sec_marks_class', 'sec_marks_student', 'sec_period_day', 'sec_period_sheet', 'sec_period_register', 'sec_group_get',
+  'sec_gate_day', 'sec_gate_entry', 'sec_gate_lists', 'sec_gate_month'];
+const VIEW_ONLY = 'View only – nothing is saved here. Tap Exit to work as yourself.';
 async function rpc(name, args) {
+  if (S.viewing && name !== 'sec_staff_view') {
+    if (!SEE_READS.includes(name)) throw new Error(VIEW_ONLY);
+    args = {p_staff: S.viewing.id, p_fn: name, p_args: args || {}}; name = 'sec_see';
+  }
   const t = await token();
   const r = await fetch(`${SB}/rest/v1/rpc/${name}`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'}, body: JSON.stringify(args || {})});
   const j = await r.json().catch(() => null);
@@ -250,6 +259,7 @@ async function rpc(name, args) {
   return j;
 }
 async function fn(action, args) {
+  if (S.viewing) throw new Error(VIEW_ONLY);
   const t = await token();
   const r = await fetch(`${SB}/functions/v1/sec-admin`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'}, body: JSON.stringify({action, ...args})});
   const j = await r.json().catch(() => ({}));
@@ -257,6 +267,7 @@ async function fn(action, args) {
   return j;
 }
 async function upload(path, blob, bucket = 'sec-attendance') {
+  if (S.viewing) throw new Error(VIEW_ONLY);
   const t = await token();
   const r = await fetch(`${SB}/storage/v1/object/${bucket}/${path}`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'image/jpeg', 'x-upsert': 'false'}, body: blob});
   if (!r.ok) throw new Error('The photo did not upload. Check the internet and try again.');
@@ -396,7 +407,7 @@ V.home = () => {
     <div class="sec"><h3>My day <span class="te">నా రోజు – step by step</span></h3><div class="sgrid">${attTile}${ct ? stuTiles + outTile + leaveTile : S.me.duty === 'live_in' ? leaveTile : leaveTile + outTile}</div></div>
     ${S.me.gate && S.me.gate.role !== 'boss' ? gateBox() : ''}${S.me.marks_others ? othersBox() : ''}
     ${boss}
-    ${HOME ? `<div class="sec"><h3>Girls <span class="te">అమ్మాయిలు</span></h3><div class="sgrid four">${S.me.girls_att ? st(0, 'people', 'Roll call', 'హాజరు పట్టిక', 'Morning · Night', {on: 1, attrs: 'data-go="sday"'}) : st(0, 'people', 'Roll call', 'హాజరు పట్టిక', '', {later: 1})}${st(0, 'leave', 'Sick in hostel', 'అనారోగ్యం', '', {later: 1})}${st(0, 'door', 'Leave passes', 'సెలవు పాస్', '', {later: 1})}${(S.me.gate ? gTile() : st(0, 'family', 'Visitors', 'సందర్శకులు', '', {later: 1}))}</div></div>` : schoolBox()}
+    ${HOME ? `<div class="sec"><h3>Girls <span class="te">అమ్మాయిలు</span></h3><div class="sgrid four">${S.me.girls_att ? st(0, 'people', 'Roll call', 'హాజరు పట్టిక', 'Morning · Night', {on: 1, attrs: 'data-go="sday"'}) : st(0, 'people', 'Roll call', 'హాజరు పట్టిక', '', {later: 1})}${st(0, 'leave', 'Sick in hostel', 'అనారోగ్యం', '', {later: 1})}${st(0, 'door', 'Leave passes', 'సెలవు పాస్', '', {later: 1})}${S.me.gate ? '' : st(0, 'family', 'Visitors', 'సందర్శకులు', '', {later: 1})}</div></div>` : schoolBox()}
     <div class="sec"><h3>Information <span class="te">సమాచారం</span></h3><div class="sgrid four">
       ${st(0, 'bell', 'Notices', 'సూచనలు', '', {later: 1})}${HOME ? '' : st(0, 'calendar', 'Holidays', 'సెలవు దినాలు', '', {attrs: 'data-go="hols"'}) + st(0, 'clock', 'Timetable', 'టైమ్‌టేబుల్', '', {attrs: 'data-go="tt"'})}${st(0, 'chart', 'My month', 'నా నెల', '', {later: 1})}</div></div>
     <p class="note" style="text-align:center">Greyed icons are coming soon · బూడిద రంగువి త్వరలో వస్తాయి</p></div>`;
@@ -550,7 +561,7 @@ V.att = () => {
 // main office: pick a teacher, then see her app exactly as she sees it now (view only, like PVBG's "Viewing … app")
 V.preview = () => {
   const L = S.list, staff = L ? L.staff.filter(s => s.active) : [];
-  return bar('See staff app', 'సిబ్బంది యాప్ చూడండి', 'office') + `<div class="pad"><p class="note" style="margin:0 0 10px">Tap a name to open her app exactly as she sees it now. View only – nothing can be changed.</p>
+  return bar('See staff app', 'సిబ్బంది యాప్ చూడండి', 'office') + `<div class="pad"><p class="note" style="margin:0 0 10px">Tap a name to open her app exactly as she sees it now – every box and screen, with her data. View only – nothing can be changed. Tap <b>Exit</b> at the top to come back.</p>
     <div class="card" style="padding:4px 12px">${staff.map(s => `<button class="row" data-act="viewas" data-id="${s.id}"><div class="nm"><b>${esc(s.name)}</b><small>${esc(s.designation || '')} · ${!s.has_login ? 'no login yet' : s.last_login ? 'opened ' + esc(whenText(s.last_login)) : 'not opened yet'}${s.has_login && s.must_change_pin ? ' · PIN 1234' : ''}</small></div>${chip(s)}</button>`).join('') || '<p class="note">No staff yet.</p>'}</div></div>`;
 };
 const vaBar = () => { const v = S.viewing && S.viewing.data; if (!v) return '';
@@ -568,6 +579,7 @@ V.who = () => {
   return bar(esc(s.name), esc(s.designation || ''), 'att') + `<div class="pad">${s.leave ? `<div class="card"><h2>${esc(leaveWhat(s.leave))}</h2>${s.leave.reason ? `<p class="note" style="margin:0">“${esc(s.leave.reason)}”</p>` : ''}</div>` : ''}
     ${part('in', s.in) || '<div class="card note">Not marked on this day. · ఈరోజు హాజరు లేదు.</div>'}${part('out', s.out)}
     ${!s.in && !s.leave ? `<button class="btn ghost" data-act="recfor" data-id="${s.id}">Write leave or absent for this day</button>` : ''}
+    ${isOwner() && !isViewer() && !S.viewing ? `<button class="btn ghost" data-act="viewas" data-id="${s.id}">${IC('eye', 18)} See her app – view only</button>` : ''}
     ${isOwner() ? `<button class="btn ghost" data-act="editp" data-id="${s.id}">Edit name or designation</button>` : ''}</div>`;
 };
 
@@ -1500,6 +1512,7 @@ function wire() {
 const MARKP = 'pv_markp_' + PLACE;
 async function startCam() {
   const m = S.mark; stopCam();
+  if (S.viewing) { m.camErr = 'View only – the camera does not open while you see a staff app. Here she takes her selfie.'; return render(true); }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { m.camErr = 'This phone cannot open the camera inside the app. Use the phone camera below.'; return render(true); }
   try {
     const want = m.forName ? {facingMode: {ideal: 'environment'}} : {facingMode: 'user'};
@@ -1536,6 +1549,7 @@ async function takePhoto(file) {
 }
 function locate() {
   const m = S.mark; m.pos = null; m.posErr = null;
+  if (S.viewing) { m.posErr = 'View only – here her phone finds the location by itself.'; return; }
   if (!navigator.geolocation) { m.posErr = 'This phone cannot give its location.'; return; }
   let best = null, done = false;
   const finish = () => { if (done) return; done = true; navigator.geolocation.clearWatch(w); clearTimeout(tm);
@@ -1578,6 +1592,7 @@ async function loadGateEntry() { S.ge = await rpc('sec_gate_entry', {p_id: S.geI
   if (e.boss) [e.in_photo, e.out_photo].filter(p => p && !S.gph[p]).forEach(p => photoUrl(p, 'sec-gate').then(u => { if (u) { S.gph[p] = u; if (S.view === 'gent') render(true); } }).catch(() => {})); }
 async function loadGateMonth() { S.gm = await rpc('sec_gate_month', {p_month: S.gmMon || null}); S.gmMon = S.gm.from; }
 async function gStartCam() { const g = S.gp; stopCam();
+  if (S.viewing) { g.camErr = 'View only – the camera does not open while you see a staff app. Here she takes the visitor’s photo.'; return render(true); }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { g.camErr = 'This phone cannot open the camera inside the app. Use the phone camera below.'; return render(true); }
   try { S.camStream = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: 'environment'}, width: {ideal: 960}, height: {ideal: 960}}});
     if (!['gnew', 'gexitv'].includes(S.view)) return stopCam();
@@ -1589,7 +1604,7 @@ async function gSnap() { const v = $('#vid'); if (!v || !v.videoWidth) return to
   await gShrink({el: v, w: v.videoWidth, h: v.videoHeight}); stopCam(); render(true); }
 async function gTakeFile(file) { try { const img = await new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = u; });
     await gShrink({el: img, w: img.naturalWidth, h: img.naturalHeight}); render(true); } catch (e) { toast('Could not read the photo. Please take it again.'); } }
-function gLocate() { const f = S.gf; if (!navigator.geolocation) return;
+function gLocate() { const f = S.gf; if (!navigator.geolocation || S.viewing) return;
   navigator.geolocation.getCurrentPosition(p => { f.lat = p.coords.latitude; f.lng = p.coords.longitude; f.acc = Math.round(p.coords.accuracy); }, () => {}, {enableHighAccuracy: true, timeout: 15000, maximumAge: 60000}); }
 async function gUpload() { const g = S.gp; if (!g.blob) return null; if (!g.path) { const p = `${session.uid}/gate-${Date.now()}.jpg`; await upload(p, g.blob, 'sec-gate'); g.path = p; } return g.path; }
 async function loadPday() { S.pd = await rpc('sec_period_day', {p_place: PLACE, p_day: S.pdDay || null}); S.pdDay = S.pd.day; }
