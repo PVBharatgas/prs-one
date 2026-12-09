@@ -345,6 +345,7 @@ async function loadMe() {
   if (S.viewing) { const v = await rpc('sec_staff_view', {p_staff: S.viewing.id}); S.viewing.data = v; S.me = v.me; S.myLeaves = v.leaves; return; }
   S.me = await rpc('sec_me');
   S.myLeaves = S.me.staff_id ? await rpc('sec_my_leaves').catch(() => []) : [];
+  S.mym = S.me.staff_id ? await rpc('my_staff_money').catch(() => null) : null;   // Salary & advances – only shown when there are lines
   if (!isStaff() && !isOwner()) throw new Error(`This app is for ${CFG.name} staff. Please ask the main office. / ఈ యాప్ ఈ సిబ్బందికి మాత్రమే.`);
   if (isStaff() && S.me.place && S.me.place.id && S.me.place.id !== PLACE) { location.replace(S.me.place.id === 'home' ? '../home/' : '../school/'); await new Promise(() => {}); }
   if (isStaff()) {
@@ -457,7 +458,7 @@ V.home = () => {
     ${boss}
     ${HOME ? `<div class="sec"><h3>Girls <span class="te">అమ్మాయిలు</span></h3><div class="sgrid four">${S.me.girls_att ? st(0, 'people', 'Roll call', 'హాజరు పట్టిక', 'Morning · Night', {on: 1, attrs: 'data-go="sday"'}) : st(0, 'people', 'Roll call', 'హాజరు పట్టిక', '', {later: 1})}${S.me.health === 'warden' ? st(0, 'leave', 'Sick in hostel', 'అనారోగ్యం', S.me.sick_open ? S.me.sick_open + ' sick now' : 'Report a sick girl', {on: !!S.me.sick_open, badge: S.me.sick_open || 0, attrs: 'data-go="hsick"'}) + st(0, 'clock', 'Medicines to give', 'ఇవ్వాల్సిన మందులు', S.me.meds_due ? S.me.meds_due + ' to give' : 'None now', {on: !!S.me.meds_due, badge: S.me.meds_due || 0, attrs: 'data-go="hmeds"'}) : st(0, 'leave', 'Sick in hostel', 'అనారోగ్యం', '', {later: 1})}${st(0, 'door', 'Leave passes', 'సెలవు పాస్', '', {later: 1})}${S.me.gate ? '' : st(0, 'family', 'Visitors', 'సందర్శకులు', '', {later: 1})}</div></div>` : S.me.health === 'nurse' && !(S.me.my_classes || []).length && !S.me.my_periods && !S.me.my_subjects ? '' : schoolBox()}
     <div class="sec"><h3>Information <span class="te">సమాచారం</span></h3><div class="sgrid four">
-      ${st(0, 'bell', 'Notices', 'సూచనలు', '', {later: 1})}${HOME ? '' : st(0, 'calendar', 'Holidays', 'సెలవు దినాలు', '', {attrs: 'data-go="hols"'}) + st(0, 'clock', 'Timetable', 'టైమ్‌టేబుల్', '', {attrs: 'data-go="tt"'})}${st(0, 'chart', 'My month', 'నా నెల', '', {later: 1})}</div></div>
+      ${S.mym && !S.viewing ? st(0, 'chart', 'Salary & advances', 'జీతం & అడ్వాన్స్', Number(S.mym.owes) ? '₹' + Number(S.mym.owes).toLocaleString('en-IN') + ' to adjust' : 'Only you and Prem', {attrs: 'data-go="mymoney"'}) : ''}${st(0, 'bell', 'Notices', 'సూచనలు', '', {later: 1})}${HOME ? '' : st(0, 'calendar', 'Holidays', 'సెలవు దినాలు', '', {attrs: 'data-go="hols"'}) + st(0, 'clock', 'Timetable', 'టైమ్‌టేబుల్', '', {attrs: 'data-go="tt"'})}${st(0, 'chart', 'My month', 'నా నెల', '', {later: 1})}</div></div>
     <p class="note" style="text-align:center">Greyed icons are coming soon · బూడిద రంగువి త్వరలో వస్తాయి</p></div>`;
 };
 V.myleave = () => {
@@ -897,6 +898,7 @@ V.office = () => {
       ${tile('att', 'clock', 'Attendance', 'హాజరు', {sub: L ? `${inn.length}/${staff.length} today` : ''})}
       ${tile('leaves', 'leave', 'Leaves & permissions', 'సెలవులు, అనుమతులు', {badge: waiting || 0})}
       ${tile('staff', 'people', 'Staff list', 'సిబ్బంది జాబితా')}
+      ${isViewer() ? '' : tile('salary', 'chart', 'Salary & advances', 'జీతం & అడ్వాన్స్', {sub: 'Only you see this'})}
       ${isViewer() ? '' : tile('preview', 'phone', 'See staff app', 'సిబ్బంది యాప్')}${S.me && S.me.gate ? tile('gate', 'gate', 'Gate register', 'గేట్ రిజిస్టర్', {sub: `${S.me.gate.inside} inside · ${S.me.gate.today} today`, badge: S.me.gate.waiting || 0}) : ''}</div></div>
     ${HOME ? `<div class="sec sec-blue"><h3>Girls <span class="te">అమ్మాయిలు</span></h3><div class="sgrid four">${tile('', 'people', 'Girls register', 'అమ్మాయిల జాబితా', {later: 1})}${tile('sday', 'check', 'Roll call', 'హాజరు పట్టిక', {sub: 'Girls · class-wise'})}${S.me.health ? tile('hsick', 'leave', 'Sick in hostel', 'అనారోగ్యం', {badge: S.me.sick_open || 0, sub: S.me.sick_open ? S.me.sick_open + ' sick now' : 'Nurse Prabhavathi'}) + tile('hclinic', 'reg', 'Clinic register', 'క్లినిక్ రిజిస్టర్', {sub: S.me.clinic_today ? S.me.clinic_today + ' today' : 'None today'}) + tile('hmeds', 'clock', 'Medicines to give', 'ఇవ్వాల్సిన మందులు', {badge: S.me.meds_due || 0, sub: S.me.meds_due ? S.me.meds_due + ' to give' : 'None now'}) : tile('', 'leave', 'Sick in hostel', 'అనారోగ్యం', {later: 1})}${tile('', 'door', 'Leave passes', 'సెలవు పాస్', {later: 1})}</div></div>` : schoolBoxes(p) + (S.me && S.me.health ? `<div class="sec sec-orange"><h3>Girls’ health <span class="te">అమ్మాయిల ఆరోగ్యం</span></h3><div class="sgrid four">${tile('hsick', 'leave', 'Sick girls', 'అనారోగ్యం', {badge: S.me.sick_open || 0, sub: S.me.sick_open ? S.me.sick_open + ' sick now' : 'Nurse Prabhavathi'})}${tile('hclinic', 'reg', 'Clinic register', 'క్లినిక్ రిజిస్టర్', {sub: S.me.clinic_today ? S.me.clinic_today + ' today' : 'None today'})}${tile('hmeds', 'clock', 'Medicines to give', 'ఇవ్వాల్సిన మందులు', {badge: S.me.meds_due || 0, sub: S.me.meds_due ? S.me.meds_due + ' to give' : 'None now'})}${tile('hgirls', 'people', 'Girls’ health', 'అమ్మాయిల ఆరోగ్యం', {sub: 'Class → girl'})}${tile('hcheck', 'check', 'Check-ups', 'తనిఖీలు', {sub: 'Class-wise'})}</div></div>` : '')}
     ${isViewer() ? '' : `<div class="sec sec-grey"><h3>Settings <span class="te">సెట్టింగ్స్</span></h3><div class="sgrid">
@@ -1938,6 +1940,33 @@ V.place = () => {
     <button class="btn gold big" data-act="saveplace">Save · సేవ్</button></div>`;
 };
 
+/* ---------- Salary & advances (Prem 9 Dec): only Prem and the person see it; soft words ("Blue Book – from salary") ---------- */
+const SM_MINUS = ['cut', 'repaid'], rsm = n => '₹' + Number(n || 0).toLocaleString('en-IN', {maximumFractionDigits: 2});
+const SM_ADD = [['advance', 'Advance', 'అడ్వాన్స్'], ['gift', 'Help (no need to return)', 'సహాయం'], ['shortage', 'Cash difference', 'నగదు తేడా'], ['absent', 'Leave days', 'సెలవు రోజులు'], ['cut', 'Adjusted in salary', 'జీతంలో సర్దుబాటు'], ['repaid', 'Paid back', 'తిరిగి ఇచ్చారు']];
+const smSum = m => `<div class="sum" style="grid-template-columns:${Number(m.gifts) ? '1fr 1fr' : '1fr'}"><div><b>${rsm(m.owes)}</b><span>To adjust in salary · జీతంలో సర్దుబాటు</span></div>${Number(m.gifts) ? `<div><b>${rsm(m.gifts)}</b><span>Help given · సహాయం</span></div>` : ''}</div>`;
+const smLines = (lines, own) => `<div class="card" style="padding:4px 12px">${(lines || []).map(x => `<div class="row" style="${x.cancelled ? 'opacity:.55;text-decoration:line-through' : ''}"><div class="nm"><b>${esc(x.note || '')}</b><small>${esc(dayText(x.day))}${x.branch ? ' · ' + esc(x.branch) : ''}${x.cancelled ? ' · removed' + (own && x.cancel_reason ? ': ' + esc(x.cancel_reason) : '') : ''}</small></div>
+  <b style="white-space:nowrap;color:${SM_MINUS.includes(x.kind) ? 'var(--ok)' : 'var(--ink)'}">${SM_MINUS.includes(x.kind) ? '−' : x.kind === 'gift' ? '' : '+'}${rsm(x.amount)}</b>${own && !x.cancelled && !['cylinder', 'price'].includes(x.kind) ? `<button class="chip" style="border:1px solid var(--line);background:#fff" data-act="smx" data-id="${x.id}" aria-label="Remove">✕</button>` : ''}</div>
+  ${own && S.smx === x.id ? `<div style="padding:0 4px 10px"><input id="smxr" placeholder="Why remove it? · ఎందుకు"><button class="btn red" data-act="smxgo" data-id="${x.id}" style="margin-top:8px">Remove · తీసివేయండి</button></div>` : ''}`).join('') || '<p class="note">Nothing yet. · ఇంకా ఏమీ లేదు.</p>'}</div>`;
+V.salary = () => {
+  const L = (S.sml || []).filter(p => p.kind === 'sec' && p.place === CFG.name), tot = L.reduce((a, p) => a + Number(p.owes), 0);
+  return bar('Salary & advances', 'జీతం & అడ్వాన్స్ · only you see this', 'office') + `<div class="pad">${!S.sml ? '<div class="card note">Loading…</div>' : `
+    <div class="sum" style="grid-template-columns:1fr"><div><b>${rsm(tot)}</b><span>To adjust in salaries · ${esc(CFG.name)}</span></div></div>
+    <div class="card" style="padding:4px 12px">${L.map(p => `<button class="row" data-act="smopen" data-id="${p.id}"><div class="nm"><b>${esc(p.name)}</b><small>${esc(p.desig || '')}${Number(p.gifts) ? ' · help ' + rsm(p.gifts) : ''}</small></div><b style="white-space:nowrap">${Number(p.owes) ? rsm(p.owes) : '–'}</b></button>`).join('') || '<p class="note">No staff yet.</p>'}</div>
+    <p class="note">Cylinders taken from PVBG on salary come here by themselves. Salaries will be added here later. Nobody else sees this – not the ${HOME ? 'in-charge' : 'HM'}, not Agastian.</p>`}</div>`;
+};
+V.salaryp = () => {
+  const m = S.smp; if (!m) return bar('Salary & advances', '', 'salary') + '<div class="pad"><div class="card note">Loading…</div></div>';
+  return bar(esc(m.name), esc(m.place) + ' · Salary & advances', 'salary') + `<div class="pad">${smSum(m)}
+    <div class="card"><h2>Add · చేర్చండి</h2><div class="choices">${SM_ADD.map(k => `<button type="button" data-act="smk" data-v="${k[0]}" class="${S.smk === k[0] ? 'on' : ''}">${k[1]}<small>${k[2]}</small></button>`).join('')}</div>
+      ${S.smk ? `<label for="sm_amt">Amount (₹)</label><input id="sm_amt" type="number" inputmode="decimal" min="1"><label for="sm_day">Date</label><input id="sm_day" type="date" value="${todayISO()}">
+        <label for="sm_note">Note (optional)</label><input id="sm_note" placeholder="${S.smk === 'gift' ? 'e.g. medical help, incentive, relief' : 'e.g. for December'}">
+        <div id="formerr" class="err"></div><button class="btn gold big" data-act="smsave">Save · సేవ్</button>` : '<p class="note" style="margin:10px 0 0">Choose what it is.</p>'}</div>
+    <h3 class="h3">Lines · వివరాలు</h3>${smLines(m.lines, true)}
+    <p class="note">Only you and ${esc(m.name)} see this. Help is not counted to adjust.</p></div>`;
+};
+V.mymoney = () => { const m = S.mym;
+  return bar('Salary & advances', 'జీతం & అడ్వాన్స్', 'home') + `<div class="pad">${m ? smSum(m) + '<p class="note" style="margin:0 0 10px">Only you and Prem see this page. · ఈ పేజీ మీరు మరియు ప్రేమ్ గారు మాత్రమే చూస్తారు.</p>' + smLines(m.lines, false) : '<div class="card note">Nothing yet. · ఇంకా ఏమీ లేదు.</div>'}</div>`; };
+
 /* ---------- moving between screens ---------- */
 async function render(keep) {
   const y = window.scrollY, app = $('#app'); app.classList.toggle('viewing', !!S.viewing); document.documentElement.classList.toggle('tc', !!(S.me && S.me.theme === 'colour'));
@@ -2164,6 +2193,8 @@ document.addEventListener('click', async ev => {
     if (['hsick', 'hgirls', 'hgirl', 'hep', 'hcheck', 'hclinic', 'hmeds'].includes(d.go)) { if (d.go === 'hgirls' && ['home', 'hsick'].includes(S.view)) S.hhGirlsBack = S.view;
       if (d.go === 'hmeds' && ['home', 'hsick'].includes(S.view)) S.mdBack = S.view;
       if (d.go === 'hclinic' && ['home', 'hsick'].includes(S.view)) { S.cnBack = S.view; S.cnTab = 'today'; S.cnRange = null; } return hOpen(d.go); }
+    if (d.go === 'salary') { S.smp = null; S.smk = null; S.smx = null; go('salary'); S.sml = await rpc('staff_money_list').catch(e => { toast(e.message); return []; }); return render(true); }
+    if (d.go === 'mymoney') { go('mymoney'); S.mym = await rpc('my_staff_money').catch(() => S.mym); return render(true); }
     if (d.go === 'plan') { S.plan = null; S.planNote = null; go('plan'); S.plan = await rpc('sec_plan_list', {p_place: PLACE}).catch(e => { toast(e.message); return null; }); return render(true); }
     if (d.go === 'hols') { S.hols = null; go('hols'); S.hols = await rpc('sec_holiday_list', {p_place: PLACE}).catch(e => { toast(e.message); return null; }); return render(true); }
     if (d.go === 'tt') { S.ttMode = null; S.ttDow = null; go('tt'); await loadTt().catch(e => toast(e.message)); return render(true); }
@@ -2192,11 +2223,20 @@ document.addEventListener('click', async ev => {
   }
   const SAVES = ['cksave', 'cktog', 'hnsave', 'hdsave', 'hdpick', 'hasave', 'hreopen', 'planst', 'plannotesave', 'hsave', 'hab', 'saclear', 'clrgo', 'gsave', 'gexitsave', 'gok', 'gnogo', 'gfixgo', 'gexitt', 'gexit', 'savepsheet', 'savepgroup', 'msave', 'mapprove', 'mreturngo', 'mfinal', 'mfixgo', 'mmaxsave', 'mexsave', 'saeditgo', 'savechday', 'addrem', 'delrem', 'savesatt', 'savestu', 'remstu', 'saveclass', 'addsec', 'remsec', 'saveday', 'addhol', 'delhol', 'startmark', 'sendask', 'cancelmine', 'decide', 'cancellv', 'cancelic', 'saverec', 'saveic', 'savepin', 'switch', 'cam', 'savemark', 'relocate'];
   if (S.viewing && SAVES.includes(d.act)) return toast('View only – nothing is saved here. Tap Exit to work as yourself.');
-  if (isViewer() && (SAVES.includes(d.act) || ['savep', 'resetpin', 'offp', 'onp', 'saveplace', 'findpoint', 'herepoint', 'viewas'].includes(d.act))) return toast('View only – nothing can be changed here. · చూడటానికి మాత్రమే');
+  if (isViewer() && (SAVES.includes(d.act) || ['smsave', 'smxgo', 'smopen'].includes(d.act) || ['savep', 'resetpin', 'offp', 'onp', 'saveplace', 'findpoint', 'herepoint', 'viewas'].includes(d.act))) return toast('View only – nothing can be changed here. · చూడటానికి మాత్రమే');
   const keepForm = () => { const f = S.f = S.f || newForm(); ['from', 'to', 'time', 'reason', 'incharge', 'staff'].forEach(k => { const e = $('#f_' + k); if (e) f[k] = e.value; }); return f; };
   const afterLeave = async msg => { await Promise.all([loadMe().catch(() => {}), S.lv || S.view === 'leaves' ? loadLv().catch(() => {}) : null, S.list ? loadDay().catch(() => {}) : null]); toast(msg); };
   switch (d.act) {
     case 'later': return toast(d.msg || 'Coming soon · త్వరలో');
+    case 'smopen': { S.smp = null; S.smk = null; S.smx = null; S.smid = d.id; go('salaryp'); S.smp = await rpc('staff_money_person', {p_kind: 'sec', p_id: d.id}).catch(e => { toast(e.message); return null; }); return render(true); }
+    case 'smk': S.smk = d.v; return render(true);
+    case 'smx': S.smx = S.smx === d.id ? null : d.id; return render(true);
+    case 'smsave': { const amt = +(($('#sm_amt') || {}).value || 0); if (!(amt > 0)) return err('Enter the amount.', '#formerr');
+      t.disabled = true;
+      try { await rpc('add_staff_money', {p_kind: 'sec', p_id: S.smid, p_type: S.smk, p_amount: amt, p_note: (($('#sm_note') || {}).value || '').trim() || null, p_day: ($('#sm_day') || {}).value || null});
+        S.smk = null; S.smp = await rpc('staff_money_person', {p_kind: 'sec', p_id: S.smid}); S.sml = null; toast('Saved ✓'); return render(true); } catch (e) { t.disabled = false; return err(e.message, '#formerr'); } }
+    case 'smxgo': { const why = (($('#smxr') || {}).value || '').trim(); if (why.length < 3) return toast('Write why.');
+      try { await rpc('cancel_staff_money', {p_id: d.id, p_reason: why}); S.smx = null; S.smp = await rpc('staff_money_person', {p_kind: 'sec', p_id: S.smid}); toast('Removed'); return render(true); } catch (e) { return toast(e.message); } }
     case 'info': return toast(d.msg);
     case 'ttdow': S.ttDow = +d.v; return render(true);
     case 'gnew': S.gf = {kind: null, people: '1'}; S.gp = {}; S.confirmId = null; go('gnew'); gLocate(); if (!S.gl) { S.gl = await rpc('sec_gate_lists', {}).catch(e => { toast(e.message); return null; }); render(true); } return;
