@@ -786,6 +786,8 @@ const IFSC_BANK = {SBIN: 'State Bank of India', ICIC: 'ICICI Bank', HDFC: 'HDFC 
 const ifscBank = v => IFSC_BANK[String(v || '').toUpperCase().slice(0, 4)] || '';
 async function copyTxt(t, what) { try { await navigator.clipboard.writeText(t); } catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e2) {} a.remove(); } toast(what + ' copied ✓'); }
 const cpBtn = (t, what) => t ? `<button class="chip" style="border:1px solid var(--line);background:#fff;margin-left:6px" data-act="copy" data-t="${esc(t)}" data-w="${esc(what)}">Copy</button>` : '';
+const UPI_APPS = [['PhonePe', 'com.phonepe.app'], ['Google Pay', 'com.google.android.apps.nbu.paisa.user'], ['iMobile (ICICI)', 'com.csam.icici.bank.imobile'], ['BHIM', 'in.org.npci.upiapp'], ['Paytm', 'net.one97.paytm']];
+const upiApp = (d, name, amt, what, pkg) => 'intent://pay?' + upiLink(d, name, amt, what).split('?')[1] + '#Intent;scheme=upi;package=' + pkg + ';end';
 const upiLink = (d, name, amt, what) => 'upi://pay?pa=' + encodeURIComponent(d.upi) + '&pn=' + encodeURIComponent(d.acc_name || name) + '&am=' + (+amt).toFixed(2) + '&cu=INR&tn=' + encodeURIComponent(what);
 const pdForm = (d, own) => { const F = S.pdF || {};
   return `<div class="card"><h2>${own ? 'Your UPI ID and bank · మీ UPI, బ్యాంక్' : 'UPI ID and bank'}</h2>
@@ -2212,8 +2214,9 @@ V.salary = () => {
 const payWays = (r, mon, net) => { const d = r.pd; if (!pdFilled(d)) return `<p class="note" style="margin:8px 0 0">No UPI ID or bank account yet – they can add it in their app (Bank & UPI).</p>`;
   return `<div class="card" style="background:#f3faf5;border-color:#cde9d7;padding:10px 12px;margin:10px 0 0">
     ${d.upi ? `<a class="btn wa" id="pay_upi" data-upi="1" href="${esc(upiLink(d, r.name, net, 'Salary ' + mon))}" style="margin:0">Pay ${rsm(net)} with UPI · PhonePe / GPay / bank app</a>
+      <p class="note" style="margin:8px 0 2px">Or open in · ఈ యాప్‌లో:</p><div style="display:flex;flex-wrap:wrap;gap:6px">${UPI_APPS.map(([n, pkg]) => `<a class="chip" data-upiapp="${pkg}" data-upi="1" href="${esc(upiApp(d, r.name, net, 'Salary ' + mon, pkg))}" style="border:1.5px solid #1faa59;background:#fff;color:#1a7f45;text-decoration:none;padding:7px 11px">${esc(n)}</a>`).join('')}</div>
       <p class="note" style="margin:6px 0 0">UPI ${esc(d.upi)}${cpBtn(d.upi, 'UPI ID')}<button class="chip" style="border:1px solid var(--line);background:#fff;margin-left:6px" data-act="copyamt">Copy amount</button></p>
-      <p class="note" style="margin:4px 0 0">After paying, come back here and tap Mark paid. If the UPI app refuses, copy the UPI ID and pay in PhonePe yourself.</p>` : ''}
+      <p class="note" style="margin:4px 0 0">After paying, come back here and tap Mark paid. If one UPI app refuses, try another app above, or copy the UPI ID and pay in your app yourself. A business UPI ID (a shop or the gas agency) can refuse after its daily limit – use the person's own UPI ID.</p>` : ''}
     ${d.acc_no ? `<p class="note" style="margin:${d.upi ? '8px' : '0'} 0 0"><b>Bank:</b> ${esc(d.acc_name || '')}${cpBtn(d.acc_name, 'Name')} · A/c ${esc(d.acc_no)}${cpBtn(d.acc_no, 'Account number')} · ${esc(d.ifsc || '')}${cpBtn(d.ifsc, 'IFSC')}${d.benef ? ' · <span class="chip ok">beneficiary ✓</span>' : ''}</p>` : ''}</div>`; };
 const payOwes = () => { const r = S.payr; return Math.max(0, +r.owes) + (S.payEdit && r.pay ? +r.pay.adjusted || 0 : 0); };
 const payNet = () => { const r = S.payr, F = S.payF; return (+F.sal || 0) + +r.help_with - Math.max(0, +F.adj || 0); };
@@ -2289,8 +2292,9 @@ function wire() {
   document.querySelectorAll('a[data-wago]').forEach(a => { a.onclick = () => setTimeout(() => { S.wa = null; render(true); }, 400); });
   document.querySelectorAll('[data-pf]').forEach(el => { el.oninput = el.onchange = () => { if (!S.payF) return; S.payF[el.dataset.pf] = el.value;
     if (['adj', 'sal'].includes(el.dataset.pf) && S.payr) { const n = $('#pay_net'); if (n) n.textContent = rsm(payNet());
+      document.querySelectorAll('[data-upiapp]').forEach(a => { if (S.payr.pd && S.payr.pd.upi) a.href = upiApp(S.payr.pd, S.payr.name, payNet(), 'Salary ' + monOf(S.pys.month), a.dataset.upiapp); });
       const u = $('#pay_upi'); if (u && S.payr.pd && S.payr.pd.upi) { u.href = upiLink(S.payr.pd, S.payr.name, payNet(), 'Salary ' + monOf(S.pys.month)); u.textContent = `Pay ${rsm(payNet())} with UPI · PhonePe / GPay / bank app`; } } }; });
-  const pu = $('#pay_upi'); if (pu) pu.onclick = () => { if (S.payF) { S.payF.mode = 'upi'; setTimeout(() => render(true), 600); } };
+  document.querySelectorAll('a[data-upi]').forEach(pu => { pu.onclick = () => { if (S.payF && S.payF.mode !== 'upi') { S.payF.mode = 'upi'; setTimeout(() => render(true), 600); } }; });
   document.querySelectorAll('[data-pd]').forEach(el => { el.oninput = el.onchange = () => { S.pdF = S.pdF || {}; S.pdF[el.dataset.pd] = el.value;
     if (el.dataset.pd === 'ifsc') { const b = ifscBank(el.value), bb = $('#pd_bank'); if (b && bb && !bb.value) { bb.value = b; S.pdF.bank = b; } } }; });
   const msn = $('#ms_note'); if (msn) msn.oninput = () => { S.msNote = msn.value; };
