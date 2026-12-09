@@ -145,7 +145,10 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
 .mkr.hk,.mkh{grid-template-columns:30px 1fr 46px 76px 48px}.mkr.hk.ro,.mkh.ro{grid-template-columns:30px 1fr 46px 62px}
 .mkh{display:grid;gap:8px;font-size:12px;font-weight:800;color:var(--mute);padding:8px 0 4px;border-bottom:1px solid #ead9b0;text-align:center}
 .tmk{text-align:center;color:var(--mute);font-weight:700;font-size:15px}.mval.chg,.mki.chg{color:#1a3e8c}.mki.chg{border-color:#1a3e8c;background:#eef3fc}
-.mtab td.rc{background:#fff1c9;font-weight:800}.hmnote{background:#eef3fc;border:1.5px solid #c9d6ef;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:14px}
+.mtab td.rc{background:#fff1c9;font-weight:800}
+.pst{display:flex;gap:6px;margin:0 0 8px}.pst button{flex:1;min-height:46px;border-radius:10px;border:1.5px solid #cdb67a;background:#fff;font:inherit;font-weight:700;font-size:14px;color:var(--mute);line-height:1.15;padding:4px 2px}
+.pst button.on{background:var(--green);border-color:var(--green);color:#fff}.pst button.on.d3{background:var(--ok);border-color:var(--ok)}.pst small{display:block;font-weight:600;font-size:11.5px;opacity:.9}
+.pl-n{margin:0;font-size:14.5px;line-height:1.45}.pl-bar{height:10px;border-radius:6px;background:#ead9b0;overflow:hidden;margin:2px 0 12px}.pl-bar i{display:block;height:100%;background:var(--ok)}.hmnote{background:#eef3fc;border:1.5px solid #c9d6ef;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:14px}
 .mtab{overflow-x:auto;padding:0!important}.mtab table{border-collapse:collapse;font-size:14px;min-width:100%}
 .mtab th,.mtab td{padding:9px 5px;border-bottom:1px solid #ead9b0;text-align:center;white-space:nowrap}.mtab th{font-size:12px;color:var(--mute);background:#fbf3df;line-height:1.25}
 .mtab .st{position:sticky;left:0;background:var(--cream);text-align:left;z-index:1;max-width:150px;overflow:hidden;text-overflow:ellipsis}.mtab th.st{background:#fbf3df}
@@ -522,6 +525,22 @@ const schoolBoxes = p => `<div class="sec sec-blue"><h3>High School <span class=
       ${tile('classes:high', 'school', 'Classes & in-charge', 'తరగతులు, ఇన్‌చార్జ్‌లు', {sub: clsSub('high')})}${tile('sday:high', 'check', 'Attendance', 'విద్యార్థుల హాజరు', {sub: 'Students · today'})}${tile('marks:high', 'pen', 'Marks', 'మార్కులు', {sub: 'Exams 2026–27'})}${tile('tt', 'clock', 'Timetable', 'టైమ్‌టేబుల్', {sub: '2026–27'})}${tile('pday', 'scissors', 'Tailoring', 'టైలరింగ్', {sub: 'Attendance'})}</div></div>
     <div class="sec sec-orange"><h3>Primary School <span class="te">ప్రాథమిక పాఠశాల</span></h3><div class="sgrid">
       ${tile('classes:primary', 'school', 'Classes & in-charge', 'తరగతులు, ఇన్‌చార్జ్‌లు', {sub: clsSub('primary')})}${tile('sday:primary', 'check', 'Attendance', 'విద్యార్థుల హాజరు', {sub: 'Students · today'})}${tile('marks:primary', 'pen', 'Marks', 'మార్కులు', {sub: 'Exams 2026–27'})}</div></div>`;
+// main office: the plan we made (blueprint areas) – where each area stands
+const PLST = [['started', 'Started'], ['working', 'Working'], ['done', 'Completed']], plLv = s => ({started: 1, working: 2, done: 3})[s] || 0;
+V.plan = () => {
+  const P = S.plan, head = bar('Our plan · ప్రణాళిక', `${CFG.name} – what we planned and where we are`, 'home');
+  if (!P) return head + '<div class="pad"><div class="card note">Loading…</div></div>';
+  const n = k => P.filter(x => x.status === k).length, pct = P.length ? Math.round(P.reduce((a, x) => a + plLv(x.status), 0) * 100 / (P.length * 3)) : 0;
+  return head + `<div class="pad"><p class="note" style="margin-top:0">${HOME ? 'Every record a children’s home keeps' : 'Every record PV High School and PV Primary School keep'} – the plan we made, area by area. Only you see this page. Tap a step to mark it; tap the last green step again to undo it.</p>
+    <div class="sum" style="grid-template-columns:repeat(4,1fr)"><div><b style="color:var(--ok)">${n('done')}</b><span>Completed</span></div><div><b>${n('working')}</b><span>Working</span></div><div><b>${n('started')}</b><span>Started</span></div><div><b style="color:var(--mute)">${n('none')}</b><span>Not started</span></div></div>
+    <div class="pl-bar" aria-label="${pct}% of the plan"><i style="width:${pct}%"></i></div>
+    ${P.map((x, i) => { const lv = plLv(x.status);
+      return `<div class="card"><h2 style="margin:0 0 2px">${i + 1}. ${esc(x.area)}</h2><p class="note" style="margin:0 0 10px">${esc(x.records)}</p>
+      <div class="pst">${PLST.map(([k, lab], j) => `<button data-act="planst" data-id="${x.id}" data-v="${lv === j + 1 ? (j ? PLST[j - 1][0] : 'none') : k}" class="${lv > j ? 'on' + (lv === 3 ? ' d3' : '') : ''}">${lv > j ? '✓ ' : ''}${lab}${lv > j && x[k + '_on'] ? `<small>${esc(shortDay(x[k + '_on']))}</small>` : ''}</button>`).join('')}</div>
+      ${S.planNote === x.id ? `<textarea id="pn_text" rows="4" maxlength="600" style="width:100%">${esc(x.note || '')}</textarea><div id="formerr" class="err"></div>
+        <button class="btn gold" data-act="plannotesave" data-id="${x.id}">Save note · సేవ్</button><button class="btn ghost" data-act="plannoteno">Cancel</button>`
+      : `<p class="pl-n">${x.note ? esc(x.note) : '<span class="note">No note yet.</span>'} <button class="lnkb" data-act="plannote" data-id="${x.id}">✎ Note</button></p>`}</div>`; }).join('')}</div>`;
+};
 // main office home: boxes like PVBG (PhonePe style)
 V.office = () => {
   const L = S.list, staff = L ? L.staff.filter(s => s.active) : [], inn = staff.filter(s => s.in);
@@ -534,7 +553,7 @@ V.office = () => {
       ${isViewer() ? '' : tile('preview', 'phone', 'See staff app', 'సిబ్బంది యాప్')}${S.me && S.me.gate ? tile('gate', 'gate', 'Gate register', 'గేట్ రిజిస్టర్', {sub: `${S.me.gate.inside} inside · ${S.me.gate.today} today`, badge: S.me.gate.waiting || 0}) : ''}</div></div>
     ${HOME ? `<div class="sec sec-blue"><h3>Girls <span class="te">అమ్మాయిలు</span></h3><div class="sgrid four">${tile('', 'people', 'Girls register', 'అమ్మాయిల జాబితా', {later: 1})}${tile('sday', 'check', 'Roll call', 'హాజరు పట్టిక', {sub: 'Girls · class-wise'})}${tile('', 'leave', 'Sick in hostel', 'అనారోగ్యం', {later: 1})}${tile('', 'door', 'Leave passes', 'సెలవు పాస్', {later: 1})}</div></div>` : schoolBoxes(p)}
     ${isViewer() ? '' : `<div class="sec sec-grey"><h3>Settings <span class="te">సెట్టింగ్స్</span></h3><div class="sgrid">
-      ${tile('place', 'pin', 'School location & times', 'లొకేషన్, సమయాలు', {sub: 'In by ' + esc(hhmm12((p.check_in || '09:15').slice(0, 5)))})}</div></div>`}
+      ${tile('place', 'pin', 'School location & times', 'లొకేషన్, సమయాలు', {sub: 'In by ' + esc(hhmm12((p.check_in || '09:15').slice(0, 5)))})}${isOwner() && !isViewer() ? tile('plan', 'chart', 'Our plan', 'ప్రణాళిక', {sub: 'Started · Working · Completed'}) : ''}</div></div>`}
   </div>`;
 };
 
@@ -1461,6 +1480,12 @@ const REP = {
       sections: [{cols: [{h: 'Roll', w: 11, a: 'c'}, {h: 'Name', w: 44}, ...(R.grp ? [{h: 'Class', w: 13, a: 'c'}] : []), ...H.map(h => ({h: `${+h.day.slice(8)} ${wdName(h.day)}\nP${h.period}`, w: 9, a: 'c'})), {h: 'Came', w: 14, a: 'c'}, {h: '%', w: 11, a: 'c'}], rows}],
       notes: ['P = came · A = did not come · empty = not in this list that day. Columns: date, day and period.']};
   }},
+  plan: {ok: () => !!S.plan, make: () => {
+    const P = S.plan, st = x => x.status === 'done' ? `Completed ${x.done_on ? shortDay(x.done_on) : ''}` : x.status === 'working' ? `Working (from ${x.working_on ? shortDay(x.working_on) : ''})` : x.status === 'started' ? `Started ${x.started_on ? shortDay(x.started_on) : ''}` : 'Not started';
+    return {title: `${CFG.name} – our plan`, sheet: 'Plan', file: `${CFG.name} - plan`, orient: 'l', sub: `${P.filter(x => x.status === 'done').length} completed · ${P.filter(x => x.status === 'working').length} working · ${P.filter(x => x.status === 'started').length} started · ${P.filter(x => x.status === 'none').length} not started`,
+      sections: [{cols: [{h: 'No', w: 10, a: 'c'}, {h: 'Area', w: 30}, {h: 'Records in the app', w: 95}, {h: 'Where we are', w: 34}, {h: 'Done / next', w: 108}],
+        rows: P.map((x, i) => [i + 1, x.area, x.records, x.status === 'done' ? {v: st(x), c: 'green'} : st(x), x.note || ''])}]};
+  }},
   hols: {ok: () => !!S.hols, make: () => {
     const H = S.hols, runs = []; H.days.forEach(h => { const l = runs[runs.length - 1]; if (l && l.name === h.name && (addDays(l.to, 1) === h.day || addDays(l.to, 2) === h.day)) { l.to = h.day; l.n++; } else runs.push({name: h.name, from: h.day, to: h.day, n: 1}); });
     return {title: 'Holidays 2026–27', sheet: 'Holidays', file: `${CFG.name} - Holidays 2026-27`, sub: 'Sundays are holidays too · Government of AP calendar with the school’s own Christmas and Sankranti holidays',
@@ -1710,6 +1735,7 @@ document.addEventListener('click', async ev => {
     if (d.go === 'incharge') S.f = newForm();
     if (d.go === 'myclass' && (S.me.my_classes || []).length === 1) { S.clsId = S.me.my_classes[0].id; S.stuBack = 'home'; S.stu = null; S.confirmId = null;
       go('students'); await loadStu().catch(e => toast(e.message)); return render(true); }
+    if (d.go === 'plan') { S.plan = null; S.planNote = null; go('plan'); S.plan = await rpc('sec_plan_list', {p_place: PLACE}).catch(e => { toast(e.message); return null; }); return render(true); }
     if (d.go === 'hols') { S.hols = null; go('hols'); S.hols = await rpc('sec_holiday_list', {p_place: PLACE}).catch(e => { toast(e.message); return null; }); return render(true); }
     if (d.go === 'tt') { S.ttMode = null; S.ttDow = null; go('tt'); await loadTt().catch(e => toast(e.message)); return render(true); }
     if (S.view === 'psheet' && S.psDirty && !S.psLeave) { S.psLeave = true; return toast('Not saved. Tap Save – or tap Back again to leave without saving.'); }
@@ -1735,7 +1761,7 @@ document.addEventListener('click', async ev => {
     if ((d.go === 'home' || d.go === 'office' || d.go === 'myleave') && isStaff()) await loadMe().catch(() => {});
     return go(d.go === 'office' ? 'home' : d.go);
   }
-  const SAVES = ['hsave', 'hab', 'saclear', 'clrgo', 'gsave', 'gexitsave', 'gok', 'gnogo', 'gfixgo', 'gexitt', 'gexit', 'savepsheet', 'savepgroup', 'msave', 'mapprove', 'mreturngo', 'mfinal', 'mfixgo', 'mmaxsave', 'mexsave', 'saeditgo', 'savechday', 'addrem', 'delrem', 'savesatt', 'savestu', 'remstu', 'saveclass', 'addsec', 'remsec', 'saveday', 'addhol', 'delhol', 'startmark', 'sendask', 'cancelmine', 'decide', 'cancellv', 'cancelic', 'saverec', 'saveic', 'savepin', 'switch', 'cam', 'savemark', 'relocate'];
+  const SAVES = ['planst', 'plannotesave', 'hsave', 'hab', 'saclear', 'clrgo', 'gsave', 'gexitsave', 'gok', 'gnogo', 'gfixgo', 'gexitt', 'gexit', 'savepsheet', 'savepgroup', 'msave', 'mapprove', 'mreturngo', 'mfinal', 'mfixgo', 'mmaxsave', 'mexsave', 'saeditgo', 'savechday', 'addrem', 'delrem', 'savesatt', 'savestu', 'remstu', 'saveclass', 'addsec', 'remsec', 'saveday', 'addhol', 'delhol', 'startmark', 'sendask', 'cancelmine', 'decide', 'cancellv', 'cancelic', 'saverec', 'saveic', 'savepin', 'switch', 'cam', 'savemark', 'relocate'];
   if (S.viewing && SAVES.includes(d.act)) return toast('View only – nothing is saved here. Tap Exit to work as yourself.');
   if (isViewer() && (SAVES.includes(d.act) || ['savep', 'resetpin', 'offp', 'onp', 'saveplace', 'findpoint', 'herepoint', 'viewas'].includes(d.act))) return toast('View only – nothing can be changed here. · చూడటానికి మాత్రమే');
   const keepForm = () => { const f = S.f = S.f || newForm(); ['from', 'to', 'time', 'reason', 'incharge', 'staff'].forEach(k => { const e = $('#f_' + k); if (e) f[k] = e.value; }); return f; };
@@ -1833,6 +1859,14 @@ document.addEventListener('click', async ev => {
         S.ex = null; S.mexEdit = false; await loadBoard(); toast('Saved · సేవ్ అయింది'); return render(true); }
       catch (e) { err(e.message, '#formerr'); } finally { t.disabled = false; } return; }
     case 'msheet': S.csId = d.cs; S.ms = null; go('msheet'); await loadSheet().catch(e => toast(e.message)); return render(true);
+    case 'planst': { t.disabled = true;
+      try { await rpc('sec_plan_set', {p_id: d.id, p_status: d.v, p_note: null}); S.plan = await rpc('sec_plan_list', {p_place: PLACE}); return render(true); }
+      catch (e) { toast(e.message); } finally { t.disabled = false; } return; }
+    case 'plannote': S.planNote = d.id; render(true); { const a = $('#pn_text'); if (a) a.focus(); } return;
+    case 'plannoteno': S.planNote = null; return render(true);
+    case 'plannotesave': { const v = ($('#pn_text') || {}).value || ''; t.disabled = true;
+      try { await rpc('sec_plan_set', {p_id: d.id, p_status: null, p_note: v}); S.planNote = null; S.plan = await rpc('sec_plan_list', {p_place: PLACE}); toast('Saved · సేవ్ అయింది'); return render(true); }
+      catch (e) { err(e.message, '#formerr'); } finally { t.disabled = false; } return; }
     case 'mmode': S.msMode = d.v; window.scrollTo(0, 0); return render(true);
     case 'hab': { const v = S.hv[d.id]; v.ab = !v.ab; if (v.ab) v.m = ''; S.msDirty = true; S.msLeave = false; return render(true); }
     case 'hsave': { const M = S.ms, mx = M.max;
