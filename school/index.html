@@ -784,7 +784,7 @@ const jobTxt = (x, L) => { if (x.area === 'health') return healthTxt(1, L);   //
     case 'here': return tr3(L, `"I’m here today" for ${d} is not marked yet. Please mark it in the app.`,
       `${d} తేదీ "I’m here today" ఇంకా నమోదు కాలేదు. దయచేసి యాప్‌లో నమోదు చేయండి.`,
       `${d} அன்று "I’m here today" இன்னும் பதிவாகவில்லை. தயவுசெய்து செயலியில் பதிவு செய்யவும்.`);
-    case 'att_out': return tr3(L, `You have not checked out yet for ${d}. Please press "Check out" in the app.`,
+    case 'att_out': return tr3(L, `You have not checked out yet on ${d}. Please press "Check out" in the app.`,
       `${d} తేదీ మీరు ఇంకా చెక్ అవుట్ చేయలేదు. దయచేసి యాప్‌లో "Check out" నొక్కండి.`,
       `${d} அன்று நீங்கள் இன்னும் "Check out" செய்யவில்லை. தயவுசெய்து செயலியில் "Check out" அழுத்தவும்.`);
     case 'cls': return notTaken(C, ses3('cls', v.ses, L), v.day, L) + (v.cover ? ' ' + tr3(L, '(The class teacher is on leave.)', '(క్లాస్ టీచర్ సెలవులో ఉన్నారు.)', '(வகுப்பு ஆசிரியர் விடுப்பில் உள்ளார்.)') : '');
@@ -814,7 +814,7 @@ const jobTxt = (x, L) => { if (x.area === 'health') return healthTxt(1, L);   //
       `${v.name} గారి అభ్యర్థన – ${lvWhat3(v, L)}, ${lvRange3(v, L)} – మీ ఆమోదం కోసం వేచి ఉంది. దయచేసి యాప్‌లో ఆమోదించండి లేదా తిరస్కరించండి.`,
       `${v.name} அவர்களின் கோரிக்கை – ${lvWhat3(v, L)}, ${lvRange3(v, L)} – உங்கள் ஒப்புதலுக்காகக் காத்திருக்கிறது. தயவுசெய்து செயலியில் ஒப்புதல் அளிக்கவும் அல்லது நிராகரிக்கவும்.`);
     case 'gate_ok': return tr3(L, `A visitor (${v.name}, G-${v.no}) is waiting at the gate for your permission. Please allow or refuse the visit in the app.`,
-      `గేట్ వద్ద ఒక సందర్శకులు (${v.name}, G-${v.no}) మీ అనుమతి కోసం వేచి ఉన్నారు. దయచేసి యాప్‌లో అనుమతించండి లేదా నిరాకరించండి.`,
+      `గేట్ వద్ద సందర్శకులు (${v.name}, G-${v.no}) మీ అనుమతి కోసం వేచి ఉన్నారు. దయచేసి యాప్‌లో అనుమతించండి లేదా నిరాకరించండి.`,
       `வாயிலில் ஒரு பார்வையாளர் (${v.name}, G-${v.no}) உங்கள் அனுமதிக்காகக் காத்திருக்கிறார். தயவுசெய்து செயலியில் அனுமதிக்கவும் அல்லது மறுக்கவும்.`);
     case 'noout': return tr3(L, `${v.name} did not check out on ${d}. Please enter the check-out time in the app.`,
       `${v.name} గారు ${d} తేదీన చెక్ అవుట్ చేయలేదు. దయచేసి యాప్‌లో చెక్ అవుట్ సమయం నమోదు చేయండి.`,
@@ -826,7 +826,7 @@ const jobTxt = (x, L) => { if (x.area === 'health') return healthTxt(1, L);   //
         `దయచేసి యాప్‌లో "Mark for others"లో ${v.name} గారి చెక్ ఇన్ (ఆమె సమయం: ${v.at}) నమోదు చేయండి.`,
         `தயவுசெய்து செயலியில் "Mark for others" பகுதியில் ${v.name} அவர்களின் வருகையை (அவரது நேரம்: ${v.at}) பதிவு செய்யவும்.`);
     case 'gate_in': return one ? tr3(L, '1 visitor is still shown inside after gate hours. Please write the time the visitor left in the gate register in the app.',
-        'గేట్ సమయం ముగిసినా ఒక సందర్శకులు ఇంకా లోపల ఉన్నట్లు చూపిస్తోంది. దయచేసి వారు వెళ్ళిన సమయాన్ని యాప్‌లోని గేట్ రిజిస్టర్‌లో నమోదు చేయండి.',
+        'గేట్ సమయం ముగిసినా ఒకరు ఇంకా లోపల ఉన్నట్లు చూపిస్తోంది. దయచేసి వారు వెళ్ళిన సమయాన్ని యాప్‌లోని గేట్ రిజిస్టర్‌లో నమోదు చేయండి.',
         'வாயில் நேரம் முடிந்த பிறகும் ஒரு பார்வையாளர் உள்ளே இருப்பதாகக் காட்டுகிறது. தயவுசெய்து அவர் வெளியேறிய நேரத்தைச் செயலியில் உள்ள வாயில் பதிவேட்டில் பதிவு செய்யவும்.')
       : tr3(L, `${n} visitors are still shown inside after gate hours. Please write the time they left in the gate register in the app.`,
         `గేట్ సమయం ముగిసినా ${n} మంది సందర్శకులు ఇంకా లోపల ఉన్నట్లు చూపిస్తోంది. దయచేసి వారు వెళ్ళిన సమయాన్ని యాప్‌లోని గేట్ రిజిస్టర్‌లో నమోదు చేయండి.`,
@@ -851,13 +851,13 @@ const saMsg = (A, k, L) => { const V = (S.saV || {})[k] || {}, out = A.students.
   const C = jCls(clsShort(A.class.name), L), what = ses3(HOME ? 'roll' : 'cls', k, L), nm = out.map(gName).join(', ');
   return tr3(L, `${C} – the ${what} for ${jd(A.day)} is saved: ${here} of ${n} ${HOME ? 'here' : 'present'}.\n` + (out.length ? `${HOME ? 'Not here' : 'Not in class'}: ${nm}.` : `All are ${HOME ? 'here' : 'present'}.`),
     `${C} – ${jd(A.day)} తేదీ ${what} నమోదైంది: ${n} మందిలో ${here} మంది ${HOME ? 'ఉన్నారు' : 'హాజరయ్యారు'}.\n` + (out.length ? `${HOME ? 'ఇక్కడ లేనివారు' : 'తరగతిలో లేనివారు'}: ${nm}.` : `అందరూ ${HOME ? 'ఉన్నారు' : 'హాజరయ్యారు'}.`),
-    `${C} – ${jd(A.day)} அன்றைய ${what} பதிவானது: ${n} பேரில் ${here} பேர் ${HOME ? 'இருக்கின்றனர்' : 'வந்துள்ளனர்'}.\n` + (out.length ? `${HOME ? 'இங்கே இல்லாதவர்கள்' : 'வகுப்பில் இல்லாதவர்கள்'}: ${nm}.` : `அனைவரும் ${HOME ? 'இருக்கின்றனர்' : 'வந்துள்ளனர்'}.`)); };
+    `${C} – ${jd(A.day)} அன்றைய ${what} சேமிக்கப்பட்டது: ${n} பேரில் ${here} பேர் ${HOME ? 'இருக்கின்றனர்' : 'வந்துள்ளனர்'}.\n` + (out.length ? `${HOME ? 'இங்கே இல்லாதவர்கள்' : 'வகுப்பில் இல்லாதவர்கள்'}: ${nm}.` : `அனைவரும் ${HOME ? 'இருக்கின்றனர்' : 'வந்துள்ளனர்'}.`)); };
 const sdMsg = (D, cs, ab, k, L) => { const tot = cs.reduce((a, c) => a + c.total, 0), here = cs.reduce((a, c) => a + (c[k].taken ? c[k].present : 0), 0), done = cs.filter(c => c[k].taken).length, by = {};
   ab.forEach(a => { if (a[k]) by[a[k].s] = (by[a[k].s] || 0) + 1; });
   const what = ses3(HOME ? 'roll' : 'cls', k, L), li = Object.entries(by).map(([s2, n]) => { const a = SST[s2], t = !a ? s2 : tr3(L, a[0].toLowerCase(), a[1], TA[a[1]] || a[1]); return L === 'en' ? `${n} ${t}` : `${t} ${n}`; }).join(', ');
   return tr3(L, `${cap(what)} for ${jd(D.day)} (all classes): ${here} of ${tot} ${HOME ? 'here' : 'present'} (${done} of ${cs.length} classes saved).`,
       `${jd(D.day)} తేదీ ${what} (అన్ని తరగతులు): ${tot} మందిలో ${here} మంది ${HOME ? 'ఉన్నారు' : 'హాజరయ్యారు'} (${cs.length} తరగతులలో ${done} నమోదయ్యాయి).`,
-      `${jd(D.day)} அன்றைய ${what} (அனைத்து வகுப்புகள்): ${tot} பேரில் ${here} பேர் ${HOME ? 'இருக்கின்றனர்' : 'வந்துள்ளனர்'} (${cs.length} வகுப்புகளில் ${done} பதிவானது).`)
+      `${jd(D.day)} அன்றைய ${what} (அனைத்து வகுப்புகள்): ${tot} பேரில் ${here} பேர் ${HOME ? 'இருக்கின்றனர்' : 'வந்துள்ளனர்'} (${cs.length} வகுப்புகளில் ${done} சேமிக்கப்பட்டது).`)
     + (li ? '\n' + tr3(L, HOME ? 'Not here' : 'Not in class', HOME ? 'ఇక్కడ లేనివారు' : 'తరగతిలో లేనివారు', HOME ? 'இங்கே இல்லாதவர்கள்' : 'வகுப்பில் இல்லாதவர்கள்') + ': ' + li + '.' : ''); };
 const lvMsg = (l, L) => { const who = l.decided_by_owner ? 'Prem' : l.decided_by || '';
   return tr3(L, `${l.name} – ${lvWhat3(l, L)}, ${lvRange3(l, L)}.\n${who ? `Approved by ${who}.` : 'Approved.'}`,
