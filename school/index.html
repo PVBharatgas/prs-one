@@ -328,6 +328,23 @@ const SEE_READS = ['sec_me', 'sec_my_leaves', 'sec_day', 'sec_leaves', 'sec_regi
   'sec_gate_day', 'sec_gate_entry', 'sec_gate_lists', 'sec_gate_month',
   'sec_health_lists', 'sec_todo', 'sec_health_visits', 'sec_health_meds_today', 'sec_health_check_class', 'sec_health_checks', 'sec_health_now', 'sec_health_list', 'sec_health_girl', 'sec_health_ep', 'my_staff_money', 'staff_earnings', 'my_pay_details', 'sec_pass_me', 'sec_pass_list', 'sec_pass_get', 'sec_pass_girls'];
 const VIEW_ONLY = 'View only – nothing is saved here. Tap Exit to work as yourself.';
+// notifications (Prem 10 Dec): Chrome keeps the permission; the phone's address is saved so new To do jobs reach it (sec-push, every 10 min)
+const u8k = b => { b = String(b).replace(/-/g, '+').replace(/_/g, '/'); b += '==='.slice((b.length + 3) % 4); return Uint8Array.from(atob(b), c => c.charCodeAt(0)); };
+const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+async function pushFn(action) {
+  const t = await token();
+  const r = await fetch(`${SB}/functions/v1/sec-push`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'}, body: JSON.stringify({action})});
+  const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || 'Something went wrong. Please try again.'); return j; }
+async function pushSub() { if (!pushOk()) return null; const reg = await navigator.serviceWorker.getRegistration(); return reg ? await reg.pushManager.getSubscription() : null; }
+async function pushOn() {
+  if (!pushOk()) throw new Error('This phone cannot get notifications from the app. Update Chrome and try again.');
+  if (S.viewing || isViewer()) throw new Error(VIEW_ONLY);
+  const reg = await navigator.serviceWorker.ready; let sub = await reg.pushManager.getSubscription();
+  if (!sub) { let k = (await rpc('sec_push_mine')).key; if (!k) k = (await pushFn('key')).key;
+    sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: u8k(k)}); }
+  const j = sub.toJSON(); return rpc('sec_push_save', {p: {endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, ua: navigator.userAgent.slice(0, 200), place: PLACE}}); }
+// keep the address fresh (phones change it now and then) – only where notifications are already on
+const pushKeep = () => { try { if (!pushOk() || Notification.permission !== 'granted' || S.viewing || isViewer()) return; pushSub().then(x => x && pushOn()).catch(() => {}); } catch (e) {} };
 async function rpc(name, args) {
   if (S.viewing && name !== 'sec_staff_view') {
     if (!SEE_READS.includes(name)) throw new Error(VIEW_ONLY);
@@ -905,6 +922,7 @@ async function permCheck() { const P = S.perm = S.perm || {};
   P.cam = 'unknown'; try { if (navigator.permissions && navigator.permissions.query) P.cam = (await navigator.permissions.query({name: 'camera'})).state; } catch (e) { P.cam = 'unknown'; }
   P.camApi = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   P.not = 'Notification' in window ? Notification.permission : 'none';
+  P.sub = P.not === 'granted' && !!(await pushSub().catch(() => null));
   P.app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
 const permSteps = k => `<div class="card" style="border-color:var(--late);margin:8px 0 0"><b>How to allow ${k === 'cam' ? 'the camera' : 'notifications'} · అనుమతి ఎలా</b>
   <ol class="psteps"><li>Open <b>Chrome</b> (the browser).</li><li>Tap <b>⋮</b> (top right) › <b>Settings</b> › <b>Site settings</b>.</li>
@@ -916,7 +934,7 @@ V.perm = () => { const P = S.perm, head = bar('Phone permissions · ఫోన్
   if (!P) return head + hLoad();
   const chip = k => { const c = PST2[k] || PST2.unknown; return `<span class="sch ${c[1] === 'ok' ? 'p' : c[1] === 'late' ? 'absent' : ''}">${c[0]}</span>`; };
   const row = (icon, t, te, st, sub, body) => `<div class="card"><div class="mini" style="border:0;padding:0;align-items:flex-start"><span><b style="font-size:17px">${icon} ${t}</b> <span class="te">${te}</span><br><small class="note">${sub}</small></span>${st}</div>${body || ''}</div>`;
-  const nt = P.not === 'none' ? '<span class="sch">Not on this phone</span>' : chip(P.not);
+  const nt = P.not === 'none' || !pushOk() ? '<span class="sch">Not on this phone</span>' : P.not === 'granted' ? (P.sub ? '<span class="sch p">On ✓</span>' : '<span class="sch">Allowed – not on yet</span>') : chip(P.not);
   return head + `<div class="pad">
     <div class="card note" style="margin-bottom:12px">${esc(CFG.name)} runs inside <b>Chrome</b>. Android’s <b>App info › Permissions</b> stays empty – that is normal: Chrome keeps the camera and notification permissions for this app. Allow them here.</div>
     ${row('📷', 'Camera', 'కెమెరా', !P.camApi ? '<span class="sch absent">Not available</span>' : chip(P.cam), 'Selfie attendance, gate photos, leave-pass photos, doctor’s slip',
@@ -924,7 +942,8 @@ V.perm = () => { const P = S.perm, head = bar('Phone permissions · ఫోన్
     ${row('🖼️', 'Photos & files', 'ఫోటోలు', '<span class="sch p">No permission needed</span>', 'Choosing a photo from the gallery opens Android’s own picker – you choose each photo, the app sees nothing else.',
       `${P.pickMsg ? `<p class="note" style="margin:8px 0 0;color:var(--ok)"><b>${esc(P.pickMsg)}</b></p>` : ''}<label class="btn ghost" style="margin-top:8px">Test: choose a photo<input id="ppick" type="file" accept="image/*,application/pdf" hidden></label>`)}
     ${row('🔔', 'Notifications', 'నోటిఫికేషన్లు', nt, 'Alerts and reminders from your To do – health jobs only say “Health: 1 job waiting”, never a girl’s name or illness.',
-      `${P.notMsg ? `<p class="note" style="margin:8px 0 0;color:${P.not === 'granted' ? 'var(--ok)' : 'var(--late)'}"><b>${esc(P.notMsg)}</b></p>` : ''}${S.viewing || P.not === 'none' || P.not === 'granted' ? '' : `<button class="btn gold" data-act="permnot" style="margin-top:8px">Allow notifications · నోటిఫికేషన్లు</button>`}${P.not === 'denied' ? permSteps('not') : ''}`)}
+      `${P.notMsg ? `<p class="note" style="margin:8px 0 0;color:${P.not === 'granted' ? 'var(--ok)' : 'var(--late)'}"><b>${esc(P.notMsg)}</b></p>` : ''}${S.viewing || isViewer() || P.not === 'none' || P.not === 'denied' || !pushOk() ? '' : P.sub ? `<div class="two" style="margin-top:8px"><button class="btn gold" data-act="permtest">Send a test</button><button class="btn ghost" data-act="permoff">Turn off here</button></div>`
+        : `<button class="btn gold" data-act="permnot" style="margin-top:8px">${P.not === 'granted' ? 'Turn on notifications' : 'Allow notifications'} · నోటిఫికేషన్లు</button>`}${P.not === 'denied' || P.notHelp ? permSteps('not') : ''}`)}
     ${row('🎤', 'Microphone', 'మైక్', '<span class="sch">Not used</span>', 'The app never records voice, so it never asks for the microphone.')}
     ${P.app ? '' : '<p class="note">Tip: open the app from its icon on the home screen – not inside a Chrome tab.</p>'}</div>`; };
 const gName = x => x.name + (x.initial ? ' ' + x.initial : '');
@@ -2871,7 +2890,7 @@ async function loadDay() {
   if (isOwner() || (S.me && S.me.approver)) { S.wk = null; await Promise.all([loadWeek().catch(() => {}), HOME ? null : loadCls().catch(() => {})]); }
 }
 async function enter() {
-  await loadMe();
+  await loadMe(); pushKeep();
   S.day = todayISO();
   if (isStaff() && S.me.must_change_pin) return go('newpin', true);
   if (isOwner() && !isStaff()) { S.list = null; go('home', true); await loadDay().catch(e => toast(e.message)); if (S.view === 'home') render(); return; }
@@ -2950,7 +2969,7 @@ document.addEventListener('click', async ev => {
     if ((d.go === 'home' || d.go === 'office' || d.go === 'myleave') && isStaff()) await loadMe().catch(() => {});
     return go(d.go === 'office' ? 'home' : d.go);
   }
-  const SAVES = ['cnthensave', 'tseen', 'hosok', 'hosnosave', 'hpar', 'permcam', 'permnot', 'cksave', 'cktog', 'hnsave', 'hdsave', 'hdpick', 'hasave', 'hreopen', 'planst', 'plannotesave', 'hsave', 'hab', 'saclear', 'clrgo', 'gsave', 'gexitsave', 'gok', 'gnogo', 'gfixgo', 'gexitt', 'gexit', 'savepsheet', 'savepgroup', 'msave', 'mapprove', 'mreturngo', 'mfinal', 'mfixgo', 'mmaxsave', 'mexsave', 'saeditgo', 'savechday', 'addrem', 'delrem', 'savesatt', 'savestu', 'remstu', 'saveclass', 'addsec', 'remsec', 'saveday', 'addhol', 'delhol', 'startmark', 'sendask', 'cancelmine', 'decide', 'cancellv', 'cancelic', 'saverec', 'saveic', 'savepin', 'switch', 'cam', 'savemark', 'relocate'];
+  const SAVES = ['permtest', 'permoff', 'cnthensave', 'tseen', 'hosok', 'hosnosave', 'hpar', 'permcam', 'permnot', 'cksave', 'cktog', 'hnsave', 'hdsave', 'hdpick', 'hasave', 'hreopen', 'planst', 'plannotesave', 'hsave', 'hab', 'saclear', 'clrgo', 'gsave', 'gexitsave', 'gok', 'gnogo', 'gfixgo', 'gexitt', 'gexit', 'savepsheet', 'savepgroup', 'msave', 'mapprove', 'mreturngo', 'mfinal', 'mfixgo', 'mmaxsave', 'mexsave', 'saeditgo', 'savechday', 'addrem', 'delrem', 'savesatt', 'savestu', 'remstu', 'saveclass', 'addsec', 'remsec', 'saveday', 'addhol', 'delhol', 'startmark', 'sendask', 'cancelmine', 'decide', 'cancellv', 'cancelic', 'saverec', 'saveic', 'savepin', 'switch', 'cam', 'savemark', 'relocate'];
   if (S.viewing && SAVES.includes(d.act)) return toast('View only – nothing is saved here. Tap Exit to work as yourself.');
   if (isViewer() && (SAVES.includes(d.act) || ['smsave', 'smxgo', 'smopen'].includes(d.act) || ['savep', 'resetpin', 'offp', 'onp', 'saveplace', 'findpoint', 'herepoint', 'viewas'].includes(d.act))) return toast('View only – nothing can be changed here. · చూడటానికి మాత్రమే');
   const keepForm = () => { const f = S.f = S.f || newForm(); ['from', 'to', 'time', 'reason', 'incharge', 'staff'].forEach(k => { const e = $('#f_' + k); if (e) f[k] = e.value; }); return f; };
@@ -3260,8 +3279,16 @@ document.addEventListener('click', async ev => {
       catch (e) { P.camOk = false; P.camMsg = e && e.name === 'NotAllowedError' ? 'The camera is blocked – follow the steps below.' : 'The camera did not open: ' + ((e && e.message) || 'unknown') + '. The phone camera still works for photos.'; }
       finally { t.disabled = false; } await permCheck(); if (!P.camOk && P.cam !== 'granted') P.cam = P.camMsg.startsWith('The camera is blocked') ? 'denied' : P.cam; return render(true); }
     case 'permnot': { const P = S.perm; if (!P || !('Notification' in window)) return; t.disabled = true;
-      try { const r = await Notification.requestPermission(); P.notMsg = r === 'granted' ? '✓ Notifications are allowed on this phone.' : r === 'denied' ? 'Notifications are blocked – follow the steps below.' : 'Not decided yet – tap again and choose Allow.'; }
-      catch (e) { P.notMsg = 'Could not ask: ' + ((e && e.message) || 'unknown'); } finally { t.disabled = false; } await permCheck(); return render(true); }
+      try { const r = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+        if (r === 'granted') { await pushOn(); P.notMsg = '✓ Notifications are on for this phone. New To do jobs will come here.'; }
+        else P.notMsg = r === 'denied' ? 'Notifications are blocked – follow the steps below.' : 'Not decided yet – tap again and choose Allow.'; }
+      catch (e) { P.notMsg = (e && e.message) || 'Could not turn them on. Please try again.'; } finally { t.disabled = false; } await permCheck(); return render(true); }
+    case 'permtest': { const P = S.perm; if (!P) return; t.disabled = true;
+      try { await pushFn('test'); P.notMsg = '✓ Sent – it arrives in a few seconds. Nothing came? Follow the steps for Vivo below.'; P.notHelp = true; }
+      catch (e) { P.notMsg = e.message; } finally { t.disabled = false; } return render(true); }
+    case 'permoff': { const P = S.perm; if (!P) return; t.disabled = true;
+      try { const x = await pushSub(); if (x) { await rpc('sec_push_off', {p_endpoint: x.endpoint}).catch(() => {}); await x.unsubscribe(); } P.notMsg = 'Notifications are off on this phone.'; }
+      catch (e) { P.notMsg = e.message; } finally { t.disabled = false; } await permCheck(); return render(true); }
     case 'cntab': if (d.v === 'today') { S.cnTab = 'today'; S.cnRange = null; } else { S.cnTab = 'range'; if (!S.cnRange) { const td = (S.cn && S.cn.today) || todayISO(); S.cnRange = {from: td.slice(0, 8) + '01', to: td}; } } return hOpen('hclinic', true);
     case 'cnrange': { const a = ($('#cn_from') || {}).value, b = ($('#cn_to') || {}).value; if (!a || !b) return toast('Choose both days.'); if (b < a) return toast('The “to” day is before the “from” day.'); S.cnRange = {from: a, to: b}; return hOpen('hclinic', true); }
     case 'cnrow': S.cnOpen = S.cnOpen === d.id ? null : d.id; S.cnCan = null; return render(true);
