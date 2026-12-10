@@ -2648,7 +2648,20 @@ V.salary = () => {
         <b style="white-space:nowrap;text-align:right">${n ? `<span style="color:var(--late)">${rsm(pnet(Q))}</span><small style="display:block;font-weight:400;color:var(--mute);font-size:11.5px">${n === 1 && M[0].now ? 'this month' : n + ' month' + (n > 1 ? 's' : '')} to pay${+Q.adjust ? '<br>after advance ' + rsm(Q.adjust) : ''}</small>` : p.salary ? '<span class="chip ok">✓ paid</span>' : '–'}</b></button>`; }).join('') || '<p class="note">No staff yet.</p>'}</div>
     <p class="note">On the right: salary not paid yet (this month included), after the advances of those months. Tap a person to tick the months and pay them together with UPI / bank, to change a month, or to add the advance left from before the app. Nobody else sees this – not the ${HOME ? 'in-charge' : 'HM'}, not Agastian.</p>`}</div>`;
 };
-const payWays = (r, mon, net) => { const d = r.pd; if (!pdFilled(d)) return `<p class="note" style="margin:8px 0 0">No UPI ID or bank account yet – they can add it in their app (Bank & UPI).</p>`;
+const payWho = r => (r && r.who) || (S.smpd && S.smpd.who) || {};
+const askUpiMsg = (name, w) => { const app = w.place === 'home' ? 'PV Girls Home' : 'PV Schools', ta = w.lang === 'ta';
+  return w.login ? (ta ? `வணக்கம் ${name}, உங்கள் சம்பளம் மற்றும் பணத்தை உங்கள் கணக்கிற்கு நேரடியாக அனுப்ப, ${app} செயலியில் "Bank & UPI" பகுதியில் உங்கள் UPI ID-ஐ (PhonePe / GPay) எழுதவும். நன்றி – Prem`
+      : `నమస్తే ${name} గారు, మీ జీతం మరియు డబ్బులు నేరుగా మీ ఖాతాకు పంపడానికి, ${app} యాప్‌లో "Bank & UPI"లో మీ UPI ID (PhonePe / GPay) రాయండి. ధన్యవాదాలు – Prem`)
+    : (ta ? `வணக்கம் ${name}, உங்கள் சம்பளத்தை நேரடியாக அனுப்ப, உங்கள் UPI ID-ஐ (PhonePe / GPay) எனக்கு WhatsApp-ல் அனுப்பவும். நன்றி – Prem`
+      : `నమస్తే ${name} గారు, మీ జీతం నేరుగా పంపడానికి, మీ UPI ID (PhonePe / GPay) నాకు WhatsAppలో పంపండి. ధన్యవాదాలు – Prem`); };
+// no UPI ID yet: pay to her mobile number in PhonePe / GPay, or get her UPI ID once (then the Pay button fills everything)
+const noUpiBox = (r, amtSrc) => { const w = payWho(r), mob = String(w.mobile || '').replace(/\D/g, '').slice(-10);
+  return `<div class="card" style="background:#fff8e6;border-color:#f0d58a;padding:10px 12px;margin:10px 0 0"><b>Pay ${esc(r.name)} · చెల్లించండి</b>
+    <p class="note" style="margin:4px 0 6px">No UPI ID saved yet. ${mob ? 'Pay to her mobile number: open PhonePe or GPay › <b>To mobile number</b> › paste the number and the amount › pay. Then come back here and mark it paid.' : 'Write her UPI ID or bank account below, or pay in cash.'}</p>
+    ${mob ? `<div style="display:flex;flex-wrap:wrap;gap:6px"><button class="chip" style="border:1.5px solid #1faa59;background:#fff;color:#1a7f45;padding:8px 11px" data-act="copy" data-t="${mob}" data-w="Mobile number">📋 ${mob.slice(0, 5)} ${mob.slice(5)}</button><button class="chip" style="border:1.5px solid #1faa59;background:#fff;color:#1a7f45;padding:8px 11px" data-act="copyamt"${amtSrc ? ` data-src="${amtSrc}"` : ''}>📋 Copy amount</button></div>` : ''}
+    <div class="two" style="margin-top:8px">${mob ? `<a class="btn wa" style="margin:0" href="${esc(waTo(mob, askUpiMsg(r.name, w)))}" target="_blank" rel="noopener">💬 Ask for her UPI ID</a>` : ''}<button class="btn ghost" style="margin:0" data-act="pdedgo">+ Write her UPI ID</button></div>
+    <p class="note" style="margin:6px 0 0">Once her UPI ID is saved, a <b>Pay</b> button opens PhonePe / GPay with her name and the amount filled in.</p></div>`; };
+const payWays = (r, mon, net) => { const d = r.pd; if (!pdFilled(d)) return noUpiBox(r);
   return `<div class="card" style="background:#f3faf5;border-color:#cde9d7;padding:10px 12px;margin:10px 0 0">
     ${d.upi ? `<a class="btn wa" id="pay_upi" data-upi="1" href="${esc(upiLink(d, r.name, net, 'Salary ' + mon))}" style="margin:0">Pay ${rsm(net)} with UPI · PhonePe / GPay / bank app</a>
       <p class="note" style="margin:8px 0 2px">Or open in · ఈ యాప్‌లో:</p><div style="display:flex;flex-wrap:wrap;gap:6px">${UPI_APPS.map(([n, pkg]) => `<a class="chip" data-upiapp="${pkg}" data-upi="1" href="${esc(upiApp(d, r.name, net, 'Salary ' + mon, pkg))}" style="border:1.5px solid #1faa59;background:#fff;color:#1a7f45;text-decoration:none;padding:7px 11px">${esc(n)}</a>`).join('')}</div>
@@ -2735,23 +2748,48 @@ const pmCard = m => { if (!m.pending) return ''; const M = pmMonths(m), D = S.pm
       ${plan && !F.adjMan ? `<p class="note" style="margin:6px 0">The advance is taken from the month it was given${plan < owes ? `; the other ${rsm(owes - plan)} belongs to a month you did not tick` : ''}.</p>` : !plan && !F.adjMan && owes ? `<p class="note" style="margin:6px 0">The advance belongs to a month you did not tick, so nothing is taken now.</p>` : ''}` : ''}
     <div class="kv" style="border:0;font-size:19px;margin-top:6px"><span style="color:var(--ink);font-weight:700">To pay now · చెల్లించాల్సింది</span><b id="pm_net">${rsm(net)}</b></div>
     ${!L.length ? '<p class="note">Tick at least one month.</p>' : `${S.smpd && S.smpd.pd && S.smpd.pd.changed ? `<p class="err" style="margin:8px 0 0">${esc(m.name)} changed the UPI / bank on ${esc(whenText(S.smpd.pd.changed_at))} – check with them before paying.</p>` : ''}
-    ${S.smpd ? payWays({pd: S.smpd.pd, name: m.name}, mon, net) : '<p class="note">Loading UPI / bank…</p>'}
+    ${S.smpd ? payWays({pd: S.smpd.pd, name: m.name, who: S.smpd.who}, mon, net) : '<p class="note">Loading UPI / bank…</p>'}
     <label for="pm_on">Paid on · చెల్లించిన రోజు</label><input id="pm_on" data-pmf="on" type="date" max="${todayISO()}" value="${esc(F.on)}">
     <label>How · ఎలా</label><div class="choices">${Object.entries(PAY_MODE).map(([k, v]) => `<button type="button" data-act="pmmode" data-v="${k}" class="${F.mode === k ? 'on' : ''}">${v[0]}<small>${v[1]}</small></button>`).join('')}</div>
     <label for="pm_ref">UPI / bank reference no. (optional)</label><input id="pm_ref" data-pmf="ref" inputmode="numeric" value="${esc(F.ref || '')}" placeholder="from the payment app">
     <label for="pm_note">Note (optional)</label><input id="pm_note" data-pmf="note" value="${esc(F.note || '')}">
     <div id="pmerr" class="err"></div><button class="btn gold big" data-act="pmsave">Mark ${L.length} month${L.length > 1 ? 's' : ''} paid · ${rsm(net)}</button>`}
     <p class="note" style="margin:6px 0 0">Each month gets its own payslip. To pay one month with a different amount (e.g. leave days), tap that month under Earnings.</p></div>`; };
+// money given now (advance, help – separate): pay first, then save with how and the reference
+const SM_PAY = ['advance', 'gift'];
+const smF = () => { if (!S.smF || S.smF.k !== S.smk) S.smF = {k: S.smk, mode: ''}; return S.smF; };
+const smWhat = () => S.smk === 'gift' ? 'Help' : 'Advance';
+const smLink = pkg => { const F = smF(), amt = +(F.amt || 0), pd = S.smpd && S.smpd.pd, m = S.smp; if (!(amt > 0) || !pd || !pd.upi || !m) return '#';
+  const what = smWhat() + ' ' + dayText(F.day || todayISO()); return pkg ? upiApp(pd, m.name, amt, what, pkg) : upiLink(pd, m.name, amt, what); };
+const smPayBox = m => { const F = smF(), G = S.smpd, d = G && G.pd;
+  return `<h3 class="h3" style="margin:14px 0 4px">Pay now · ఇప్పుడు చెల్లించండి</h3>
+    ${!G ? '<p class="note">Loading UPI / bank…</p>' : d && d.upi ? `<div class="card" style="background:#f3faf5;border-color:#cde9d7;padding:10px 12px;margin:0">
+      <a class="btn wa" style="margin:0" data-smpay="" href="${esc(smLink(''))}">Pay with UPI · PhonePe / GPay / bank app</a>
+      <p class="note" style="margin:8px 0 2px">Or open in · ఈ యాప్‌లో:</p><div style="display:flex;flex-wrap:wrap;gap:6px">${UPI_APPS.map(([n, pkg]) => `<a class="chip" data-smpay="${pkg}" href="${esc(smLink(pkg))}" style="border:1.5px solid #1faa59;background:#fff;color:#1a7f45;text-decoration:none;padding:7px 11px">${esc(n)}</a>`).join('')}</div>
+      <p class="note" style="margin:6px 0 0">UPI ${esc(d.upi)}${cpBtn(d.upi, 'UPI ID')}<button class="chip" style="border:1px solid var(--line);background:#fff;margin-left:6px" data-act="copyamt" data-src="sm">Copy amount</button></p>
+      ${d.acc_no ? `<p class="note" style="margin:6px 0 0"><b>Bank:</b> ${esc(d.acc_name || '')} · A/c ${esc(d.acc_no)}${cpBtn(d.acc_no, 'Account number')} · ${esc(d.ifsc || '')}${cpBtn(d.ifsc, 'IFSC')}</p>` : ''}</div>`
+      : d && d.acc_no ? `<div class="card" style="background:#f3faf5;border-color:#cde9d7;padding:10px 12px;margin:0"><p class="note" style="margin:0"><b>Bank:</b> ${esc(d.acc_name || '')}${cpBtn(d.acc_name, 'Name')} · A/c ${esc(d.acc_no)}${cpBtn(d.acc_no, 'Account number')} · ${esc(d.ifsc || '')}${cpBtn(d.ifsc, 'IFSC')}<button class="chip" style="border:1px solid var(--line);background:#fff;margin-left:6px" data-act="copyamt" data-src="sm">Copy amount</button></p></div>`
+      : noUpiBox({name: m.name, who: G.who}, 'sm')}
+    ${F.went ? `<p class="note" style="margin:8px 0 0;color:var(--ok)"><b>Came back from the payment app.</b> If it went through, paste the reference and tap Save.</p>` : ''}
+    <label>How · ఎలా</label><div class="choices">${Object.entries(PAY_MODE).map(([k, v]) => `<button type="button" data-act="smmode" data-v="${k}" class="${F.mode === k ? 'on' : ''}">${v[0]}<small>${v[1]}</small></button>`).join('')}</div>
+    ${F.mode && F.mode !== 'cash' ? `<label for="sm_ref">UPI / bank reference no. (optional)</label><div style="display:flex;gap:6px;align-items:center"><input id="sm_ref" data-smf="ref" inputmode="numeric" value="${esc(F.ref || '')}" placeholder="from the bank message"><button class="chip" style="border:1.5px solid #1faa59;background:#fff;color:#1a7f45;padding:10px 12px" data-act="smpaste">📋 Paste</button></div>` : ''}`; };
+const smDoneCard = m => { const D = S.smDone; if (!D || D.id !== m.id) return ''; const w = (S.smpd && S.smpd.who) || {}, mob = String(w.mobile || '').replace(/\D/g, ''), ta = w.lang === 'ta';
+  const msg = ta ? [`வணக்கம் ${m.name},`, `${D.k === 'gift' ? 'உதவித் தொகை' : 'முன்பணம் (Advance)'} ${rsm(D.amt)} ${dayText(D.day)} அன்று கொடுக்கப்பட்டது ✓`, D.how ? `${D.how}${D.ref ? ' · Ref ' + D.ref : ''}` : '', D.k === 'gift' ? 'இது திருப்பித் தர வேண்டியதில்லை.' : '', '– Prem'].filter(Boolean).join('\n')
+    : [`Dear ${m.name},`, `${D.k === 'gift' ? 'Help' : 'Advance'} ${rsm(D.amt)} given on ${dayText(D.day)} ✓`, D.how ? `${D.how}${D.ref ? ' · Ref ' + D.ref : ''}` : '', D.k === 'gift' ? 'This is help – it is never taken back.' : '', '– Prem'].filter(Boolean).join('\n');
+  return `<div class="card" style="border:2px solid #1faa59!important"><h2>✓ ${D.k === 'gift' ? 'Help' : 'Advance'} ${rsm(D.amt)} saved</h2>
+    <a class="btn wa" href="${esc(mob.length >= 10 ? waTo(mob, msg) : waLink(msg))}" target="_blank" rel="noopener">💬 Send to ${esc(m.name)} on WhatsApp</a><button class="btn ghost" data-act="smdoneok">Done</button></div>`; };
+const payPick = m => `<div class="seg" style="margin:0 0 10px"><button data-act="paypick" data-v="sal">💸 Salary</button><button data-act="paypick" data-v="advance">Advance · అడ్వాన్స్</button><button data-act="paypick" data-v="gift">Help · సహాయం</button></div>`;
 V.salaryp = () => {
   const m = S.smp; if (!m) return bar('Salary & advances', '', 'salary') + '<div class="pad"><div class="card note">Loading…</div></div>';
-  return bar(esc(m.name), esc(m.place) + ' · Salary & advances', 'salary') + `<div class="pad">${pmCard(m)}${salCard(m, false)}${pdCard()}${m.monthly || (m.pays || []).length ? earnCard(m, false) : ''}
+  return bar(esc(m.name), esc(m.place) + ' · Salary & advances', 'salary') + `<div class="pad">${smDoneCard(m)}${payPick(m)}<div id="pmcard">${pmCard(m)}</div>${salCard(m, false)}${pdCard()}${m.monthly || (m.pays || []).length ? earnCard(m, false) : ''}
     <h3 class="h3">Advances and help · అడ్వాన్స్, సహాయం</h3>${smSum(m)}
-    <div class="card"><h2>Add · చేర్చండి</h2><div class="choices">${SM_ADD.map(k => `<button type="button" data-act="smk" data-v="${k[0]}" class="${S.smk === k[0] ? 'on' : ''}">${k[1]}<small>${k[2]}</small></button>`).join('')}</div>
-      ${S.smk ? `<label for="sm_amt">Amount (₹)</label><input id="sm_amt" type="number" inputmode="decimal" min="1"><label for="sm_day">Date</label><input id="sm_day" type="date" max="${todayISO()}" value="${S.smk === 'advold' ? new Date(Date.UTC(+todayISO().slice(0, 4), +todayISO().slice(5, 7) - 1, 0)).toISOString().slice(0, 10) : todayISO()}">
+    <div class="card" id="smadd"><h2>Add · చేర్చండి</h2><div class="choices">${SM_ADD.map(k => `<button type="button" data-act="smk" data-v="${k[0]}" class="${S.smk === k[0] ? 'on' : ''}">${k[1]}<small>${k[2]}</small></button>`).join('')}</div>
+      ${S.smk ? `<label for="sm_amt">Amount (₹)</label><input id="sm_amt" data-smf="amt" type="number" inputmode="decimal" min="1" value="${esc(smF().amt || '')}"><label for="sm_day">Date</label><input id="sm_day" data-smf="day" type="date" max="${todayISO()}" value="${esc(smF().day || (S.smk === 'advold' ? new Date(Date.UTC(+todayISO().slice(0, 4), +todayISO().slice(5, 7) - 1, 0)).toISOString().slice(0, 10) : todayISO()))}">
         ${S.smk === 'advold' ? '<p class="note" style="margin:6px 0 0">What is still with them from before the app (after the salaries you already paid). It is adjusted in salary only when you choose, when you pay.</p>' : ''}
         ${S.smk === 'help_salary' ? '<p class="note" style="margin:6px 0 0">Paid together with the salary of the month of this date. It is shown on the payslip and never taken back.</p>' : S.smk === 'gift' ? '<p class="note" style="margin:6px 0 0">Given now, apart from the salary. It is shown in the earnings and never taken back.</p>' : ''}
-        <label for="sm_note">Note (optional)</label><input id="sm_note" placeholder="${['gift', 'help_salary'].includes(S.smk) ? 'e.g. festival, medical help, incentive' : 'e.g. for December'}">
-        <div id="formerr" class="err"></div><button class="btn gold big" data-act="smsave">Save · సేవ్</button>` : '<p class="note" style="margin:10px 0 0">Choose what it is.</p>'}</div>
+        <label for="sm_note">Note (optional)</label><input id="sm_note" data-smf="note" value="${esc(smF().note || '')}" placeholder="${['gift', 'help_salary'].includes(S.smk) ? 'e.g. festival, medical help, incentive' : 'e.g. for December'}">
+        ${SM_PAY.includes(S.smk) ? smPayBox(m) : ''}
+        <div id="formerr" class="err"></div><button class="btn gold big" data-act="smsave">${SM_PAY.includes(S.smk) ? 'Save – given · సేవ్' : 'Save · సేవ్'}</button>` : '<p class="note" style="margin:10px 0 0">Choose what it is.</p>'}</div>
     <h3 class="h3">Lines · వివరాలు</h3>${smLines(m.lines, true, m.pays)}
     <p class="note">Only you and ${esc(m.name)} see this. Help is never taken back.</p></div>`;
 };
@@ -2785,6 +2823,8 @@ function go(view, replace) { S.clr = null; S.saClear = null; S.wa = null;
 // back from the UPI / bank app: ask whether the payment went through
 document.addEventListener('visibilitychange', () => { const Q = S.pm;
   if (document.visibilityState === 'visible' && Q && Q.at && !Q.done && !Q.ask && S.view === 'salaryp' && S.smp && S.smp.id === Q.id && Date.now() - Q.at > 2500) { Q.ask = true; render(); window.scrollTo(0, 0); } });
+document.addEventListener('visibilitychange', () => { const F = S.smF;
+  if (document.visibilityState === 'visible' && F && F.at && !F.went && S.view === 'salaryp' && Date.now() - F.at > 2500) { F.went = true; render(true); const r = $('#sm_ref'); if (r) r.scrollIntoView({block: 'center'}); } });
 document.addEventListener('visibilitychange', () => { const A = S.payAwait;
   if (document.visibilityState !== 'visible' || !A || S.view !== 'payp' || !S.payr || S.payr.id !== A.id || S.payr.pay || Date.now() - A.t < 2500) return;
   S.payAsk = true; render(); });
@@ -2810,6 +2850,12 @@ function wire() {
       const u = $('#pay_upi'); if (u && S.payr.pd && S.payr.pd.upi) { u.href = upiLink(S.payr.pd, S.payr.name, payNet(), 'Salary ' + monOf(S.pys.month)); u.textContent = `Pay ${rsm(payNet())} with UPI · PhonePe / GPay / bank app`; } } }; });
   document.querySelectorAll('a[data-upi]').forEach(pu => { pu.onclick = () => { if (S.payr) S.payAwait = {id: S.payr.id, t: Date.now()}; if (S.payF && S.payF.mode !== 'upi') { S.payF.mode = 'upi'; setTimeout(() => render(true), 600); } }; });
   const pr2 = $('#pay_ref2'); if (pr2) pr2.oninput = () => { if (S.payF) S.payF.ref = pr2.value; };
+  document.querySelectorAll('[data-smf]').forEach(el => { el.oninput = el.onchange = () => { smF()[el.dataset.smf] = el.value;
+    if (['amt', 'day'].includes(el.dataset.smf)) document.querySelectorAll('a[data-smpay]').forEach(a => { a.href = smLink(a.dataset.smpay); }); }; });
+  document.querySelectorAll('a[data-smpay]').forEach(a => { a.onclick = e => { const F = smF();
+    if (!(+F.amt > 0)) { e.preventDefault(); const fe = $('#formerr'); if (fe) fe.textContent = tr('Enter the amount first. · మొత్తం రాయండి.'); return; }
+    if (S.viewing || isViewer()) { e.preventDefault(); return toast('View only'); }
+    F.at = Date.now(); if (F.mode !== 'upi') { F.mode = 'upi'; setTimeout(() => render(true), 600); } }; });
   if (S.view === 'salaryp' && S.pm && S.smp) { const m = S.smp;
     document.querySelectorAll('[data-pmm]').forEach(c => { c.onchange = () => { const k = c.dataset.pmm; S.pm.sel = S.pm.sel.filter(z => z !== k); if (c.checked) S.pm.sel.push(k); render(true); }; });
     const upd = () => { const net = pmNet(m), mon = pmLabel(m), pd = S.smpd && S.smpd.pd, n = $('#pm_net'); if (n) n.textContent = rsm(net);
@@ -3069,17 +3115,22 @@ document.addEventListener('click', async ev => {
     if ((d.go === 'home' || d.go === 'office' || d.go === 'myleave') && isStaff()) await loadMe().catch(() => {});
     return go(d.go === 'office' ? 'home' : d.go);
   }
-  const SAVES = ['outsave', 'outdel', 'pmsave', 'pmyes', 'permtest', 'permoff', 'cnthensave', 'tseen', 'hosok', 'hosnosave', 'hpar', 'permcam', 'permnot', 'cksave', 'cktog', 'hnsave', 'hdsave', 'hdpick', 'hasave', 'hreopen', 'planst', 'plannotesave', 'hsave', 'hab', 'saclear', 'clrgo', 'gsave', 'gexitsave', 'gok', 'gnogo', 'gfixgo', 'gexitt', 'gexit', 'savepsheet', 'savepgroup', 'msave', 'mapprove', 'mreturngo', 'mfinal', 'mfixgo', 'mmaxsave', 'mexsave', 'saeditgo', 'savechday', 'addrem', 'delrem', 'savesatt', 'savestu', 'remstu', 'saveclass', 'addsec', 'remsec', 'saveday', 'addhol', 'delhol', 'startmark', 'sendask', 'cancelmine', 'decide', 'cancellv', 'cancelic', 'saverec', 'saveic', 'savepin', 'switch', 'cam', 'savemark', 'relocate'];
+  const SAVES = ['smsave', 'outdel', 'pmsave', 'pmyes', 'permtest', 'permoff', 'cnthensave', 'tseen', 'hosok', 'hosnosave', 'hpar', 'permcam', 'permnot', 'cksave', 'cktog', 'hnsave', 'hdsave', 'hdpick', 'hasave', 'hreopen', 'planst', 'plannotesave', 'hsave', 'hab', 'saclear', 'clrgo', 'gsave', 'gexitsave', 'gok', 'gnogo', 'gfixgo', 'gexitt', 'gexit', 'savepsheet', 'savepgroup', 'msave', 'mapprove', 'mreturngo', 'mfinal', 'mfixgo', 'mmaxsave', 'mexsave', 'saeditgo', 'savechday', 'addrem', 'delrem', 'savesatt', 'savestu', 'remstu', 'saveclass', 'addsec', 'remsec', 'saveday', 'addhol', 'delhol', 'startmark', 'sendask', 'cancelmine', 'decide', 'cancellv', 'cancelic', 'saverec', 'saveic', 'savepin', 'switch', 'cam', 'savemark', 'relocate'];
   if (S.viewing && SAVES.includes(d.act)) return toast('View only – nothing is saved here. Tap Exit to work as yourself.');
   if (isViewer() && (SAVES.includes(d.act) || ['smsave', 'smxgo', 'smopen'].includes(d.act) || ['savep', 'resetpin', 'offp', 'onp', 'saveplace', 'findpoint', 'herepoint', 'viewas'].includes(d.act))) return toast('View only – nothing can be changed here. · చూడటానికి మాత్రమే');
   const keepForm = () => { const f = S.f = S.f || newForm(); ['from', 'to', 'time', 'reason', 'incharge', 'staff'].forEach(k => { const e = $('#f_' + k); if (e) f[k] = e.value; }); return f; };
   const afterLeave = async msg => { await Promise.all([loadMe().catch(() => {}), S.lv || S.view === 'leaves' ? loadLv().catch(() => {}) : null, S.list ? loadDay().catch(() => {}) : null]); toast(msg); };
   switch (d.act) {
     case 'later': return toast(d.msg || 'Coming soon · త్వరలో');
-    case 'smopen': { S.pm = null; S.smp = null; S.smk = null; S.smx = null; S.salEd = false; S.pb = null; S.pdEd = false; S.pdF = {}; S.smpd = null;
+    case 'smopen': { S.pm = null; S.smp = null; S.smk = null; S.smF = null; S.smDone = null; S.smx = null; S.salEd = false; S.pb = null; S.pdEd = false; S.pdF = {}; S.smpd = null;
       rpc('staff_pay_details_get', {p_kind: 'sec', p_id: d.id}).then(G => { S.smpd = G; if (S.view === 'salaryp') render(true); }).catch(() => {}); S.earn = null; S.smid = d.id; go('salaryp'); S.smp = await rpc('staff_money_person', {p_kind: 'sec', p_id: d.id}).catch(e => { toast(e.message); return null; }); render(true);
       if (S.smp && (S.smp.monthly || (S.smp.pays || []).length)) loadEarn(S.smp); else if (S.smp && !S.smp.monthly) { S.salEd = true; render(true); } return; }
-    case 'smk': S.smk = d.v; return render(true);
+    case 'smk': S.smk = d.v; smF(); return render(true);
+    case 'paypick': if (d.v === 'sal') { const c = $('#pmcard'); if (c && c.firstElementChild) c.scrollIntoView({block: 'start', behavior: 'smooth'}); else toast('No salary waiting · జీతం బాకీ లేదు'); return; }
+      S.smk = d.v; smF(); render(true); { const c = $('#smadd'); if (c) c.scrollIntoView({block: 'start', behavior: 'smooth'}); const a = $('#sm_amt'); if (a) setTimeout(() => a.focus(), 350); } return;
+    case 'smmode': smF().mode = d.v; return render(true);
+    case 'smdoneok': S.smDone = null; return render(true);
+    case 'smpaste': { try { const x = (await navigator.clipboard.readText() || '').replace(/\D/g, '').slice(0, 22); if (x) { smF().ref = x; render(true); } else toast('Nothing copied yet'); } catch (e) { toast('Paste it by long-pressing the box'); } return; }
     case 'smtab': S.smTab = d.v; render(true); if (d.v === 'sheet' && !S.pys) await loadPs(S.pysMon);
       if (d.v === 'bank') { S.pdl = await rpc('staff_pay_details_list', {p_place: PLACE}).catch(e => { toast(e.message); return []; }); render(true); } return;
     case 'psmon': return loadPs(monAdd(S.pys ? S.pys.month : thisMon(), +d.n));
@@ -3167,9 +3218,12 @@ document.addEventListener('click', async ev => {
       S.slip = {pay: x.pay, name: m.name, desig: own ? (S.me.designation || '') : (((S.sml || []).find(p => p.id === S.smid) || {}).desig || '')}; S.slipBack = S.view; return go('slip'); }
     case 'smx': S.smx = S.smx === d.id ? null : d.id; return render(true);
     case 'smsave': { const amt = +(($('#sm_amt') || {}).value || 0); if (!(amt > 0)) return err('Enter the amount.', '#formerr');
+      const F = smF(), pay = SM_PAY.includes(S.smk); if (pay && !F.mode) return err('Choose how it was given – Cash, Bank or PhonePe / UPI. · ఎలా ఇచ్చారో ఎంచుకోండి.', '#formerr');
       t.disabled = true;
-      const nt = (($('#sm_note') || {}).value || '').trim();
-      try { await rpc('add_staff_money', {p_kind: 'sec', p_id: S.smid, p_type: S.smk === 'advold' ? 'advance' : S.smk, p_amount: amt, p_note: S.smk === 'advold' ? 'Left from before the app' + (nt ? ' – ' + nt : '') : nt || null, p_day: ($('#sm_day') || {}).value || null});
+      const nt0 = (($('#sm_note') || {}).value || '').trim(), ref = ((($('#sm_ref') || {}).value || F.ref || '') + '').trim(), how = pay ? PAY_MODE[F.mode][0] : '', day = ($('#sm_day') || {}).value || null;
+      const nt = pay ? [nt0, 'By ' + how, F.mode !== 'cash' && ref ? 'Ref ' + ref : ''].filter(Boolean).join(' · ') : nt0;
+      try { await rpc('add_staff_money', {p_kind: 'sec', p_id: S.smid, p_type: S.smk === 'advold' ? 'advance' : S.smk, p_amount: amt, p_note: S.smk === 'advold' ? 'Left from before the app' + (nt ? ' – ' + nt : '') : nt || null, p_day: day});
+        if (pay) S.smDone = {id: S.smid, k: S.smk, amt, day: day || todayISO(), how, ref: F.mode !== 'cash' ? ref : ''}; S.smF = null;
         S.smk = null; S.smp = await rpc('staff_money_person', {p_kind: 'sec', p_id: S.smid}); S.sml = null; S.pys = null; toast('Saved ✓'); render(true); if (S.smp.monthly || (S.smp.pays || []).length) loadEarn(S.smp); return; } catch (e) { t.disabled = false; return err(e.message, '#formerr'); } }
     case 'smxgo': { const why = (($('#smxr') || {}).value || '').trim(); if (why.length < 3) return toast('Write why.');
       try { await rpc('cancel_staff_money', {p_id: d.id, p_reason: why}); S.smx = null; S.smp = await rpc('staff_money_person', {p_kind: 'sec', p_id: S.smid}); toast('Removed'); return render(true); } catch (e) { return toast(e.message); } }
@@ -3429,7 +3483,8 @@ document.addEventListener('click', async ev => {
     case 'todomore': S.todoOpen = true; return render(true);
     case 'tdf': S.tdF = d.v; return render(true);
     case 'copy': return copyTxt(d.t, d.w || 'Text');
-    case 'copyamt': return copyTxt((+(S.view === 'salaryp' && S.smp && S.pm ? pmNet(S.smp) : payNet())).toFixed(2).replace(/\.00$/, ''), 'Amount');
+    case 'copyamt': return copyTxt((+(d.src === 'sm' ? (S.smF && S.smF.amt) || 0 : S.view === 'salaryp' && S.smp && S.pm ? pmNet(S.smp) : payNet())).toFixed(2).replace(/\.00$/, ''), 'Amount');
+    case 'pdedgo': S.pdEd = true; S.pdF = {}; render(true); { const f = $('#pd_upi') || $('.pdform'); if (f) { f.scrollIntoView({block: 'center'}); if (f.focus) f.focus(); } } return;
     case 'pded': S.pdEd = true; S.pdF = {}; return render(true);
     case 'pdx': S.pdEd = false; S.pdF = {}; return render(true);
     case 'pdsave': case 'pdsavep': { const F = S.pdF || {}, own = d.act === 'pdsave', cur = own ? S.mypd : (S.smpd || {}).pd;
