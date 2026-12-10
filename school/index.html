@@ -681,9 +681,9 @@ const cnFinal = v => v.after === 'clinic' ? v.then_after || 'clinic' : v.after;
 const cnChip = v => { if (v.after !== 'clinic') return `<span class="sch ${HAFT[v.after][1]}">${HAFT[v.after][0].replace(' / hospital', '')}</span>`;
   return v.then_after ? `<span class="sch ${HAFT[v.then_after][1]}">Clinic → ${HTHEN[v.then_after].replace(' / hospital', '').replace('Back to ', '')}</span>` : '<span class="sch hostel">In clinic now</span>'; };
 const cnThenTxt = v => v.after !== 'clinic' ? esc(HAFT[v.after][0]) : `Rest in clinic${v.then_after ? ` → ${esc(HTHEN[v.then_after])} at ${esc(v.then_at)}${v.then_by ? ' · ' + esc(v.then_by) : ''}` : ' – still there'}`;
-const cnNowBox = (C, nurse) => { const L = C.visits.filter(v => !v.cancelled && v.after === 'clinic' && !v.then_after); if (!L.length) return '';
+const cnNowBox = (C, nurse) => { const L = (C.open_clinic || C.visits).filter(v => !v.cancelled && v.after === 'clinic' && !v.then_after); if (!L.length) return '';
   return `<div class="card" style="border-color:var(--late)"><b>Resting in the clinic now · క్లినిక్‌లో విశ్రాంతి (${L.length})</b>${L.map(v => { const T = S.cnThen && S.cnThen.id === v.id ? S.cnThen : null;
-    return `<div class="nrow" style="display:block"><b>${esc(v.name)}${v.initial ? ' ' + esc(v.initial) : ''}</b> · ${esc(v.class)}<br><small>Since ${esc(hhmm12(v.time))} · ${esc(cnWhat(v) || 'Unwell')}</small>
+    return `<div class="nrow" style="display:block"><b>${esc(v.name)}${v.initial ? ' ' + esc(v.initial) : ''}</b> · ${esc(v.class)}<br><small>Since ${v.day && v.day !== C.today ? esc(shortDay(v.day)) + ', ' : ''}${esc(hhmm12(v.time))} · ${esc(cnWhat(v) || 'Unwell')}</small>
       ${nurse ? `<div class="rsn" style="margin-top:8px">${Object.keys(HTHEN).map(k => `<button data-act="cnthen" data-id="${v.id}" data-v="${k}" class="${T && T.a === k ? 'on' : ''}">${HTHEN[k]}</button>`).join('')}</div>
       ${T ? `${cnAfterNote(T.a)}<div id="formerr" class="err"></div><div class="two"><button class="btn gold" data-act="cnthensave">Save · సేవ్</button><button class="btn ghost" data-act="cnthenno">Cancel</button></div>` : ''}` : ''}</div>`; }).join('')}</div>`; };
 const cnGiven = v => (v.given || []).map(g => g.n + (g.q ? ' – ' + g.q : '')).join('; ');
