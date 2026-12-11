@@ -75,6 +75,10 @@ input:focus,select:focus,button:focus-visible,a:focus-visible,textarea:focus{out
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14213d;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:50;max-width:90%;text-align:center}
 .offline{background:#fff3cd;color:#7a5a00;text-align:center;padding:8px;font-weight:600;font-size:14px}
 .empty{text-align:center;color:var(--mute);padding:18px 6px}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 4px 10px}
+.pc{background:#FFFDF8;border:1.5px solid var(--gl);border-radius:12px;padding:10px 12px;font:inherit;color:var(--ink);text-align:left;min-height:62px;display:flex;flex-direction:column;justify-content:center}
+.pc b{font-size:15px;line-height:1.25}.pc small{color:var(--mute);font-size:12.5px}.pc em{font-style:normal;font-weight:700;font-size:14px;color:var(--red)}
+.pc.add{border-style:dashed;color:var(--hd);align-items:center;text-align:center}.pc.inc em{color:var(--ok)}
 </style>
 </head>
 <body>
@@ -119,6 +123,15 @@ const IC = (() => {
     list: '<path d="M9 6.5h10M9 12h10M9 17.5h10"/><circle cx="5" cy="6.5" r="1.2"/><circle cx="5" cy="12" r="1.2"/><circle cx="5" cy="17.5" r="1.2"/>',
     flag: '<path d="M6 21V4"/><path d="M6 4.5h11l-2 4 2 4H6"/>',
     plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
+    people: '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M15.8 13.6c2.7.2 4.7 2.3 4.7 5"/>',
+    medical: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/>',
+    office: '<rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M9 7.5h2M13 7.5h2M9 11h2M13 11h2M9 14.5h2M13 14.5h2"/><path d="M10.5 20.5v-3h3v3"/>',
+    family: '<circle cx="8" cy="7.5" r="2.5"/><circle cx="16" cy="7.5" r="2.5"/><circle cx="12" cy="13" r="2"/><path d="M3.5 18.5c0-2.8 2-4.8 4.5-4.8M20.5 18.5c0-2.8-2-4.8-4.5-4.8M9 20c0-1.9 1.3-3.3 3-3.3s3 1.4 3 3.3"/>',
+    loan: '<path d="M3.5 10L12 4.5 20.5 10"/><path d="M5.5 10v7.5M9.5 10v7.5M14.5 10v7.5M18.5 10v7.5"/><path d="M3.5 20h17"/>',
+    gift: '<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3.5 9h17v-2.5h-17z"/><path d="M12 6.5V20"/><path d="M12 6.5c-1.5-3-5-3-5-.8 0 1 1.2.8 5 .8zM12 6.5c1.5-3 5-3 5-.8 0 1-1.2.8-5 .8z"/>',
+    waste: '<path d="M4.5 7h15"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10.5 11v5.5M13.5 11v5.5"/>',
+    person: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/>',
+    dots: '<circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/>',
     down: '<path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/>'
   };
   return (n, s = 28) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;vertical-align:-.2em">${P[n] || ''}</svg>`;
@@ -149,7 +162,7 @@ const loadReports = () => repLoad || (repLoad = new Promise((ok, no) => { const 
   sc.onload = ok; sc.onerror = () => { repLoad = null; no(new Error('Could not load the report tools. Check the internet and try again.')); }; document.head.appendChild(sc); }));
 
 /* ---------- state ---------- */
-const S = {view: 'boot', L: null, H: null, st: null, stP: 'month', stF: 'all', bg: null, bgP: 'month', f: null, det: null, pick: null};
+const S = {view: 'boot', L: null, H: null, O: null, sec: null, secKey: null, st: null, stP: 'month', stF: 'all', bg: null, bgP: 'month', f: null, det: null, pick: null, bal: null};
 const today = () => (S.L && S.L.today) || istToday();
 const startDay = () => (S.L && S.L.opening && S.L.opening.day) || '2026-12-01';
 const range = p => { const t = today(), s = startDay();
@@ -158,7 +171,8 @@ const range = p => { const t = today(), s = startDay();
   if (p === 'pick' && S.pick) return [S.pick.from, S.pick.to];
   return [s, t]; };
 async function loadLists() { S.L = await rpc('prs_lists'); }
-async function loadHome() { const [a, b] = range('month'); S.H = await rpc('prs_statement', {p_from: a, p_to: b}); }
+async function loadHome() { const [a, b] = range('month'); const [h, o] = await Promise.all([rpc('prs_statement', {p_from: a, p_to: b}), rpc('prs_overview')]); S.H = h; S.O = o; S.bal = num(o.balance); }
+async function loadSec(month) { S.sec = await rpc('prs_section', {p_key: S.secKey, p_month: month || null}); S.bal = num(S.sec.balance); }
 async function loadSt() { const [a, b] = range(S.stP); S.st = null; render(true); S.st = await rpc('prs_statement', {p_from: a, p_to: b}); }
 async function loadBg() { const [a, b] = range(S.bgP); S.bg = null; render(true); S.bg = await rpc('prs_bg', {p_from: a, p_to: b}); }
 
@@ -190,15 +204,47 @@ V.home = () => {
     <div class="pad">
     ${noOpen ? `<div class="card" style="border-color:var(--red)!important"><h2>First: your opening balance on ${esc(dmy(L.opening.day))}</h2><p class="note" style="margin:0">Until it is written, the balance starts from ₹0.</p><button class="btn gold" data-go="open">Write the opening balance</button></div>` : ''}
     <div class="two"><button class="btn inb" data-act="new" data-k="in" style="margin-top:0">${IC('plus', 20)} Income · ఆదాయం</button><button class="btn outb" data-act="new" data-k="out" style="margin-top:0">${IC('minus', 20)} Payment · చెల్లింపు</button></div>
-    <div class="sec" style="margin-top:14px"><h3>My account <span class="te">నా ఖాతా</span></h3><div class="sgrid">
+    <div class="sec" style="margin-top:14px"><h3>Accounts <span class="te">ఖాతాలు</span></h3><div class="sgrid">
+      <button class="sb" data-go="bg"><i class="pic"><img src="../icon-pvbg.png" alt=""></i><span>PVBG</span><small>${num(H.bg_owe) > 0 ? 'You owe ' + rs(H.bg_owe) : num(H.bg_owe) < 0 ? 'Owes you ' + rs(-num(H.bg_owe)) : 'Even'}</small></button>
+      ${((S.O && S.O.sections) || []).map(x => `<button class="sb" data-act="sec" data-k="${esc(x.key)}">${secIcon(x)}<span>${esc(x.name)}</span><small>${num(x.paid) ? rs(x.paid) : num(x.received) ? '+' + rs(x.received) : esc(x.te || '')}</small></button>`).join('')}</div>
+      <p class="note" style="margin:0 6px 8px">Amounts = paid this month. Tap an account to pay or to see its months.</p></div>
+    <div class="sec"><h3>My account <span class="te">నా ఖాతా</span></h3><div class="sgrid">
       <button class="sb" data-go="stmt"><i>${IC('book')}</i><span>Statement</span><small>స్టేట్‌మెంట్</small></button>
-      <button class="sb" data-go="bg"><i class="pic"><img src="../icon-pvbg.png" alt=""></i><span>Bharatgas Account</span><small>PR ↔ BG</small></button>
       <button class="sb" data-go="heads"><i>${IC('list')}</i><span>Heads & names</span><small>హెడ్‌లు, పేర్లు</small></button>
       <button class="sb" data-go="open"><i>${IC('flag')}</i><span>Opening balance</span><small>${esc(dmy(startDay()))}</small></button></div></div>
     <div class="card"><h2>${esc(monTxt(H.to))} <span class="te">ఈ నెల</span></h2>
       <div class="kv"><span>Income · ఆదాయం</span><b class="pl">${rs(H.total_in)}</b></div><div class="kv"><span>Payments · చెల్లింపులు</span><b class="mi">${rs(H.total_out)}</b></div>
       <p class="note" style="margin:8px 0 0">Latest · తాజా</p>${recent.length ? recent.map(x => lineRow(x)).join('') : '<div class="empty">Nothing this month yet.</div>'}
       ${H.lines.length > 6 ? '<button class="btn ghost" data-go="stmt">See the full statement</button>' : ''}</div></div>`;
+};
+
+const secIcon = x => String(x.icon || '').startsWith('img:') ? `<i class="pic"><img src="../${esc(x.icon.slice(4))}" alt=""></i>` : `<i>${IC(x.icon)}</i>`;
+const balStrip = () => S.bal == null ? '' : `Main account ${rs(S.bal)}`;
+const secLine = x => {
+  const isBg = x.src === 'bg', what = (x.sub || x.in_head || '') + (x.who ? ' – ' + x.who : '');
+  const sub = [isBg ? 'Paid by PVBG' + (x.branch ? ' – ' + x.branch : '') : x.how ? HOW[x.how] : '', x.note].filter(Boolean).join(' · ');
+  const amt = num(x.out) || (x.cancelled && x.kind !== 'in') ? `<span class="mi">${rs(-num(x.cancelled ? x.amount : x.out))}</span>` : `<span class="pl">${rs(x.cancelled ? x.amount : x.in, 1)}</span>`;
+  return `<button class="ln ${x.cancelled ? 'x' : ''}" ${isBg ? 'data-act="bginfo"' : `data-act="det" data-id="${esc(x.id)}"`}>
+    <div class="d"><b>${esc(D(x.day).getUTCDate())}</b>${esc(D(x.day).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short'}))}</div>
+    <div class="p"><b>${isBg ? '<span class="tag bg">PVBG</span>' : ''}${esc(what)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${x.cancelled ? `<small style="color:var(--red)">Cancelled – ${esc(x.reason || '')}</small>` : ''}</div>
+    <div class="a">${amt}</div></button>`; };
+
+/* one account (section): its months, purposes and lines; the main balance always in the bar */
+V.sec = () => {
+  const X = S.sec;
+  if (!X) return bar('Account', balStrip(), 'home') + `<div class="pad">${loading()}</div>`;
+  const m = X.months.find(z => z.month === X.month) || {paid: 0, received: 0}, inc = (X.incomes || []).length > 0;
+  return bar(esc(X.name) + ' <span style="font-weight:400;font-size:14px;opacity:.85">· ' + esc(X.te || '') + '</span>', balStrip(), 'home') + `<div class="pad">
+    <div class="seg">${X.months.map(z => `<button data-act="secm" data-v="${z.month}" class="${z.month === X.month ? 'on' : ''}">${esc(D(z.month).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short', year: 'numeric'}))}${num(z.paid) ? ' · ' + rs(z.paid) : ''}</button>`).join('')}</div>
+    <div class="tot" style="grid-template-columns:${inc ? '1fr 1fr 1fr' : '1fr 1fr'}"><div><small>Paid in ${esc(monTxt(X.month).split(' ')[0])}</small><b class="mi">${rs(m.paid)}</b></div>${inc ? `<div><small>Received</small><b class="pl">${rs(m.received)}</b></div>` : ''}<div><small>Main account now</small><b>${rs(X.balance)}</b></div></div>
+    <div class="${inc ? 'two' : ''}"><button class="btn outb" data-act="secpay" style="margin-top:0">${IC('minus', 20)} Pay / transfer · చెల్లించు</button>${inc ? `<button class="btn inb" data-act="secin" style="margin-top:0">${IC('plus', 20)} Received · వచ్చింది</button>` : ''}</div>
+    <div class="sec" style="margin-top:14px"><h3>Pay for · దేనికి <span class="te">tap to pay</span></h3><div class="pgrid">
+      ${X.purposes.map(h => `<button class="pc" data-act="secpay" data-h="${h.id}"><b>${esc(h.sub)}</b>${X.heads.filter(z => X.purposes.some(q => q.head === z)).length > 1 ? `<small>${esc(h.head)}</small>` : ''}${num(h.paid) ? `<em>${rs(h.paid)}</em>` : '<small>–</small>'}</button>`).join('')}
+      <button class="pc add" data-act="secsub"><b>+ Purpose</b><small>new · కొత్తది</small></button></div>
+      ${S.secSub ? `<div class="row2" style="margin:4px 6px 10px"><input id="secsub" maxlength="60" placeholder="New purpose in ${esc(X.name)}"><button data-act="secsubgo">Add</button></div>` : ''}</div>
+    ${inc ? `<div class="sec"><h3>Received · వచ్చినవి</h3><div class="pgrid">${X.incomes.map(h => `<button class="pc inc" data-act="secin" data-h="${h.id}"><b>${esc(h.name)}</b>${num(h.received) ? `<em>${rs(h.received)}</em>` : '<small>–</small>'}</button>`).join('')}</div></div>` : ''}
+    <div class="card" style="padding:4px 12px"><h2 style="margin:10px 0 2px">${esc(monTxt(X.month))} <span class="te">entries</span></h2>${X.lines.map(secLine).join('') || '<div class="empty">Nothing in this month yet.</div>'}</div>
+    <p class="note"><span class="tag bg">PVBG</span>lines were paid by PVBG for you (“For Sir” in the PVBG app); they come here by themselves.</p></div>`;
 };
 
 const periodSeg = (cur, act) => `<div class="seg">${[['month', 'This month'], ['last', 'Last month'], ['all', 'From ' + dmy(startDay()).slice(0, 6)], ['pick', 'Choose dates']].map(([k, t]) => `<button data-act="${act}" data-v="${k}" class="${cur === k ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>
@@ -240,18 +286,22 @@ V.bg = () => {
 
 /* the entry form */
 const outHeads = () => [...new Set((S.L.out_heads || []).map(h => h.head))];
+const balBox = () => { const f = S.f || {}, a = +f.amt > 0 ? +f.amt : 0, after = S.bal + (f.kind === 'in' ? a : -a);
+  return `<span>Main account now <b>${rs(S.bal)}</b></span><span>${a ? `after this <b class="${after < 0 ? 'mi' : ''}">${rs(after)}</b>` : ''}</span>`; };
 const nameList = () => { const f = S.f, q = (f.nameQ || '').trim(); if (!q) return '';
   const hit = nameHits(q), exact = hit.find(n => n.name.toLowerCase() === q.toLowerCase());
   return `<div class="lst">${hit.map(n => `<button data-act="namepick" data-id="${n.id}">${esc(n.name)}</button>`).join('')}${exact ? '' : `<button data-act="nameadd" style="color:var(--hd);font-weight:700">+ Add “${esc(q)}” as a new name</button>`}</div>`; };
 const nameHits = q => { const s = q.trim().toLowerCase(); if (!s) return []; return (S.L.names || []).filter(n => n.name.toLowerCase().includes(s)).slice(0, 8); };
 V.add = () => {
-  const f = S.f, L = S.L, inn = f.kind === 'in';
+  const f = S.f, L = S.L, inn = f.kind === 'in', X = f.sec && S.sec && S.sec.key === f.sec ? S.sec : null;
+  const inList = X ? (L.in_heads || []).filter(h => X.in_heads.includes(h.name)) : (L.in_heads || []), headList = X ? outHeads().filter(h => X.heads.includes(h)) : outHeads();
   const subs = (L.out_heads || []).filter(h => h.head === f.head);
-  return bar(inn ? 'Income · ఆదాయం' : 'Payment · చెల్లింపు', 'PRs Account', 'home') + `<div class="pad"><div class="card">
+  return bar((inn ? 'Income · ఆదాయం' : 'Payment · చెల్లింపు') + (X ? ' – ' + esc(X.name) : ''), balStrip(), X ? 'sec' : 'home') + `<div class="pad"><div class="card">
+    ${S.bal != null ? `<div id="balbox" class="kv" style="border:0;padding:0 0 10px;font-size:15px">${balBox()}</div>` : ''}
     <label for="fd" style="margin-top:0">Date · తేదీ</label><input id="fd" type="date" min="${startDay()}" max="${today()}" value="${esc(f.day)}">
-    ${inn ? `<label for="fh">Income head · ఆదాయ రకం</label><select id="fh"><option value="">Choose</option>${(L.in_heads || []).map(h => `<option value="${h.id}" ${f.head === h.id ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}<option value="+">+ New income head…</option></select>
+    ${inn ? `<label for="fh">Income head · ఆదాయ రకం</label><select id="fh"><option value="">Choose</option>${inList.map(h => `<option value="${h.id}" ${f.head === h.id ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}<option value="+">+ New income head…</option></select>
         ${f.head === '+' ? `<div class="row2" style="margin-top:8px"><input id="fnh" placeholder="e.g. Rent received" maxlength="60" value="${esc(f.newHead || '')}"><button data-act="addinhead">Add</button></div>` : ''}`
-      : `<label for="fh">Head · హెడ్</label><select id="fh"><option value="">Choose</option>${outHeads().map(h => `<option ${f.head === h ? 'selected' : ''}>${esc(h)}</option>`).join('')}<option value="+">+ New head…</option></select>
+      : `<label for="fh">Head · హెడ్</label><select id="fh"><option value="">Choose</option>${headList.map(h => `<option ${f.head === h ? 'selected' : ''}>${esc(h)}</option>`).join('')}<option value="+">+ New head…</option></select>
         ${f.head === '+' ? `<div class="card" style="margin:8px 0 0;background:#fff!important"><label for="fnh" style="margin-top:0">New head</label><input id="fnh" maxlength="60" placeholder="e.g. Church" value="${esc(f.newHead || '')}"><label for="fns">Its first purpose</label><input id="fns" maxlength="60" placeholder="e.g. Building work" value="${esc(f.newSub || '')}"><button class="btn" data-act="addouthead">Add head</button></div>` : ''}
         ${f.head && f.head !== '+' ? `<label for="fs">Purpose · ఉద్దేశం</label><select id="fs"><option value="">Choose</option>${subs.map(h => `<option value="${h.id}" ${String(f.sub) === String(h.id) ? 'selected' : ''}>${esc(h.sub)}</option>`).join('')}<option value="+">+ New purpose…</option></select>
           ${f.sub === '+' ? `<div class="row2" style="margin-top:8px"><input id="fns" maxlength="60" placeholder="New purpose under ${esc(f.head)}" value="${esc(f.newSub || '')}"><button data-act="addsub">Add</button></div>` : ''}` : ''}`}
@@ -343,6 +393,7 @@ function keepForm() { const f = S.f; if (!f || S.view !== 'add') return f; const
 function wire() {
   const fh = $('#fh'); if (fh) fh.onchange = () => { keepForm(); S.f.head = fh.value; S.f.sub = ''; render(true); };
   const fs = $('#fs'); if (fs) fs.onchange = () => { keepForm(); S.f.sub = fs.value; render(true); };
+  const fa = $('#fa'); if (fa) fa.oninput = () => { S.f.amt = fa.value; const b = $('#balbox'); if (b) b.innerHTML = balBox(); };
   const fn = $('#fn'); if (fn) fn.oninput = () => { S.f.nameQ = fn.value; const l = $('#nl'); if (l) l.innerHTML = nameList(); };
 }
 const err = (m, sel) => { const e = $(sel || '#ferr'); if (e) e.textContent = m; else toast(m); };
@@ -356,22 +407,35 @@ document.addEventListener('click', async ev => {
   const d = t.dataset;
   if (d.go) { const v = d.go;
     if (v === 'home') return home();
+    if (v === 'sec') { go('sec'); try { await loadSec(S.sec && S.sec.month); } catch (e) { toast(e.message); } return render(true); }
     if (v === 'stmt') { go('stmt'); return loadSt().then(() => render(true)).catch(e => toast(e.message)); }
     if (v === 'bg') { go('bg'); return loadBg().then(() => render(true)).catch(e => toast(e.message)); }
     return go(v); }
   switch (d.act) {
     case 'new': S.f = {kind: d.k, day: today(), head: '', sub: '', how: null}; return go('add');
+    case 'sec': S.secKey = d.k; S.sec = null; S.secSub = false; go('sec'); try { await loadSec(); } catch (e) { toast(e.message); } return render(true);
+    case 'secm': S.secSub = false; try { await loadSec(d.v); } catch (e) { toast(e.message); } return render(true);
+    case 'secpay': { const X = S.sec, h = d.h ? X.purposes.find(z => String(z.id) === d.h) : null, heads = [...new Set(X.purposes.map(z => z.head))];
+      S.f = {kind: 'out', sec: X.key, day: today(), head: h ? h.head : heads.length === 1 ? heads[0] : '', sub: h ? String(h.id) : '', how: null}; return go('add'); }
+    case 'secin': { const X = S.sec; S.f = {kind: 'in', sec: X.key, day: today(), head: d.h || (X.incomes.length === 1 ? X.incomes[0].id : ''), sub: '', how: null}; return go('add'); }
+    case 'secsub': S.secSub = !S.secSub; render(true); { const i = $('#secsub'); if (i) i.focus(); } return;
+    case 'secsubgo': { const v = ($('#secsub').value || '').trim(), X = S.sec; if (!v) return toast('Write the purpose.');
+      const head = (X.purposes[0] && X.purposes[0].head) || X.heads[0]; t.disabled = true;
+      try { await rpc('prs_head_add', {p_kind: 'out', p_head: head, p_sub: v}); await loadLists(); S.secSub = false; await loadSec(X.month); render(true); toast('Purpose added ✓'); } catch (e) { toast(e.message); t.disabled = false; } return; }
     case 'stp': S.stP = d.v; if (d.v === 'pick' && !S.pick) return render(true); return loadSt().then(() => render(true)).catch(e => toast(e.message));
     case 'bgp': S.bgP = d.v; if (d.v === 'pick' && !S.pick) return render(true); return loadBg().then(() => render(true)).catch(e => toast(e.message));
     case 'pickgo': { const f = $('#pf').value, to = $('#pt').value; if (!f || !to || f > to) return toast('Choose the From and To dates (From before To).');
       S.pick = {from: f, to}; return (d.for === 'bgp' ? loadBg() : loadSt()).then(() => render(true)).catch(e => toast(e.message)); }
     case 'stf': S.stF = d.v; return render(true);
     case 'bginfo': return toast('This line comes from the PVBG app. To change it, change it in PVBG.');
-    case 'det': { const x = S.st && S.st.lines.find(l => l.id === d.id) || S.H && S.H.lines.find(l => l.id === d.id); if (!x) return; S.det = x; S.detX = false; S.detBack = S.view === 'home' ? 'home' : 'stmt'; return go('det'); }
+    case 'det': { let x = S.view === 'sec' ? S.sec.lines.find(l => l.id === d.id) : S.st && S.st.lines.find(l => l.id === d.id) || S.H && S.H.lines.find(l => l.id === d.id); if (!x) return;
+      if (S.view === 'sec') x = {...x, particulars: (x.sub || x.in_head || '') + (x.who ? ' – ' + x.who : '')};
+      S.det = x; S.detX = false; S.detBack = S.view === 'home' ? 'home' : S.view === 'sec' ? 'sec' : 'stmt'; return go('det'); }
     case 'cx': S.detX = true; render(true); { const c = $('#cx'); if (c) c.focus(); } return;
     case 'cxno': S.detX = false; return render(true);
     case 'cxgo': { const r = ($('#cx').value || '').trim(); if (r.length < 3) return err('Write why it is cancelled.');
-      t.disabled = true; try { await rpc('prs_cancel', {p_id: S.det.id, p_reason: r}); toast('Cancelled ✓'); S.st = null; await loadHome(); if (S.detBack === 'stmt') { go('stmt', true); await loadSt(); render(true); } else home(); }
+      t.disabled = true; try { await rpc('prs_cancel', {p_id: S.det.id, p_reason: r}); toast('Cancelled ✓'); S.st = null; await loadHome();
+        if (S.detBack === 'stmt') { go('stmt', true); await loadSt(); render(true); } else if (S.detBack === 'sec') { go('sec', true); await loadSec(S.sec.month); render(true); } else home(); }
       catch (e) { err(e.message); t.disabled = false; } return; }
     case 'fhow': keepForm(); S.f.how = S.f.how === d.v ? null : d.v; return render(true);
     case 'namepick': { keepForm(); const n = S.L.names.find(x => x.id === d.id); S.f.nameId = n.id; S.f.nameTxt = n.name; S.f.nameQ = ''; return render(true); }
@@ -394,7 +458,9 @@ document.addEventListener('click', async ev => {
       if (!f.nameId && (f.nameQ || '').trim()) return err('Tap the name in the list, or “+ Add” it as a new name.');
       t.disabled = true;
       try { await rpc('prs_add', {p_day: f.day, p_kind: f.kind, p_head: String(head), p_name: f.nameId || null, p_amount: amt, p_how: f.how || null, p_note: (f.note || '').trim() || null});
-        toast((inn ? 'Income' : 'Payment') + ' saved ✓ ' + rs(amt)); S.f = null; S.st = null; await home(true); }
+        toast((inn ? 'Income' : 'Payment') + ' saved ✓ ' + rs(amt)); const back = f.sec; S.f = null; S.st = null;
+        if (back) { await loadLists(); go('sec', true); await loadSec(S.sec && S.sec.month); rpc('prs_overview').then(o => { S.O = o; }).catch(() => {}); return render(true); }
+        await home(true); }
       catch (e) { err(e.message); t.disabled = false; } return; }
     case 'hadd': S.hAdd = d.h; render(true); { const i = $('#hsub'); if (i) i.focus(); } return;
     case 'hsubgo': { const s = ($('#hsub').value || '').trim(); if (!s) return toast('Write the purpose.'); t.disabled = true;
