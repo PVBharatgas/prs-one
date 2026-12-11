@@ -418,6 +418,7 @@ async function loadMe() {
 }
 
 /* ---------- screens ---------- */
+const jobQ = x => [x.designation, x.qualification].filter(Boolean).join(' · ');
 const V = {};
 const offline = () => navigator.onLine ? '' : '<div class="offline">No internet · ఇంటర్నెట్ లేదు</div>';
 const brand = sub => `<div class="hero"><img class="hlogo${HOME ? ' hsq' : ''}" src="logo.webp" alt="${CFG.name}">${HOME ? `<b class="hname">${CFG.name}</b>` : ''}<span class="tag">${CFG.tag}</span>${sub ? `<span>${sub}</span>` : ''}</div>`;
@@ -452,7 +453,7 @@ const hdr = () => {
   const name = String(S.me.name || '').trim();
   return `<div class="hero hw"><div class="hrow"><div class="hl"><img src="icon-192.png" alt=""></div>
     <div class="hn"><b>${CFG.name}</b><span class="tag">${CFG.tag}</span></div></div>
-    <div class="wel"><span>Welcome · స్వాగతం,</span><b>${esc(name)}</b>${S.me.designation ? `<small>${esc(S.me.designation)}</small>` : ''}</div>
+    <div class="wel"><span>Welcome · స్వాగతం,</span><b>${esc(name)}</b>${jobQ(S.me) ? `<small>${esc(jobQ(S.me))}</small>` : ''}</div>
     <div class="hfoot"><small>${esc(dayText(todayISO()))}</small>${S.me.owner ? `<a href="${PRS_URL}" data-keep="1" style="background:rgba(255,255,255,.15);color:#fff;border-radius:10px;padding:8px 12px;font-size:14px;text-decoration:none">PRs One</a>` : ''}<button data-act="switch">Switch user</button></div></div>${vonly()}${offline()}`;
 };
 
@@ -1378,7 +1379,7 @@ V.att = () => {
     ${!L ? '<div class="card note">Loading…</div>' : `
     <div class="sum" style="grid-template-columns:repeat(4,1fr)"><div><b>${inn.length}/${staff.length}</b><span>Came · వచ్చారు</span></div><div><b style="color:var(--late)">${late.length}</b><span>Late · ఆలస్యం</span></div><div><b style="color:#1a3e8c">${away.length}</b><span>Leave · సెలవు</span></div><div><b>${staff.length - inn.length - away.length}</b><span>Not yet · రాలేదు</span></div></div>
     ${p && p.lat == null && isOwner() ? '<div class="soon" style="margin-bottom:12px"><b>School location is not set yet.</b> Attendance is saved with each person’s location; set the school point to see who is at school. <button class="btn gold" data-go="place" style="margin-top:10px">Set school location</button></div>' : ''}
-    <div class="card" style="padding:4px 12px">${staff.map(s => `<button class="row" data-person-id="${s.id}"><div class="nm"><b>${esc(s.name)}</b><small>${esc(s.designation || '')}${s.has_login ? '' : ' · no login yet'}${s.in && s.leave ? ' · ' + esc(leaveWhat(s.leave)) : ''}</small></div>${chip(s)}</button>`).join('') || '<p class="note">No staff yet.</p>'}</div>
+    <div class="card" style="padding:4px 12px">${staff.map(s => `<button class="row" data-person-id="${s.id}"><div class="nm"><b>${esc(s.name)}</b><small>${esc(jobQ(s))}${s.has_login ? '' : ' · no login yet'}${s.in && s.leave ? ' · ' + esc(leaveWhat(s.leave)) : ''}</small></div>${chip(s)}</button>`).join('') || '<p class="note">No staff yet.</p>'}</div>
     <p class="note" style="text-align:center;margin-top:-4px">Check-in time ${esc(hhmm12(p && p.check_in && p.check_in.slice(0, 5)))}${p && p.check_out ? ' · Check-out ' + esc(hhmm12(p.check_out.slice(0, 5))) : ' · Check-out time not set yet'}. ${isOwner() ? 'Tap a name to see the selfie.' : 'Tap a name for details.'}</p>`}
     ${weekTable()}</div>`;
 };
@@ -1401,7 +1402,7 @@ V.who = () => {
     ${a.manual ? `<div class="kv"><span>Written</span><b>By hand in the register${a.note ? ' – “' + esc(a.note) + '”' : ''}</b></div>` : `<div class="kv"><span>Place</span><b>${a.inside == null ? 'School location not set' : a.inside ? 'At school' : 'Away from school'}${a.distance_m != null ? ' · ' + esc(metres(a.distance_m)) : ''}</b></div>`}
     ${a.reason ? `<div class="kv"><span>Reason</span><b>${esc(a.reason)}</b></div>` : ''}
     ${a.photo ? `<img class="shot" data-photo="${esc(a.photo)}" alt="Selfie of ${esc(s.name)}">` : ''}</div>`;
-  return bar(esc(s.name), esc(s.designation || ''), 'att') + `<div class="pad">${s.leave ? `<div class="card"><h2>${esc(leaveWhat(s.leave))}</h2>${s.leave.reason ? `<p class="note" style="margin:0">“${esc(s.leave.reason)}”</p>` : ''}</div>` : ''}
+  return bar(esc(s.name), esc(jobQ(s)), 'att') + `<div class="pad">${s.leave ? `<div class="card"><h2>${esc(leaveWhat(s.leave))}</h2>${s.leave.reason ? `<p class="note" style="margin:0">“${esc(s.leave.reason)}”</p>` : ''}</div>` : ''}
     ${part('in', s.in) || '<div class="card note">Not marked on this day. · ఈరోజు హాజరు లేదు.</div>'}${part('out', s.out)}${outBox(s)}
     ${!s.in && !s.leave ? `<button class="btn ghost" data-act="recfor" data-id="${s.id}">Write leave or absent for this day</button>` : ''}
     ${isOwner() && !isViewer() && !S.viewing ? `<button class="btn ghost" data-act="viewas" data-id="${s.id}">${IC('eye', 18)} See her app – view only</button>` : ''}
@@ -1425,7 +1426,7 @@ const outBox = s => { if (!canEdit() || S.viewing || isViewer() || !s.in || s.du
 // ----- main office: staff list with edit
 V.staff = () => {
   const all = S.list ? S.list.staff : [];
-  const row = s => `<button class="row" data-act="editp" data-id="${s.id}"><div class="nm"><b>${esc(s.name)}</b><small>${esc(s.designation || 'No designation')} · ${s.mobile ? esc(s.mobile.replace(/(\d{5})(\d{5})/, '$1 $2')) : 'no mobile'}${s.duty === 'live_in' ? ' · lives in' : (s.check_in ? ' · In ' + esc(hhmm12(s.check_in)) : '') + (s.check_out ? ' · Out ' + esc(hhmm12(s.check_out)) : '')}${s.marks_others ? ' · marks for others' : ''}${s.has_login && s.must_change_pin ? ' · PIN not chosen yet' : ''}${S.me && S.me.owner && salOf(s.id) ? ' · ' + rsm(salOf(s.id)) + ' a month' : ''}</small></div><span class="chip no">Edit</span></button>`;
+  const row = s => `<button class="row" data-act="editp" data-id="${s.id}"><div class="nm"><b>${esc(s.name)}</b><small>${esc(jobQ(s) || 'No designation')} · ${s.mobile ? esc(s.mobile.replace(/(\d{5})(\d{5})/, '$1 $2')) : 'no mobile'}${s.duty === 'live_in' ? ' · lives in' : (s.check_in ? ' · In ' + esc(hhmm12(s.check_in)) : '') + (s.check_out ? ' · Out ' + esc(hhmm12(s.check_out)) : '')}${s.marks_others ? ' · marks for others' : ''}${s.has_login && s.must_change_pin ? ' · PIN not chosen yet' : ''}${S.me && S.me.owner && salOf(s.id) ? ' · ' + rsm(salOf(s.id)) + ' a month' : ''}</small></div><span class="chip no">Edit</span></button>`;
   const on = all.filter(s => s.active), off = all.filter(s => !s.active);
   return bar('Staff list · సిబ్బంది', 'PV Schools', 'office') + `<div class="pad"><div class="card" style="padding:4px 12px">${on.map(row).join('') || '<p class="note">No staff yet.</p>'}</div>
     <button class="btn gold" data-act="editp" data-id="">+ Add a person · కొత్త వ్యక్తి</button>
@@ -1434,8 +1435,9 @@ V.staff = () => {
 V.editp = () => {
   const s = S.edit || {};
   return bar(s.id ? 'Edit · మార్చండి' : 'Add a person · కొత్త వ్యక్తి', esc(s.name || ''), 'staff') + `<div class="pad"><div class="card">
-    <label for="en">Name · పేరు</label><input id="en" value="${esc(s.name || '')}" autocomplete="off">
-    <label for="ed">Designation · హోదా</label><input id="ed" value="${esc(s.designation || '')}" placeholder="e.g. English teacher" autocomplete="off">
+    <label for="en">Name · పేరు</label><input id="en" value="${esc(s.name || '')}" placeholder="Name first, then initial – e.g. Rekha G" autocomplete="off">
+    <label for="ed">Designation · హోదా</label><input id="ed" value="${esc(s.designation || '')}" placeholder="e.g. English Teacher" autocomplete="off">
+    <label for="eq">Qualification · విద్యార్హత</label><input id="eq" maxlength="60" value="${esc(s.qualification || '')}" placeholder="e.g. M.A., B.Ed." autocomplete="off">
     <label for="em">Mobile number (for the login) · మొబైల్</label><input id="em" type="tel" inputmode="numeric" maxlength="10" value="${esc(s.mobile || '')}" placeholder="10 digits" autocomplete="off">
     <p class="note" style="margin:6px 0 0">A new or changed number gets a login. The first PIN is 1234; the person must choose their own at the first login.</p>
     ${s.id ? `<label for="elang">Second language in her app</label><select id="elang"><option value="te" ${s.lang !== 'ta' ? 'selected' : ''}>English + Telugu</option><option value="ta" ${s.lang === 'ta' ? 'selected' : ''}>English + Tamil</option></select>` : ''}
@@ -2333,10 +2335,10 @@ const REP = {
   }},
   staff: {ok: () => !!S.list, make: () => {
     const all = S.list.staff.filter(x => x.active), mob = all.some(x => x.mobile);
-    const cols = [{h: '#', w: 8, a: 'c'}, {h: 'Name', w: 38}, {h: 'Designation', w: 36}, ...(mob ? [{h: 'Mobile', w: 24, a: 'c', num: false}] : []), {h: 'Duty', w: 26}, {h: 'In', w: 16, a: 'c'}, {h: 'Out', w: 16, a: 'c'}];
+    const cols = [{h: '#', w: 8, a: 'c'}, {h: 'Name', w: 38}, {h: 'Designation', w: 36}, {h: 'Qualification', w: 28}, ...(mob ? [{h: 'Mobile', w: 24, a: 'c', num: false}] : []), {h: 'Duty', w: 26}, {h: 'In', w: 16, a: 'c'}, {h: 'Out', w: 16, a: 'c'}];
     const p = S.list.place || {};
     return {title: 'Staff list', sheet: 'Staff', file: `${CFG.name} - Staff list`, sub: `${all.length} staff · ${HOME ? 'Home' : 'School'} times: in ${hhmm12((p.check_in || '').slice(0, 5)) || '–'}${p.check_out ? ', out ' + hhmm12(p.check_out.slice(0, 5)) : ''}`,
-      sections: [{cols, rows: all.map((x, i) => [i + 1, x.name, x.designation || '', ...(mob ? [x.mobile ? x.mobile.replace(/(\d{5})(\d{5})/, '$1 $2') : ''] : []),
+      sections: [{cols, rows: all.map((x, i) => [i + 1, x.name, x.designation || '', x.qualification || '', ...(mob ? [x.mobile ? x.mobile.replace(/(\d{5})(\d{5})/, '$1 $2') : ''] : []),
         x.duty === 'live_in' ? 'Lives in the hostel' : x.has_login ? 'Comes for duty' : 'Comes for duty (no phone)', x.duty === 'live_in' ? '–' : hhmm12(x.check_in) || 'Usual', x.duty === 'live_in' ? '–' : hhmm12(x.check_out) || 'Usual'])}]};
   }},
   leaves: {ok: () => !!S.lv, make: () => {
@@ -3907,6 +3909,7 @@ document.addEventListener('click', async ev => {
         const pid = s.id || r.id, du = ($('#eduty') || {}).value || 'day', ci = ($('#ein') || {}).value || '', co = ($('#eout') || {}).value || '', mk = !!($('#emark') || {}).checked;
         if (pid && (du !== (s.duty || 'day') || ci !== (s.check_in || '') || co !== (s.check_out || '') || mk !== !!s.marks_others))
           await rpc('sec_set_staff_duty', {p_id: pid, p_duty: du, p_check_in: ci || null, p_check_out: co || null, p_marks_others: mk});
+        const qb = $('#eq'), qv = qb ? qb.value.trim() : ''; if (pid && qb && qv !== (s.qualification || '')) await rpc('sec_set_qualification', {p_id: pid, p_q: qv});
         const gb = $('#egirls'); if (s.id && gb && gb.checked !== !!s.girls_att) await rpc('sec_set_girls_att', {p_id: s.id, p_on: gb.checked});
         const gsel = $('#egate'); if (s.id && gsel && (gsel.value || null) !== (s.gate_role || null)) await rpc('sec_set_gate_role', {p_id: s.id, p_role: gsel.value || null});
         if (pid && salAmt > 0 && S.me.owner && salAmt !== salOf(s.id)) {
