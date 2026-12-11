@@ -75,6 +75,14 @@ input:focus,select:focus,button:focus-visible,a:focus-visible,textarea:focus{out
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14213d;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:50;max-width:90%;text-align:center}
 .offline{background:#fff3cd;color:#7a5a00;text-align:center;padding:8px;font-weight:600;font-size:14px}
 .empty{text-align:center;color:var(--mute);padding:18px 6px}
+.tag.app{background:#e8f0fe;color:#1e3a8a}
+.mh,.mr{display:grid;grid-template-columns:1.05fr 1fr .95fr 1fr .95fr 1fr;gap:3px;font-size:12px;padding:7px 0;border-bottom:1px solid var(--rowl);text-align:right;font-variant-numeric:tabular-nums}
+.mh{font-weight:700;color:var(--mute);font-size:11.5px}.mh span:first-child,.mr span:first-child{text-align:left;font-weight:700;color:var(--ink)}
+.mr.sub{font-size:11.5px;color:var(--mute);border-bottom:1px solid var(--rowl);padding-top:0;text-align:left;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chipb{border:1.5px solid var(--gl);background:#fff;color:var(--ink);border-radius:16px;padding:6px 10px;font:inherit;font-size:13.5px;min-height:36px}
+.chipb small{color:var(--mute);font-size:11px;margin-left:4px}
+.lnkb{background:none;border:0;color:var(--hd);font:inherit;font-weight:700;padding:6px 0;min-height:36px}
+.ckl{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:6px 0}.ckl label{display:flex;align-items:center;gap:8px;margin:0;font-weight:500}.ckl input{width:22px;min-height:22px;height:22px}
 .pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 4px 10px}
 .pc{background:#FFFDF8;border:1.5px solid var(--gl);border-radius:12px;padding:10px 12px;font:inherit;color:var(--ink);text-align:left;min-height:62px;display:flex;flex-direction:column;justify-content:center}
 .pc b{font-size:15px;line-height:1.25}.pc small{color:var(--mute);font-size:12.5px}.pc em{font-style:normal;font-weight:700;font-size:14px;color:var(--red)}
@@ -162,7 +170,7 @@ const loadReports = () => repLoad || (repLoad = new Promise((ok, no) => { const 
   sc.onload = ok; sc.onerror = () => { repLoad = null; no(new Error('Could not load the report tools. Check the internet and try again.')); }; document.head.appendChild(sc); }));
 
 /* ---------- state ---------- */
-const S = {view: 'boot', L: null, H: null, O: null, sec: null, secKey: null, st: null, stP: 'month', stF: 'all', bg: null, bgP: 'month', f: null, det: null, pick: null, bal: null};
+const S = {view: 'boot', role: null, HH: null, loans: null, loan: null, loanId: null, lf: null, hf: null, per: null, perId: null, perP: 'month', hcx: null, L: null, H: null, O: null, sec: null, secKey: null, st: null, stP: 'month', stF: 'all', bg: null, bgP: 'month', f: null, det: null, pick: null, bal: null};
 const today = () => (S.L && S.L.today) || istToday();
 const startDay = () => (S.L && S.L.opening && S.L.opening.day) || '2026-12-01';
 const range = p => { const t = today(), s = startDay();
@@ -172,7 +180,11 @@ const range = p => { const t = today(), s = startDay();
   return [s, t]; };
 async function loadLists() { S.L = await rpc('prs_lists'); }
 async function loadHome() { const [a, b] = range('month'); const [h, o] = await Promise.all([rpc('prs_statement', {p_from: a, p_to: b}), rpc('prs_overview')]); S.H = h; S.O = o; S.bal = num(o.balance); }
-async function loadSec(month) { S.sec = await rpc('prs_section', {p_key: S.secKey, p_month: month || null}); S.bal = num(S.sec.balance); }
+async function loadSec(month) { const [a, b] = await Promise.all([rpc('prs_section', {p_key: S.secKey, p_month: month || null}), S.secKey === 'loans' ? rpc('prs_loans') : null]);
+  S.sec = a; S.bal = num(a.balance); if (b) S.loans = b; }
+async function loadLoan() { S.loan = await rpc('prs_loan', {p_id: S.loanId}); }
+async function loadPer() { const [a, b] = range(S.perP); S.per = null; render(true); S.per = await rpc('prs_person', {p_name: S.perId, p_from: a, p_to: b}); }
+async function hhome() { go('hhome', true); try { S.HH = await rpc('prs_helper_home'); } catch (e) { toast(e.message); } if (S.view === 'hhome') render(true); }
 async function loadSt() { const [a, b] = range(S.stP); S.st = null; render(true); S.st = await rpc('prs_statement', {p_from: a, p_to: b}); }
 async function loadBg() { const [a, b] = range(S.bgP); S.bg = null; render(true); S.bg = await rpc('prs_bg', {p_from: a, p_to: b}); }
 
@@ -185,13 +197,13 @@ const loading = () => '<div class="card note">Loading… · లోడ్ అవ�
 const oweTxt = v => num(v) > 0 ? ['You owe PVBG', rs(v)] : num(v) < 0 ? ['PVBG owes you', rs(-num(v))] : ['PVBG account', '₹0 – even'];
 
 const lineRow = (x, bal) => {
-  const isBg = x.src === 'bg', pair = x.kind === 'pair', amt = pair ? `<span class="zero">${rs(x.in)}</span><small>in & out</small>`
+  const isBg = x.src === 'bg', isApp = x.src === 'app', pair = x.kind === 'pair', amt = pair ? `<span class="zero">${rs(x.in)}</span><small>in & out</small>`
     : num(x.in) ? `<span class="pl">${rs(x.in, 1)}</span>` : `<span class="mi">${rs(-num(x.out || x.amount))}</span>`;
   const how = x.how ? HOW[x.how] : '';
   const sub = [isBg ? null : how, x.sub].filter(Boolean).join(' · ');
-  return `<button class="ln ${x.cancelled ? 'x' : ''}" ${isBg ? 'data-act="bginfo"' : `data-act="det" data-id="${esc(x.id)}"`}>
+  return `<button class="ln ${x.cancelled ? 'x' : ''}" ${isBg ? 'data-act="bginfo"' : isApp ? 'data-act="appinfo"' : `data-act="det" data-id="${esc(x.id)}"`}>
     <div class="d"><b>${esc(D(x.day).getUTCDate())}</b>${esc(D(x.day).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short'}))}</div>
-    <div class="p"><b>${isBg ? '<span class="tag bg">PVBG</span>' : ''}${esc(x.particulars)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${x.cancelled ? `<small style="color:var(--red)">Cancelled – ${esc(x.reason || '')}</small>` : ''}</div>
+    <div class="p"><b>${isBg ? '<span class="tag bg">PVBG</span>' : isApp ? '<span class="tag app">App</span>' : ''}${esc(x.particulars)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${x.cancelled ? `<small style="color:var(--red)">Cancelled – ${esc(x.reason || '')}</small>` : ''}</div>
     <div class="a">${x.cancelled ? `<span>${rs(x.amount)}</span>` : amt}${bal && !x.cancelled ? `<small>Bal ${rs(x.bal)}</small>` : ''}</div></button>`; };
 
 V.home = () => {
@@ -221,12 +233,12 @@ V.home = () => {
 const secIcon = x => String(x.icon || '').startsWith('img:') ? `<i class="pic"><img src="../${esc(x.icon.slice(4))}" alt=""></i>` : `<i>${IC(x.icon)}</i>`;
 const balStrip = () => S.bal == null ? '' : `Main account ${rs(S.bal)}`;
 const secLine = x => {
-  const isBg = x.src === 'bg', what = (x.sub || x.in_head || '') + (x.who ? ' – ' + x.who : '');
-  const sub = [isBg ? 'Paid by PVBG' + (x.branch ? ' – ' + x.branch : '') : x.how ? HOW[x.how] : '', x.note].filter(Boolean).join(' · ');
+  const isBg = x.src === 'bg', isApp = x.src === 'app', what = (x.sub || x.in_head || '') + (x.who ? ' – ' + x.who : '');
+  const sub = [isBg ? 'Paid by PVBG' + (x.branch ? ' – ' + x.branch : '') : isApp ? 'Paid in the ' + x.branch + ' app' : '', x.how ? HOW[x.how] : '', x.note, x.part === 'principal' ? 'loan repaid' : '', x.by ? 'entered by ' + x.by : ''].filter(Boolean).join(' · ');
   const amt = num(x.out) || (x.cancelled && x.kind !== 'in') ? `<span class="mi">${rs(-num(x.cancelled ? x.amount : x.out))}</span>` : `<span class="pl">${rs(x.cancelled ? x.amount : x.in, 1)}</span>`;
-  return `<button class="ln ${x.cancelled ? 'x' : ''}" ${isBg ? 'data-act="bginfo"' : `data-act="det" data-id="${esc(x.id)}"`}>
+  return `<button class="ln ${x.cancelled ? 'x' : ''}" ${isBg ? 'data-act="bginfo"' : isApp ? 'data-act="appinfo"' : `data-act="det" data-id="${esc(x.id)}"`}>
     <div class="d"><b>${esc(D(x.day).getUTCDate())}</b>${esc(D(x.day).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short'}))}</div>
-    <div class="p"><b>${isBg ? '<span class="tag bg">PVBG</span>' : ''}${esc(what)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${x.cancelled ? `<small style="color:var(--red)">Cancelled – ${esc(x.reason || '')}</small>` : ''}</div>
+    <div class="p"><b>${isBg ? '<span class="tag bg">PVBG</span>' : isApp ? `<span class="tag app">${esc(x.branch || '')} app</span>` : ''}${esc(what)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${x.cancelled ? `<small style="color:var(--red)">Cancelled – ${esc(x.reason || '')}</small>` : ''}</div>
     <div class="a">${amt}</div></button>`; };
 
 /* one account (section): its months, purposes and lines; the main balance always in the bar */
@@ -237,6 +249,7 @@ V.sec = () => {
   return bar(esc(X.name) + ' <span style="font-weight:400;font-size:14px;opacity:.85">· ' + esc(X.te || '') + '</span>', balStrip(), 'home') + `<div class="pad">
     <div class="seg">${X.months.map(z => `<button data-act="secm" data-v="${z.month}" class="${z.month === X.month ? 'on' : ''}">${esc(D(z.month).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short', year: 'numeric'}))}${num(z.paid) ? ' · ' + rs(z.paid) : ''}</button>`).join('')}</div>
     <div class="tot" style="grid-template-columns:${inc ? '1fr 1fr 1fr' : '1fr 1fr'}"><div><small>Paid in ${esc(monTxt(X.month).split(' ')[0])}</small><b class="mi">${rs(m.paid)}</b></div>${inc ? `<div><small>Received</small><b class="pl">${rs(m.received)}</b></div>` : ''}<div><small>Main account now</small><b>${rs(X.balance)}</b></div></div>
+    ${X.key === 'loans' ? loansCard() : ''}
     <div class="${inc ? 'two' : ''}"><button class="btn outb" data-act="secpay" style="margin-top:0">${IC('minus', 20)} Pay / transfer · చెల్లించు</button>${inc ? `<button class="btn inb" data-act="secin" style="margin-top:0">${IC('plus', 20)} Received · వచ్చింది</button>` : ''}</div>
     <div class="sec" style="margin-top:14px"><h3>Pay for · దేనికి <span class="te">tap to pay</span></h3><div class="pgrid">
       ${X.purposes.map(h => `<button class="pc" data-act="secpay" data-h="${h.id}"><b>${esc(h.sub)}</b>${X.heads.filter(z => X.purposes.some(q => q.head === z)).length > 1 ? `<small>${esc(h.head)}</small>` : ''}${num(h.paid) ? `<em>${rs(h.paid)}</em>` : '<small>–</small>'}</button>`).join('')}
@@ -288,15 +301,24 @@ V.bg = () => {
 const outHeads = () => [...new Set((S.L.out_heads || []).map(h => h.head))];
 const balBox = () => { const f = S.f || {}, a = +f.amt > 0 ? +f.amt : 0, after = S.bal + (f.kind === 'in' ? a : -a);
   return `<span>Main account now <b>${rs(S.bal)}</b></span><span>${a ? `after this <b class="${after < 0 ? 'mi' : ''}">${rs(after)}</b>` : ''}</span>`; };
-const nameList = () => { const f = S.f, q = (f.nameQ || '').trim(); if (!q) return '';
+const nameList = () => { const f = S.f, q = (f.nameQ || '').trim();
+  if (!q) { const X = f.sec && S.sec && S.sec.key === f.sec ? S.sec : null, ppl = X ? (X.people || []) : [];
+    return ppl.length ? `<p class="note" style="margin:8px 0 0">${esc(X.name)} staff – tap a name:</p><div class="chips">${ppl.map(n => `<button class="chipb" data-act="namenew" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''; }
   const hit = nameHits(q), exact = hit.find(n => n.name.toLowerCase() === q.toLowerCase());
-  return `<div class="lst">${hit.map(n => `<button data-act="namepick" data-id="${n.id}">${esc(n.name)}</button>`).join('')}${exact ? '' : `<button data-act="nameadd" style="color:var(--hd);font-weight:700">+ Add “${esc(q)}” as a new name</button>`}</div>`; };
-const nameHits = q => { const s = q.trim().toLowerCase(); if (!s) return []; return (S.L.names || []).filter(n => n.name.toLowerCase().includes(s)).slice(0, 8); };
+  return `<div class="lst">${hit.map(n => n.id ? `<button data-act="namepick" data-id="${n.id}">${esc(n.name)}${n.lender ? ' <small class="note">· lender</small>' : ''}</button>`
+      : `<button data-act="namenew" data-n="${esc(n.name)}">${esc(n.name)} <small class="note">· ${esc(n.tag)}</small></button>`).join('')}${exact ? '' : `<button data-act="nameadd" style="color:var(--hd);font-weight:700">+ Add “${esc(q)}” as a new name</button>`}</div>`; };
+const nameHits = q => { const s = q.trim().toLowerCase(); if (!s) return [];
+  const have = new Set((S.L.names || []).map(n => n.name.toLowerCase()));
+  const a = (S.L.names || []).filter(n => n.name.toLowerCase().includes(s));
+  const b = (S.L.people || []).filter(p => !have.has(p.name.toLowerCase()) && p.name.toLowerCase().includes(s)).map(p => ({name: p.name, tag: p.sname + ' staff'}));
+  return [...a, ...b].slice(0, 10); };
 V.add = () => {
   const f = S.f, L = S.L, inn = f.kind === 'in', X = f.sec && S.sec && S.sec.key === f.sec ? S.sec : null;
   const inList = X ? (L.in_heads || []).filter(h => X.in_heads.includes(h.name)) : (L.in_heads || []), headList = X ? outHeads().filter(h => X.heads.includes(h)) : outHeads();
   const subs = (L.out_heads || []).filter(h => h.head === f.head);
-  return bar((inn ? 'Income · ఆదాయం' : 'Payment · చెల్లింపు') + (X ? ' – ' + esc(X.name) : ''), balStrip(), X ? 'sec' : 'home') + `<div class="pad"><div class="card">
+  const lender = f.nameId && (L.names || []).find(n => n.id === f.nameId && n.lender), subName = ((subs.find(h => String(h.id) === String(f.sub)) || {}).sub || '');
+  const appHint = !inn && X && X.app_place && /^(Salaries|Staff advances|Staff help)/.test(subName);
+  return bar((inn ? 'Income · ఆదాయం' : 'Payment · చెల్లింపు') + (X ? ' – ' + esc(X.name) : ''), balStrip(), f.back === 'loan' ? 'loan' : X ? 'sec' : 'home') + `<div class="pad"><div class="card">
     ${S.bal != null ? `<div id="balbox" class="kv" style="border:0;padding:0 0 10px;font-size:15px">${balBox()}</div>` : ''}
     <label for="fd" style="margin-top:0">Date · తేదీ</label><input id="fd" type="date" min="${startDay()}" max="${today()}" value="${esc(f.day)}">
     ${inn ? `<label for="fh">Income head · ఆదాయ రకం</label><select id="fh"><option value="">Choose</option>${inList.map(h => `<option value="${h.id}" ${f.head === h.id ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}<option value="+">+ New income head…</option></select>
@@ -309,6 +331,8 @@ V.add = () => {
     ${f.nameId ? `<div class="chip">${esc(f.nameTxt)} <button data-act="nameclr" aria-label="Change the name">✕</button></div>`
       : `<input id="fn" autocomplete="off" placeholder="Type a name" maxlength="80" value="${esc(f.nameQ || '')}">
         <div id="nl">${nameList()}</div>`}
+    ${!inn && f.head === 'Loans' && lender ? `<label>This payment is · ఇది</label><div class="seg" style="margin:0"><button data-act="fpart" data-v="interest" class="${(f.part || 'interest') === 'interest' ? 'on' : ''}">Interest · వడ్డీ</button><button data-act="fpart" data-v="principal" class="${f.part === 'principal' ? 'on' : ''}">Loan amount (repaid) · అసలు</button></div>` : ''}
+    ${appHint ? `<div class="hint">Salaries, advances and help paid in the ${esc(X.name)} app (Salary &amp; advances) come here by themselves. Enter here only what was paid outside that app.<a class="btn ghost" style="margin-top:8px" href="../${esc(X.app_place)}/" data-out="1">Open the ${esc(X.name)} app</a></div>` : ''}
     <label for="fa">Amount (₹) · మొత్తం</label><input id="fa" type="number" inputmode="decimal" min="1" step="0.01" placeholder="e.g. 5000" value="${esc(f.amt || '')}">
     <label>How · ఎలా</label><div class="seg" style="margin:0">${Object.entries(HOW).map(([k, t]) => `<button data-act="fhow" data-v="${k}" class="${f.how === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     <label for="fnote">Note <span class="te">(optional)</span></label><input id="fnote" maxlength="300" placeholder="Details" value="${esc(f.note || '')}">
@@ -345,8 +369,14 @@ V.heads = () => {
       <div class="kv"><span class="note">From PVBG – comes by itself</span></div>
       <div class="row2" style="margin-top:10px"><input id="ih" maxlength="60" placeholder="New income head"><button data-act="ihgo">Add</button></div></div>
     <div class="card"><h2>Names <span class="te">పేర్లు</span> · ${(L.names || []).length}</h2>
-      ${(L.names || []).map(n => `<div class="kv"><span>${esc(n.name)}</span><small class="note">${n.uses ? n.uses + ' entr' + (n.uses === 1 ? 'y' : 'ies') : ''}</small></div>`).join('') || '<p class="note">No names yet. Add them here or while entering.</p>'}
+      <p class="note" style="margin-top:0">Tap a name to see all their payments for any period.</p>
+      ${(L.names || []).map(n => `<button class="ln" data-act="person" data-id="${n.id}"><div class="p"><b>${esc(n.name)}${n.lender ? ' <span class="tag pr">Loan</span>' : ''}</b></div><div class="a"><small>${n.uses ? n.uses + ' entr' + (n.uses === 1 ? 'y' : 'ies') : ''} ›</small></div></button>`).join('') || '<p class="note">No names yet. Add them here or while entering.</p>'}
       <div class="row2" style="margin-top:10px"><input id="nn" maxlength="80" placeholder="New name"><button data-act="nngo">Add</button></div></div>
+    ${(L.helpers || []).map(h => `<div class="card"><h2>${esc(h.name)} can enter <span class="te">సహాయకుడు</span></h2>
+      <p class="note" style="margin-top:0">Only expenses (no income, balances or loans). Tick the accounts he may enter.</p>
+      <div class="ckl">${(L.sections || []).map(x => `<label><input type="checkbox" data-hs="${h.staff_id}" value="${x.key}" ${h.sections.includes(x.key) ? 'checked' : ''}> ${esc(x.name)}</label>`).join('')}</div>
+      <div class="ckl"><label><input type="checkbox" id="hh-${h.staff_id}" ${h.history ? 'checked' : ''}> Old loan payments (before ${esc(dmy(startDay()))})</label></div>
+      <button class="btn ghost" data-act="hsave" data-id="${h.staff_id}">Save · సేవ్</button></div>`).join('')}
     <p class="note">Send Claude your full list of heads, purposes and names any time – they will be loaded for you.</p></div>`;
 };
 
@@ -358,10 +388,131 @@ V.open = () => {
     <label for="oa">Opening balance (₹)</label><input id="oa" type="number" inputmode="decimal" step="0.01" placeholder="e.g. 450000" value="${o.amount != null ? esc(+o.amount) : ''}">
     <label for="on">Note <span class="te">(optional)</span></label><input id="on" maxlength="200" placeholder="e.g. ICICI 3,20,000 + SBI 1,00,000 + cash 30,000" value="${esc(o.note || '')}">
     <div id="ferr" class="err"></div><button class="btn gold" data-act="opensave">Save · సేవ్</button>
-    ${o.amount != null ? '<p class="note">Saving again replaces it. Every balance after it changes by the same amount.</p>' : ''}</div></div>`;
+    ${o.amount != null ? '<p class="note">Saving again replaces it. Every balance after it changes by the same amount.</p>' : ''}</div>
+    <div class="card"><h2>Or: today I have · ఈరోజు నా దగ్గర</h2>
+    <p class="note" style="margin-top:0">Type all your money today (all banks and cash together). The app works out the ${esc(dmy(startDay()))} opening by itself. Press it again whenever you add older entries.</p>
+    <label for="ta">Today I have (₹)</label><input id="ta" type="number" inputmode="decimal" step="0.01" placeholder="e.g. 190000">
+    <div id="terr" class="err"></div><button class="btn" data-act="todaysave">Work out the opening</button></div></div>`;
 };
 
 V.no = () => `<div class="bar"><a href="${HOME}" data-out="1">‹ PRs One</a><h1>PRs Account</h1></div><div class="pad"><div class="card"><h2>Only Prem uses the PRs Account.</h2><a class="btn" href="${HOME}" data-out="1">Back to PRs One</a></div></div>`;
+
+
+/* ---------- loans ---------- */
+const KIND = {bank: 'Bank', financier: 'Financier', individual: 'Person', hand: 'Hand loan'};
+const intTxt = l => l.int_mode === 'amount' ? rs(l.int_value) + ' a month' : l.int_mode === 'percent' ? (+l.int_value) + '% a month' : 'no interest';
+const ordinal = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
+const monShort = s => D(s).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short', year: '2-digit'});
+const dayBefore = s => { const d = D(s); d.setUTCDate(d.getUTCDate() - 1); return iso(d); };
+const HK = {interest_paid: 'Interest paid', principal_paid: 'Loan repaid', loan_taken: 'Loan taken', other: 'Other'};
+const loansCard = () => { const Lo = S.loans; if (!Lo) return '';
+  return `<div class="card"><h2>Lenders · అప్పులు</h2>
+    <div class="tot" style="margin:0 0 6px"><div><small>Loans owed</small><b>${rs(Lo.total_principal)}</b></div><div><small>Interest due now</small><b class="${num(Lo.total_interest_due) > 0 ? 'mi' : ''}">${rs(Lo.total_interest_due)}</b></div><div><small>Interest a month</small><b>${rs(Lo.month_interest)}</b></div></div>
+    ${Lo.loans.map(l => `<button class="ln" data-act="loan" data-id="${l.id}"><div class="p"><b>${esc(l.name)}</b><small>${KIND[l.kind]} · ${intTxt(l)} · next ${esc(dayTxt(l.next_due))} ${rs(l.next_amount)}</small></div>
+      <div class="a">${rs(l.principal_now)}<small class="${num(l.interest_due) > 0 ? 'mi' : ''}">${num(l.interest_due) > 0 ? 'Interest due ' + rs(l.interest_due) : num(l.interest_due) < 0 ? 'Paid ahead ' + rs(-num(l.interest_due)) : 'Interest paid up'}</small></div></button>`).join('') || '<div class="empty">No loans written yet. Add each lender once, with what was owed on ' + esc(dmy(startDay())) + '.</div>'}
+    ${Lo.unlinked.length ? `<div class="hint"><b>PVBG paid these under Loans – whose loan?</b>${Lo.unlinked.map(u => `<div class="kv" style="align-items:center"><span>${esc(u.who)}<br><b>${rs(u.amount)}</b></span>
+      <span>${Lo.loans.length ? `<select data-link="${esc(u.who)}" style="min-height:40px;padding:6px;font-size:14px;width:auto"><option value="">Same as…</option>${Lo.loans.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join('')}</select>` : ''}
+      <button class="chipb" data-act="loannew" data-n="${esc(u.who)}">+ Loan</button></span></div>`).join('')}</div>` : ''}
+    <div class="two"><button class="btn ghost" data-act="loannew">+ Add a loan</button><button class="btn ghost" data-act="histnew">+ Old payment</button></div></div>`; };
+
+const loanLine = x => `<div class="ln"><div class="d"><b>${esc(D(x.day).getUTCDate())}</b>${esc(D(x.day).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short'}))}</div>
+  <div class="p"><b>${x.src === 'bg' ? '<span class="tag bg">PVBG</span>' : ''}${x.part === 'taken' ? 'Loan taken' : x.part === 'principal' ? 'Loan repaid' : 'Interest'}${x.cancelled ? ' (cancelled)' : ''}</b><small>${esc([x.what, x.src === 'bg' ? 'paid by PVBG – ' + (x.branch || '') : x.how ? HOW[x.how] : '', x.note, x.by ? 'entered by ' + x.by : ''].filter(Boolean).join(' · '))}</small></div>
+  <div class="a"><span class="${x.part === 'taken' ? 'pl' : 'mi'}">${rs(x.amount)}</span></div></div>`;
+const histRow = (h, canCx) => `<div class="ln ${h.cancelled ? 'x' : ''}"><div class="d" style="width:64px"><b style="font-size:14px">${esc(dmy(h.day))}</b></div>
+  <div class="p"><b>${esc(HK[h.kind] || h.kind)}</b><small>${esc([h.note, h.by ? 'entered by ' + h.by : '', h.cancelled ? 'Cancelled – ' + (h.reason || '') : ''].filter(Boolean).join(' · '))}</small>
+  ${canCx && !h.cancelled ? (S.hcx === h.id ? `<div class="row2" style="margin-top:6px"><input id="hcxr" maxlength="200" placeholder="Why cancel?"><button data-act="hcxgo" data-id="${h.id}" data-k="hist">Cancel</button></div>` : `<button class="lnkb" data-act="hcx" data-id="${h.id}">Cancel…</button>`) : ''}</div>
+  <div class="a">${rs(h.amount)}</div></div>`;
+
+V.loan = () => { const l = S.loan;
+  if (!l) return bar('Loan', balStrip(), 'sec') + `<div class="pad">${loading()}</div>`;
+  const months = [...l.months].reverse();
+  return bar(esc(l.name), esc(KIND[l.kind] + ' · ' + intTxt(l)), 'sec') + `<div class="pad">
+    <div class="tot"><div><small>Loan owed now</small><b>${rs(l.principal_now)}</b></div><div><small>Interest due now</small><b class="${num(l.interest_due) > 0 ? 'mi' : 'pl'}">${rs(l.interest_due)}</b></div><div><small>Next · ${esc(dayTxt(l.next_due))}</small><b>${rs(l.next_amount)}</b></div></div>
+    <div class="two"><button class="btn outb" data-act="loanpay" data-v="interest" style="margin-top:0">Pay interest</button><button class="btn ghost" data-act="loanpay" data-v="principal" style="margin-top:0">Repay loan</button></div>
+    <div style="height:12px"></div>${dlBar('loan')}
+    <div class="card"><h2>Month by month · నెల వారీగా</h2>
+      <div class="mh"><span>Month</span><span>Brought fwd</span><span>Interest</span><span>Total due</span><span>Paid</span><span>Balance</span></div>
+      ${months.map(m => `<div class="mr"><span>${esc(monShort(m.month))}</span><span>${plain(m.bf)}</span><span>${plain(m.interest)}</span><span>${plain(m.total)}</span><span>${plain(m.paid)}</span><b class="${num(m.balance) > 0 ? 'mi' : ''}">${plain(m.balance)}</b></div>
+        ${num(m.taken) || num(m.repaid) ? `<div class="mr sub">Loan ${plain(m.pr_start)}${num(m.taken) ? ' + taken ' + plain(m.taken) : ''}${num(m.repaid) ? ' − repaid ' + plain(m.repaid) : ''} = ${plain(m.pr_end)}</div>` : ''}`).join('')}
+      <p class="note">Each month the interest is added on the ${ordinal(l.due_day)}. What is not paid is carried forward to the next month.</p></div>
+    <div class="card" style="padding:4px 12px"><h2 style="margin:10px 0 2px">Payments · చెల్లింపులు</h2>${l.lines.map(loanLine).join('') || '<div class="empty">No payments yet.</div>'}</div>
+    <div class="card"><h2>History before ${esc(dmy(startDay()))} <span class="te">record only</span></h2>
+      <p class="note" style="margin-top:0">Kept under ${esc(l.name)}’s name. Not counted in today’s balances.</p>
+      <div class="kv"><span>Interest paid</span><b>${rs(l.history_totals.interest_paid)}</b></div><div class="kv"><span>Loan repaid</span><b>${rs(l.history_totals.principal_paid)}</b></div><div class="kv"><span>Loan taken</span><b>${rs(l.history_totals.loan_taken)}</b></div>
+      ${l.history.map(h => histRow(h, true)).join('')}
+      <button class="btn ghost" data-act="histnew" data-n="${esc(l.name)}">+ Old payment</button></div>
+    <button class="btn ghost" data-act="loanedit">Change this loan</button>
+    ${l.aliases && l.aliases.length ? `<p class="note">Also known in PVBG as: ${esc(l.aliases.join(', '))}</p>` : ''}
+    <button class="btn ghost" data-act="person" data-id="${l.name_id}">All payments to ${esc(l.name)} ›</button></div>`; };
+
+V.loanedit = () => { const f = S.lf;
+  return bar(f.id ? 'Change loan' : 'Add a loan', 'అప్పు · ' + esc(dmy(startDay())), f.id ? 'loan' : 'sec') + `<div class="pad"><div class="card">
+    <p class="note" style="margin-top:0">Write what was still owed on ${esc(dmy(startDay()))} and any interest not paid by then. From then on the app adds the interest every month and counts the payments.</p>
+    <label for="ln_n">Lender’s name · పేరు</label><input id="ln_n" maxlength="80" value="${esc(f.name || '')}" placeholder="e.g. Surya">
+    <label>Type</label><div class="seg" style="margin:0">${Object.entries(KIND).map(([k, t]) => `<button data-act="lkind" data-v="${k}" class="${f.kind === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <label for="ln_p">Loan owed on ${esc(dmy(startDay()))} (₹) · అసలు</label><input id="ln_p" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(f.principal ?? '')}" placeholder="e.g. 1000000">
+    <label for="ln_i">Interest not paid by then (₹) · బాకీ వడ్డీ</label><input id="ln_i" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(f.interest_open ?? '')}" placeholder="0">
+    <label>Interest · వడ్డీ</label><div class="seg" style="margin:0"><button data-act="lmode" data-v="amount" class="${f.mode === 'amount' ? 'on' : ''}">₹ a month</button><button data-act="lmode" data-v="percent" class="${f.mode === 'percent' ? 'on' : ''}">% a month</button><button data-act="lmode" data-v="none" class="${f.mode === 'none' ? 'on' : ''}">No interest</button></div>
+    ${f.mode === 'none' ? '' : `<label for="ln_v">${f.mode === 'percent' ? 'Rupees per hundred a month (%)' : 'Interest every month (₹)'}</label><input id="ln_v" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(f.value ?? '')}" placeholder="${f.mode === 'percent' ? 'e.g. 2' : 'e.g. 30000'}">`}
+    <label for="ln_d">Due on which day of the month?</label><input id="ln_d" type="number" inputmode="numeric" min="1" max="31" value="${esc(f.due || 1)}">
+    <label for="ln_a">Other spellings in PVBG “paid to” <span class="te">(optional, comma between)</span></label><input id="ln_a" maxlength="200" value="${esc(f.aliases || '')}" placeholder="e.g. Padiri Surya">
+    <label for="ln_note">Note <span class="te">(optional)</span></label><input id="ln_note" maxlength="300" value="${esc(f.note || '')}">
+    <div id="ferr" class="err"></div><button class="btn gold" data-act="loansave">Save · సేవ్</button></div></div>`; };
+
+/* ---------- old loan history (before the start) – Prem and his helper ---------- */
+V.hist = () => { const f = S.hf, helper = S.role === 'helper', start = helper ? S.HH.start : startDay();
+  const head = helper ? `<div class="bar"><button data-go="hhome">‹ Back</button><h1>Old loan payment<small>before ${esc(dmy(start))} · record only</small></h1></div>${offline()}`
+    : bar('Old loan payment', 'before ' + esc(dmy(start)) + ' · record only', f.back || 'sec');
+  return head + `<div class="pad"><div class="card">
+    <p class="note" style="margin-top:0">For payments made before ${esc(dmy(start))}. They are kept under the person’s name as history and do not change today’s balances.</p>
+    <label for="hhn" style="margin-top:0">Name · పేరు</label><input id="hhn" autocomplete="off" maxlength="80" placeholder="Lender’s name" value="${esc(f.who || '')}"><div id="nl">${histNames()}</div>
+    <label for="hhd">Date · తేదీ</label><input id="hhd" type="date" min="1990-01-01" max="${dayBefore(start)}" value="${esc(f.day || '')}">
+    <label>What · ఏమిటి</label><div class="seg" style="margin:0">${Object.entries(HK).map(([k, t]) => `<button data-act="hkind" data-v="${k}" class="${f.kind === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <label for="hha">Amount (₹) · మొత్తం</label><input id="hha" type="number" inputmode="decimal" min="1" step="0.01" value="${esc(f.amt || '')}">
+    <label for="hhnote">Note <span class="te">(optional)</span></label><input id="hhnote" maxlength="300" value="${esc(f.note || '')}">
+    <div id="ferr" class="err"></div><button class="btn" data-act="histsave">Save · సేవ్</button></div></div>`; };
+const histNames = () => { const q = ((S.hf && S.hf.who) || '').trim().toLowerCase(); if (!q) return '';
+  const pool = S.role === 'helper' ? (S.HH.names || []) : (S.L.names || []).map(n => n.name);
+  const hits = pool.filter(n => n.toLowerCase().includes(q) && n.toLowerCase() !== q).slice(0, 8);
+  return hits.length ? `<div class="lst">${hits.map(n => `<button data-act="hhname" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''; };
+
+/* ---------- each person: any period, totals ---------- */
+V.person = () => { const P = S.per, head = bar(P ? esc(P.name) : 'Person', 'All payments · any period', 'heads') + `<div class="pad">${periodSeg(S.perP, 'perp')}`;
+  if (!P) return head + loading() + '</div>';
+  return head + `<div class="tot" style="grid-template-columns:1fr 1fr"><div><small>Paid to · ఇచ్చినది</small><b class="mi">${rs(P.paid)}</b></div><div><small>Received from · వచ్చినది</small><b class="pl">${rs(P.received)}</b></div></div>
+    ${P.loan_id ? `<button class="btn ghost" data-act="loan" data-id="${P.loan_id}" style="margin:0 0 12px">Open the loan account ›</button>` : ''}
+    ${dlBar('person')}
+    <div class="card" style="padding:4px 12px">${P.lines.map(x => secLine({...x, sub: [x.head, x.sub || x.in_head].filter(Boolean).join(' › '), who: ''})).join('') || '<div class="empty">Nothing in these days.</div>'}</div>
+    ${P.history.length ? `<div class="card"><h2>History before ${esc(dmy(startDay()))} <span class="te">record only</span></h2>${P.history.map(h => histRow(h, false)).join('')}</div>` : ''}</div>`; };
+
+/* ---------- Sridhar (helper): only the expenses Prem sends him ---------- */
+const hBar = (t, sub, back) => `<div class="bar">${back ? `<button data-go="${back}">‹ Back</button>` : `<a href="${HOME}" data-out="1">‹ PRs One</a>`}<h1>${t}<small>${sub}</small></h1></div>${offline()}`;
+const hRow = x => `<div class="ln ${x.cancelled ? 'x' : ''}"><div class="d"><b>${esc(D(x.day).getUTCDate())}</b>${esc(D(x.day).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short'}))}</div>
+  <div class="p"><b>${esc(x.what)}${x.who ? ' – ' + esc(x.who) : ''}</b><small>${esc([x.how ? HOW[x.how] : '', x.note, x.cancelled ? 'Cancelled – ' + (x.reason || '') : ''].filter(Boolean).join(' · '))}</small>
+  ${!x.cancelled && x.today ? (S.hcx === x.id ? `<div class="row2" style="margin-top:6px"><input id="hcxr" maxlength="200" placeholder="Why cancel?"><button data-act="hcxgo" data-id="${x.id}" data-k="${x.kind}">Cancel</button></div>` : `<button class="lnkb" data-act="hcx" data-id="${x.id}">Cancel…</button>`) : ''}</div>
+  <div class="a">${rs(x.amount)}</div></div>`;
+V.hhome = () => { const H = S.HH, head = hBar('Sir’s expenses', 'సార్ ఖర్చులు' + (H ? ' · ' + esc(H.name) : ''));
+  if (!H) return head + `<div class="pad">${loading()}</div>`;
+  return head + `<div class="pad">
+    <p class="note" style="margin-top:0">Enter the payments Prem sends you. Only you and Prem see these entries. A wrong entry can be cancelled the same day; after that ask Prem.</p>
+    <button class="btn outb" data-act="hnewexp" style="margin-top:0">${IC('minus', 20)} Expense · ఖర్చు</button>
+    ${H.history ? `<button class="btn ghost" data-act="histnew">+ Old loan payment (before ${esc(dmy(H.start))})</button>` : ''}
+    <div class="card" style="padding:4px 12px;margin-top:14px"><h2 style="margin:10px 0 2px">My entries · నా నమోదులు <span class="te">last 30 days</span></h2>
+    ${H.mine.map(hRow).join('') || '<div class="empty">Nothing entered yet.</div>'}</div></div>`; };
+const hNameList = () => { const f = S.f, H = S.HH, q = (f.nameQ || '').trim().toLowerCase(), sec = H.sections.find(x => x.key === f.secKey);
+  const pool = [...new Set([...(sec ? sec.people : []), ...(H.names || [])])];
+  const hits = q ? pool.filter(n => n.toLowerCase().includes(q) && n.toLowerCase() !== q).slice(0, 8) : (sec ? sec.people : []);
+  return hits.length ? `${q ? '' : `<p class="note" style="margin:8px 0 0">${esc(sec.name)} staff – tap a name:</p>`}<div class="${q ? 'lst' : 'chips'}">${hits.map(n => `<button class="${q ? '' : 'chipb'}" data-act="hname" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''; };
+V.hadd = () => { const f = S.f, H = S.HH, sec = H.sections.find(x => x.key === f.secKey);
+  return hBar('Expense · ఖర్చు', 'Sir’s expenses', 'hhome') + `<div class="pad"><div class="card">
+    <label for="fd" style="margin-top:0">Date · తేదీ</label><input id="fd" type="date" min="${H.start}" max="${H.today}" value="${esc(f.day)}">
+    <label for="hsec">Account · ఖాతా</label><select id="hsec"><option value="">Choose</option>${H.sections.map(x => `<option value="${x.key}" ${f.secKey === x.key ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+    ${sec ? `<label for="hp">Purpose · ఉద్దేశం</label><select id="hp"><option value="">Choose</option>${sec.purposes.map(q => `<option value="${q.id}" ${String(f.sub) === String(q.id) ? 'selected' : ''}>${esc(q.sub)}${sec.purposes.some(z => z.head !== q.head) ? ' (' + esc(q.head) + ')' : ''}</option>`).join('')}</select>` : ''}
+    <label for="hn">To whom · ఎవరికి <span class="te">(optional)</span></label><input id="hn" autocomplete="off" maxlength="80" placeholder="Type a name" value="${esc(f.nameQ || '')}"><div id="nl">${hNameList()}</div>
+    <label for="fa">Amount (₹) · మొత్తం</label><input id="fa" type="number" inputmode="decimal" min="1" step="0.01" placeholder="e.g. 5000" value="${esc(f.amt || '')}">
+    <label>How · ఎలా</label><div class="seg" style="margin:0">${Object.entries(HOW).map(([k, t]) => `<button data-act="fhow" data-v="${k}" class="${f.how === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <label for="fnote">Note <span class="te">(optional)</span></label><input id="fnote" maxlength="300" placeholder="Details" value="${esc(f.note || '')}">
+    <div id="ferr" class="err"></div><button class="btn outb" data-act="hsaveexp">Save · సేవ్</button></div></div>`; };
 
 /* ---------- report (PDF / Excel) ---------- */
 function report(which, fmt) {
@@ -374,6 +525,15 @@ function report(which, fmt) {
       sections: [{cols: [{h: 'Date', w: 22}, {h: 'Particulars', w: 92}, {h: 'Income', w: 24, a: 'r'}, {h: 'Debit', w: 24, a: 'r'}, {h: 'Balance', w: 26, a: 'r'}], rows, bold: [0, rows.length - 1],
         foot: ['', 'Total', money(T.total_in), money(T.total_out), '']}],
       notes: ['[PVBG] lines come from the PVBG app (Prem’s account). A line with the same amount in Income and Debit was paid by PVBG for you.', 'Cancelled entries are left out.']}; }
+  if (which === 'loan') { const l = S.loan, rows = [...l.months].map(m => [monShort(m.month), money(m.bf) || (fmt === 'pdf' ? '0' : 0), money(m.interest), money(m.total), money(m.paid), balv(m.balance)]);
+    const hist = l.history.filter(h => !h.cancelled).map(h => [dmy(h.day), HK[h.kind], money(h.amount), h.note || '']);
+    return {title: 'Loan – ' + l.name, sub: `${KIND[l.kind]} · ${intTxt(l)} · due on the ${ordinal(l.due_day)} · loan owed now ${rs(l.principal_now)} · interest due now ${rs(l.interest_due)}`, file: 'Loan ' + l.name + ' ' + today(), sheet: 'Loan',
+      sections: [{heading: 'Month by month', cols: [{h: 'Month', w: 24}, {h: 'Brought forward', w: 30, a: 'r'}, {h: 'Interest', w: 28, a: 'r'}, {h: 'Total due', w: 30, a: 'r'}, {h: 'Paid', w: 28, a: 'r'}, {h: 'Balance', w: 30, a: 'r'}], rows},
+        {heading: 'Payments', cols: [{h: 'Date', w: 24}, {h: 'What', w: 90}, {h: 'Amount', w: 30, a: 'r'}], rows: l.lines.filter(x => !x.cancelled).map(x => [dmy(x.day), (x.part === 'taken' ? 'Loan taken' : x.part === 'principal' ? 'Loan repaid' : 'Interest') + (x.src === 'bg' ? ' (paid by PVBG)' : ''), money(x.amount)])},
+        ...(hist.length ? [{heading: 'History before ' + dmy(startDay()) + ' (record only)', cols: [{h: 'Date', w: 24}, {h: 'What', w: 40}, {h: 'Amount', w: 30, a: 'r'}, {h: 'Note', w: 70}], rows: hist}] : [])]}; }
+  if (which === 'person') { const P = S.per, rows = [...P.lines].reverse().filter(x => !x.cancelled).map(x => [dmy(x.day), [x.head, x.sub || x.in_head].filter(Boolean).join(' › ') + (x.src === 'bg' ? ' (paid by PVBG)' : x.src === 'app' ? ' (' + x.branch + ' app)' : ''), money(x.kind === 'in' ? x.in : 0), money(x.out)]);
+    return {title: P.name + ' – all payments', sub: `${dmy(P.from)} to ${dmy(P.to)} · paid ${rs(P.paid)} · received ${rs(P.received)}`, file: P.name + ' ' + P.from + ' to ' + P.to, sheet: 'Payments',
+      sections: [{cols: [{h: 'Date', w: 24}, {h: 'Head › purpose', w: 100}, {h: 'Received', w: 30, a: 'r'}, {h: 'Paid', w: 30, a: 'r'}], rows, foot: ['', 'Total', money(P.received), money(P.paid)]}]}; }
   const B = S.bg, rows = [[dmy(B.from), 'Balance brought forward', '', '', balv(B.before)]];
   B.lines.forEach(x => rows.push([dmy(x.day), x.particulars + (x.sub ? ' – ' + x.sub : ''), money(x.bg_to_pr), money(x.pr_to_bg), balv(x.bal)]));
   rows.push([dmy(B.to), 'Balance (plus = Prem owes PVBG)', '', '', balv(B.closing)]);
@@ -386,14 +546,24 @@ function report(which, fmt) {
 /* ---------- moving between screens ---------- */
 function render(keep) { const y = window.scrollY; $('#app').innerHTML = V[S.view](); window.scrollTo(0, keep ? y : 0); wire(); }
 function go(view, replace) { S.view = view; render(); try { replace || view === 'home' ? history.replaceState({view}, '') : history.pushState({view}, ''); } catch (e) {} }
-window.addEventListener('popstate', () => { if (S.view !== 'home' && S.view !== 'no') { S.view = 'home'; render(); } });
-function keepForm() { const f = S.f; if (!f || S.view !== 'add') return f; const g = id => { const e = $('#' + id); return e ? e.value : undefined; };
+window.addEventListener('popstate', () => { if (S.role === 'helper') { if (S.view !== 'hhome') hhome(); return; } if (S.view !== 'home' && S.view !== 'no') { S.view = 'home'; render(); } });
+function keepHist() { const f = S.hf; if (!f || S.view !== 'hist') return f; const g = id => { const e = $('#' + id); return e ? e.value : undefined; };
+  if (g('hhn') !== undefined) f.who = g('hhn'); if (g('hhd') !== undefined) f.day = g('hhd'); if (g('hha') !== undefined) f.amt = g('hha'); if (g('hhnote') !== undefined) f.note = g('hhnote'); return f; }
+function keepLoan() { const f = S.lf; if (!f || S.view !== 'loanedit') return f; const g = id => { const e = $('#' + id); return e ? e.value : undefined; };
+  [['ln_n', 'name'], ['ln_p', 'principal'], ['ln_i', 'interest_open'], ['ln_v', 'value'], ['ln_d', 'due'], ['ln_a', 'aliases'], ['ln_note', 'note']].forEach(([i, k]) => { const v = g(i); if (v !== undefined) f[k] = v; }); return f; }
+function keepForm() { const f = S.f; if (!f || (S.view !== 'add' && S.view !== 'hadd')) return f; if (S.view === 'hadd') { const h = $('#hn'); if (h) f.nameQ = h.value; } const g = id => { const e = $('#' + id); return e ? e.value : undefined; };
   if (g('fd') !== undefined) f.day = g('fd'); if (g('fa') !== undefined) f.amt = g('fa'); if (g('fnote') !== undefined) f.note = g('fnote');
   if (g('fn') !== undefined) f.nameQ = g('fn'); if (g('fnh') !== undefined) f.newHead = g('fnh'); if (g('fns') !== undefined) f.newSub = g('fns'); return f; }
 function wire() {
   const fh = $('#fh'); if (fh) fh.onchange = () => { keepForm(); S.f.head = fh.value; S.f.sub = ''; render(true); };
   const fs = $('#fs'); if (fs) fs.onchange = () => { keepForm(); S.f.sub = fs.value; render(true); };
   const fa = $('#fa'); if (fa) fa.oninput = () => { S.f.amt = fa.value; const b = $('#balbox'); if (b) b.innerHTML = balBox(); };
+  const hs = $('#hsec'); if (hs) hs.onchange = () => { keepForm(); S.f.secKey = hs.value; S.f.sub = ''; render(true); };
+  const hp = $('#hp'); if (hp) hp.onchange = () => { keepForm(); S.f.sub = hp.value; };
+  const hn = $('#hn'); if (hn) hn.oninput = () => { S.f.nameQ = hn.value; const l = $('#nl'); if (l) l.innerHTML = hNameList(); };
+  const hhn = $('#hhn'); if (hhn) hhn.oninput = () => { S.hf.who = hhn.value; const l = $('#nl'); if (l) l.innerHTML = histNames(); };
+  document.querySelectorAll('select[data-link]').forEach(sel => { sel.onchange = async () => { if (!sel.value) return;
+    try { await rpc('prs_loan_alias', {p_id: sel.value, p_alias: sel.dataset.link}); toast('Linked ✓'); await loadSec(S.sec.month); render(true); } catch (e) { toast(e.message); } }; });
   const fn = $('#fn'); if (fn) fn.oninput = () => { S.f.nameQ = fn.value; const l = $('#nl'); if (l) l.innerHTML = nameList(); };
 }
 const err = (m, sel) => { const e = $(sel || '#ferr'); if (e) e.textContent = m; else toast(m); };
@@ -406,7 +576,10 @@ document.addEventListener('click', async ev => {
   const t = ev.target.closest('button'); if (!t) return; touch();
   const d = t.dataset;
   if (d.go) { const v = d.go;
-    if (v === 'home') return home();
+    if (v === 'home') return S.role === 'helper' ? hhome() : home();
+    if (v === 'hhome') return hhome();
+    if (v === 'loan') { go('loan'); try { await loadLoan(); } catch (e) { toast(e.message); } return render(true); }
+    if (v === 'heads') { go('heads'); try { await loadLists(); } catch (e) {} return render(true); }
     if (v === 'sec') { go('sec'); try { await loadSec(S.sec && S.sec.month); } catch (e) { toast(e.message); } return render(true); }
     if (v === 'stmt') { go('stmt'); return loadSt().then(() => render(true)).catch(e => toast(e.message)); }
     if (v === 'bg') { go('bg'); return loadBg().then(() => render(true)).catch(e => toast(e.message)); }
@@ -425,9 +598,65 @@ document.addEventListener('click', async ev => {
     case 'stp': S.stP = d.v; if (d.v === 'pick' && !S.pick) return render(true); return loadSt().then(() => render(true)).catch(e => toast(e.message));
     case 'bgp': S.bgP = d.v; if (d.v === 'pick' && !S.pick) return render(true); return loadBg().then(() => render(true)).catch(e => toast(e.message));
     case 'pickgo': { const f = $('#pf').value, to = $('#pt').value; if (!f || !to || f > to) return toast('Choose the From and To dates (From before To).');
-      S.pick = {from: f, to}; return (d.for === 'bgp' ? loadBg() : loadSt()).then(() => render(true)).catch(e => toast(e.message)); }
+      S.pick = {from: f, to}; return (d.for === 'bgp' ? loadBg() : d.for === 'perp' ? loadPer() : loadSt()).then(() => render(true)).catch(e => toast(e.message)); }
     case 'stf': S.stF = d.v; return render(true);
     case 'bginfo': return toast('This line comes from the PVBG app. To change it, change it in PVBG.');
+    case 'appinfo': return toast('This was paid in the School / Girls Home app (Salary & advances). To change it, change it there.');
+    case 'fpart': keepForm(); S.f.part = d.v; return render(true);
+    case 'namenew': { keepForm(); const nm = d.n, have = (S.L.names || []).find(x => x.name.toLowerCase() === nm.toLowerCase());
+      if (have) { S.f.nameId = have.id; S.f.nameTxt = have.name; S.f.nameQ = ''; return render(true); }
+      t.disabled = true; try { const id = await rpc('prs_name_add', {p_name: nm}); await loadLists(); S.f.nameId = id; S.f.nameTxt = nm; S.f.nameQ = ''; render(true); } catch (e) { err(e.message); t.disabled = false; } return; }
+    case 'todaysave': { const v = $('#ta').value; if (v === '' || isNaN(+v)) return err('Write today’s money in rupees.', '#terr'); t.disabled = true;
+      try { const o = await rpc('prs_set_today', {p_amount: +v, p_note: null}); toast('Opening on ' + dmy(startDay()) + ' = ' + rs(o) + ' ✓'); await home(true); } catch (e) { err(e.message, '#terr'); t.disabled = false; } return; }
+    case 'loan': S.loanId = d.id; S.loan = null; go('loan'); try { await loadLoan(); } catch (e) { toast(e.message); } return render(true);
+    case 'loannew': S.lf = {kind: 'individual', mode: 'amount', due: 1, name: d.n || ''}; return go('loanedit');
+    case 'loanedit': { const l = S.loan; S.lf = {id: l.id, name: l.name, kind: l.kind, principal: +l.principal_open, interest_open: +l.interest_open, mode: l.int_mode, value: +l.int_value, due: l.due_day, aliases: (l.aliases || []).join(', '), note: l.note || ''}; return go('loanedit'); }
+    case 'lkind': keepLoan(); S.lf.kind = d.v; return render(true);
+    case 'lmode': keepLoan(); S.lf.mode = d.v; return render(true);
+    case 'loansave': { const f = keepLoan();
+      if (!(f.name || '').trim()) return err('Write the lender’s name.');
+      if (f.principal === '' || f.principal == null || isNaN(+f.principal) || +f.principal < 0) return err('Write the loan owed in rupees (0 if none).');
+      if (f.mode !== 'none' && !(+f.value > 0)) return err('Write the monthly interest.');
+      t.disabled = true;
+      try { const id = await rpc('prs_loan_save', {p_id: f.id || null, p_name: f.name.trim(), p_kind: f.kind, p_principal: +f.principal, p_interest_open: +f.interest_open || 0, p_mode: f.mode,
+          p_value: f.mode === 'none' ? 0 : +f.value, p_due_day: +f.due || 1, p_start: null, p_aliases: (f.aliases || '').trim() || null, p_note: (f.note || '').trim() || null});
+        toast('Loan saved ✓'); S.loanId = id; await loadLists(); go('loan', true); await loadLoan(); render(true); }
+      catch (e) { err(e.message); t.disabled = false; } return; }
+    case 'loanpay': { const l = S.loan, sub = l.kind === 'bank' ? 'Banks' : l.kind === 'financier' ? 'Financiers' : 'Individuals monthly interests';
+      const h = (S.L.out_heads || []).find(x => x.head === 'Loans' && x.sub === sub) || (S.L.out_heads || []).find(x => x.head === 'Loans');
+      if (!S.sec || S.sec.key !== 'loans') { S.secKey = 'loans'; try { await loadSec(); } catch (e) {} }
+      S.f = {kind: 'out', sec: 'loans', back: 'loan', day: today(), head: 'Loans', sub: h ? String(h.id) : '', nameId: l.name_id, nameTxt: l.name, part: d.v, how: null}; return go('add'); }
+    case 'histnew': S.hf = {who: d.n || '', kind: 'interest_paid', back: S.view === 'loan' ? 'loan' : 'sec'}; return go('hist');
+    case 'hkind': keepHist(); S.hf.kind = d.v; return render(true);
+    case 'hhname': keepHist(); S.hf.who = d.n; return render(true);
+    case 'histsave': { const f = keepHist();
+      if (!(f.who || '').trim()) return err('Write the person’s name.');
+      if (!f.day) return err('Choose the date.');
+      if (!(+f.amt > 0)) return err('Write the amount in rupees.');
+      t.disabled = true;
+      try { await rpc('prs_history_add', {p_name: f.who.trim(), p_day: f.day, p_kind: f.kind, p_amount: +f.amt, p_note: (f.note || '').trim() || null}); toast('Saved in ' + f.who.trim() + '’s history ✓');
+        S.hf = null; if (S.role === 'helper') return hhome();
+        if (f.back === 'loan') { go('loan', true); await loadLoan(); return render(true); } go('sec', true); await loadSec(S.sec && S.sec.month); return render(true); }
+      catch (e) { err(e.message); t.disabled = false; } return; }
+    case 'hcx': S.hcx = d.id; render(true); { const i = $('#hcxr'); if (i) i.focus(); } return;
+    case 'hcxgo': { const r = ($('#hcxr').value || '').trim(); if (r.length < 3) return toast('Write why it is cancelled.'); t.disabled = true;
+      try { await rpc(d.k === 'hist' ? 'prs_history_cancel' : 'prs_helper_cancel', {p_id: d.id, p_reason: r}); toast('Cancelled ✓'); S.hcx = null;
+        if (S.role === 'helper') return hhome(); await loadLoan(); return render(true); }
+      catch (e) { toast(e.message); t.disabled = false; } return; }
+    case 'person': S.perId = d.id; S.perP = 'month'; go('person'); return loadPer().then(() => render(true)).catch(e => toast(e.message));
+    case 'perp': S.perP = d.v; if (d.v === 'pick' && !S.pick) return render(true); return loadPer().then(() => render(true)).catch(e => toast(e.message));
+    case 'hsave': { const id = d.id, secs = [...document.querySelectorAll(`input[data-hs="${id}"]:checked`)].map(i => i.value), hist = !!($('#hh-' + id) || {}).checked; t.disabled = true;
+      try { await rpc('prs_helper_set', {p_staff: id, p_sections: secs, p_history: hist, p_active: true}); await loadLists(); render(true); toast('Saved ✓'); } catch (e) { toast(e.message); t.disabled = false; } return; }
+    case 'hnewexp': S.f = {helper: true, day: S.HH.today, secKey: S.HH.sections.length === 1 ? S.HH.sections[0].key : '', sub: '', how: null}; return go('hadd');
+    case 'hname': keepForm(); S.f.nameQ = d.n; return render(true);
+    case 'hsaveexp': { const f = keepForm(), amt = +f.amt;
+      if (!f.day) return err('Choose the date.');
+      if (!f.secKey || !f.sub) return err('Choose the account and the purpose.');
+      if (!(amt > 0)) return err('Write the amount in rupees.');
+      t.disabled = true;
+      try { await rpc('prs_helper_add', {p_day: f.day, p_head: +f.sub, p_name: (f.nameQ || '').trim() || null, p_amount: amt, p_how: f.how || null, p_note: (f.note || '').trim() || null});
+        toast('Saved ✓ ' + rs(amt)); S.f = null; return hhome(); }
+      catch (e) { err(e.message); t.disabled = false; } return; }
     case 'det': { let x = S.view === 'sec' ? S.sec.lines.find(l => l.id === d.id) : S.st && S.st.lines.find(l => l.id === d.id) || S.H && S.H.lines.find(l => l.id === d.id); if (!x) return;
       if (S.view === 'sec') x = {...x, particulars: (x.sub || x.in_head || '') + (x.who ? ' – ' + x.who : '')};
       S.det = x; S.detX = false; S.detBack = S.view === 'home' ? 'home' : S.view === 'sec' ? 'sec' : 'stmt'; return go('det'); }
@@ -457,8 +686,9 @@ document.addEventListener('click', async ev => {
       if (!(amt > 0)) return err('Write the amount in rupees.');
       if (!f.nameId && (f.nameQ || '').trim()) return err('Tap the name in the list, or “+ Add” it as a new name.');
       t.disabled = true;
-      try { await rpc('prs_add', {p_day: f.day, p_kind: f.kind, p_head: String(head), p_name: f.nameId || null, p_amount: amt, p_how: f.how || null, p_note: (f.note || '').trim() || null});
+      try { await rpc('prs_add2', {p_day: f.day, p_kind: f.kind, p_head: String(head), p_name: f.nameId || null, p_amount: amt, p_how: f.how || null, p_note: (f.note || '').trim() || null, p_part: f.part || null});
         toast((inn ? 'Income' : 'Payment') + ' saved ✓ ' + rs(amt)); const back = f.sec; S.f = null; S.st = null;
+        if (f.back === 'loan') { await loadLists(); go('loan', true); await loadLoan(); rpc('prs_overview').then(o => { S.O = o; S.bal = num(o.balance); }).catch(() => {}); return render(true); }
         if (back) { await loadLists(); go('sec', true); await loadSec(S.sec && S.sec.month); rpc('prs_overview').then(o => { S.O = o; }).catch(() => {}); return render(true); }
         await home(true); }
       catch (e) { err(e.message); t.disabled = false; } return; }
@@ -485,11 +715,12 @@ async function start() {
   const last = store.get('pvbg_active', 0);
   if (!session || Date.now() - last > LOCK_MIN * 60000) { location.replace(HOME + '?next=account'); return; }
   try {
-    const t = await token();
-    const r = await fetch(`${SB}/rest/v1/staff?select=roles&user_id=eq.${session.uid}`, {headers: {apikey: KEY, Authorization: 'Bearer ' + t}});
-    const me = r.ok ? (await r.json())[0] : null;
-    if (!me || !(me.roles || []).includes('owner')) return go('no', true);
-    touch(); await home(true);
+    await token();
+    const w = await rpc('prs_whoami');
+    S.role = w && w.role;
+    if (S.role === 'owner') { touch(); return home(true); }
+    if (S.role === 'helper') { touch(); return hhome(); }
+    return go('no', true);
   } catch (e) { location.replace(HOME + '?next=account'); }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - store.get('pvbg_active', 0) > LOCK_MIN * 60000) location.replace(HOME + '?next=account'); });
