@@ -75,6 +75,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
 .dtab tr[data-act]{cursor:pointer}
 .dk-ok{color:#15733c;background:#e6f5ec}.dk-se{color:#9e6200;background:#fff1d6}.dk-ag{color:#b02020;background:#fde8e8}.dk-mi{color:#b02020}.dk-no{color:#7d7d7d}.dk-na{background:#f4f5f7;color:#9aa1ad}
 .dpb{padding:2px 2px 8px}.dpi .row{border:0}
+.chip.inapp{background:#e2ebfc;color:#1a3e8c}.schh .row{cursor:default}
 .sum div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 4px}.sum b{display:block;font-size:24px}.sum span{font-size:13px;color:var(--mute)}
 .daynav{display:flex;align-items:center;gap:8px;margin-bottom:12px}.daynav b{flex:1;text-align:center}
 .daynav button{min-width:48px;min-height:44px;border:1px solid var(--line);background:#fff;border-radius:10px;font:inherit;font-size:20px}
@@ -423,6 +424,7 @@ async function loadMe() {
   S.todoAll = S.me.owner && !S.me.staff_id ? await rpc('sec_todo_all', {p_place: PLACE}).catch(() => null) : null;
   [S.mydocs, S.docCnt] = await Promise.all([!HOME && S.me.staff_id ? rpc('sec_docs_me').catch(() => null) : null,                    // My certificates
     !HOME && ((S.me.owner && !S.me.viewer) || S.me.hm) ? rpc('sec_docs_count', {p_place: PLACE}).catch(() => null) : null]);         // certificates waiting for the check
+  S.schCnt = !HOME && ((S.me.owner && !S.me.viewer) || S.me.hm) ? await rpc('sec_sch_counts').catch(() => null) : null;               // school registers & certificates
   if (!isStaff() && !isOwner()) throw new Error(`This app is for ${CFG.name} staff. Please ask the main office. / ఈ యాప్ ఈ సిబ్బందికి మాత్రమే.`);
   if (isStaff() && S.me.place && S.me.place.id && S.me.place.id !== PLACE) { location.replace(S.me.place.id === 'home' ? '../home/' : '../school/'); await new Promise(() => {}); }
   if (isStaff()) {
@@ -528,7 +530,7 @@ V.home = () => {
     : needEnd ? st(oN, 'door', 'Check out', 'బయటకు', 'Save day-end attendance first', {attrs: 'data-act="info" data-msg="First save your class attendance – Morning and Day end (steps 2 and 3)."'})
     : st(oN, 'door', 'Check out', 'బయటకు', 'After ' + esc(hhmm12(p.check_out)), {on: 1, attrs: 'data-act="startmark" data-kind="out"'});
   const boss = S.me.approver ? `<div class="sec"><h3>${S.me.hm ? 'Head Master' : 'In charge today'} <span class="te">${S.me.hm ? 'ప్రధానోపాధ్యాయులు' : 'ఈరోజు ఇన్‌చార్జ్'}</span></h3><div class="sgrid four">
-      ${st(0, 'clock', 'Staff attendance', 'సిబ్బంది హాజరు', '', {attrs: 'data-go="att"'})}${st(0, 'leave', 'Leaves & permissions', 'సెలవులు, అనుమతులు', '', {badge: S.me.waiting || 0, attrs: 'data-go="leaves"'})}${!HOME && S.me.hm && !S.viewing ? st(0, 'grad', 'Staff certificates', 'సిబ్బంది సర్టిఫికెట్లు', docCntTxt(true), {badge: docBadge(), attrs: 'data-go="docsb"'}) : ''}${HOME ? '' : st(0, 'school', 'Classes & in-charge', 'తరగతులు, ఇన్‌చార్జ్‌లు', '', {attrs: 'data-go="classes"'}) + st(0, 'check', 'Students’ attendance', 'విద్యార్థుల హాజరు', '', {attrs: 'data-go="sday"'}) + (S.me.period_any ? st(0, 'scissors', 'Tailoring', 'టైలరింగ్', 'Attendance', {attrs: 'data-go="pday"'}) : '')}${!HOME && S.lpm && S.lpm.who === 'hm' ? passTile('Girls’ leave passes') : ''}${S.me.gate && S.me.gate.role === 'boss' ? gTile() : ''}${S.me.health === 'boss' ? st(0, 'leave', 'Sick girls', 'అనారోగ్యం', S.me.sick_open ? S.me.sick_open + ' sick now' : '', {badge: S.me.sick_open || 0, attrs: 'data-go="hsick"'}) + st(0, 'reg', 'Clinic register', 'క్లినిక్ రిజిస్టర్', S.me.clinic_today ? S.me.clinic_today + ' today' : '', {attrs: 'data-go="hclinic"'}) : ''}</div></div>` : '';
+      ${st(0, 'clock', 'Staff attendance', 'సిబ్బంది హాజరు', '', {attrs: 'data-go="att"'})}${st(0, 'leave', 'Leaves & permissions', 'సెలవులు, అనుమతులు', '', {badge: S.me.waiting || 0, attrs: 'data-go="leaves"'})}${!HOME && S.me.hm && !S.viewing ? st(0, 'grad', 'Staff certificates', 'సిబ్బంది సర్టిఫికెట్లు', docCntTxt(true), {badge: docBadge(), attrs: 'data-go="docsb"'}) + st(0, 'reg', 'School registers', 'పాఠశాల రిజిస్టర్లు', schRegSub('high'), {attrs: 'data-go="schr:high"'}) + st(0, 'office', 'School certificates', 'పాఠశాల సర్టిఫికెట్లు', schCertSub('high'), {badge: schBadge('high') + schBadge('primary'), attrs: 'data-go="schc:high"'}) : ''}${HOME ? '' : st(0, 'school', 'Classes & in-charge', 'తరగతులు, ఇన్‌చార్జ్‌లు', '', {attrs: 'data-go="classes"'}) + st(0, 'check', 'Students’ attendance', 'విద్యార్థుల హాజరు', '', {attrs: 'data-go="sday"'}) + (S.me.period_any ? st(0, 'scissors', 'Tailoring', 'టైలరింగ్', 'Attendance', {attrs: 'data-go="pday"'}) : '')}${!HOME && S.lpm && S.lpm.who === 'hm' ? passTile('Girls’ leave passes') : ''}${S.me.gate && S.me.gate.role === 'boss' ? gTile() : ''}${S.me.health === 'boss' ? st(0, 'leave', 'Sick girls', 'అనారోగ్యం', S.me.sick_open ? S.me.sick_open + ' sick now' : '', {badge: S.me.sick_open || 0, attrs: 'data-go="hsick"'}) + st(0, 'reg', 'Clinic register', 'క్లినిక్ రిజిస్టర్', S.me.clinic_today ? S.me.clinic_today + ' today' : '', {attrs: 'data-go="hclinic"'}) : ''}</div></div>` : '';
   const todayCard = off ? `<div class="state ok"><i>${IC('leave', 24)}</i><div>${esc(KIND[lt.kind][0])} today<small>${esc(KIND[lt.kind][1])} · ${lt.kind === 'absent' ? 'written by the HM' : 'approved'}</small></div></div>`
     : markState(t) + (lt ? `<p class="note" style="margin:8px 0 0">Today: ${esc(leaveWhat(lt))} (approved)</p>` : '') + (!t.in ? (S.me.duty === 'live_in' ? '<p class="note" style="margin:8px 0 0">You live in the hostel: tap <b>1 · I’m here today</b> once every day. No check-out.</p>' : `<p class="note" style="margin:8px 0 0">Tap <b>1 · Attendance</b> to check in. School time ${esc(hhmm12(p.check_in))}.</p>`) : '');
   return hdr() + `<div class="pad">${todoBox()}${coverCard()}${newPays().map(y => `<button class="card mdn" data-act="payseen" style="border-color:#1faa59!important"><i>💰</i><div><b>Salary paid: ${rsm(y.net)} – ${esc(monOf(y.month))}</b><small>Paid ${esc(shortDay(y.paid_on))} · ${esc(PAY_MODE[y.mode][0])} · జీతం జమ అయింది · tap to see the payslip</small></div><em>›</em></button>`).join('')}${S.mypd && !pdFilled(S.mypd) && !S.viewing ? `<button class="card mdn" data-go="mypay" style="border-color:#1faa59!important"><i>💳</i><div><b>Add your UPI ID and bank account</b><small>For your salary · జీతం కోసం · only you and Prem see it</small></div><em>›</em></button>` : ''}${docCard()}<div class="card">${todayCard}</div>${gateBanners()}
@@ -648,9 +650,9 @@ const SELFIE = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http
 
 const clsSub = lv => { if (!S.cls) return ''; const cs = S.cls.classes.filter(c => c.level === lv); const n = cs.reduce((a, c) => a + (c.students || 0), 0); return `${cs.filter(c => c.in_charge).length}/${cs.length} set${n ? ' · ' + n + ' students' : ''}`; };
 const schoolBoxes = p => `<div class="sec sec-blue"><h3>High School <span class="te">ఉన్నత పాఠశాల</span></h3><div class="sgrid">
-      ${tile('classes:high', 'school', 'Classes & in-charge', 'తరగతులు, ఇన్‌చార్జ్‌లు', {sub: clsSub('high')})}${tile('sday:high', 'check', 'Attendance', 'విద్యార్థుల హాజరు', {sub: 'Students · today'})}${tile('marks:high', 'pen', 'Marks', 'మార్కులు', {sub: 'Exams 2026–27'})}${tile('tt', 'clock', 'Timetable', 'టైమ్‌టేబుల్', {sub: '2026–27'})}${tile('pday', 'scissors', 'Tailoring', 'టైలరింగ్', {sub: 'Attendance'})}</div></div>
+      ${tile('classes:high', 'school', 'Classes & in-charge', 'తరగతులు, ఇన్‌చార్జ్‌లు', {sub: clsSub('high')})}${tile('sday:high', 'check', 'Attendance', 'విద్యార్థుల హాజరు', {sub: 'Students · today'})}${tile('marks:high', 'pen', 'Marks', 'మార్కులు', {sub: 'Exams 2026–27'})}${tile('tt', 'clock', 'Timetable', 'టైమ్‌టేబుల్', {sub: '2026–27'})}${tile('pday', 'scissors', 'Tailoring', 'టైలరింగ్', {sub: 'Attendance'})}${schTiles('high')}</div></div>
     <div class="sec sec-orange"><h3>Primary School <span class="te">ప్రాథమిక పాఠశాల</span></h3><div class="sgrid">
-      ${tile('classes:primary', 'school', 'Classes & in-charge', 'తరగతులు, ఇన్‌చార్జ్‌లు', {sub: clsSub('primary')})}${tile('sday:primary', 'check', 'Attendance', 'విద్యార్థుల హాజరు', {sub: 'Students · today'})}${tile('marks:primary', 'pen', 'Marks', 'మార్కులు', {sub: 'Exams 2026–27'})}</div></div>`;
+      ${tile('classes:primary', 'school', 'Classes & in-charge', 'తరగతులు, ఇన్‌చార్జ్‌లు', {sub: clsSub('primary')})}${tile('sday:primary', 'check', 'Attendance', 'విద్యార్థుల హాజరు', {sub: 'Students · today'})}${tile('marks:primary', 'pen', 'Marks', 'మార్కులు', {sub: 'Exams 2026–27'})}${schTiles('primary')}</div></div>`;
 // ---------- girls' health (Nurse Prabhavathi) – step 1: sick and treatment. One record per girl, for the Home and the School.
 const HSYM = ['Fever', 'Cold / cough', 'Headache', 'Stomach pain', 'Vomiting', 'Loose motions', 'Injury / wound', 'Skin', 'Tooth', 'Eye', 'Ear', 'Weakness / giddiness'];
 const HSLOT = {m: ['Morning', 'ఉదయం'], a: ['Afternoon', 'మధ్యాహ్నం'], n: ['Night', 'రాత్రి']};
@@ -2313,10 +2315,10 @@ const DNOTE = {ssc: 'e.g. SSC 2004, Board of Secondary Education AP', inter: 'e.
   training: 'e.g. B.Ed 2012 / D.Ed 2008', tet: 'e.g. AP TET 2018, Paper II', job: 'e.g. GNM 2010 / tailoring course 2015', exp: 'e.g. 3 years at … school', photo: '', pan: ''};
 const DNONE = {pg: 'e.g. No PG', tet: 'e.g. Not passed yet – writing in 2027', exp: 'e.g. First job', training: 'e.g. Not done yet', job: 'e.g. Learnt at home – no certificate'};
 const docForm = () => ({pages: [], note: '', none: false, noneNote: ''});
-const docUrl = async p => { const c = S.dUrl[p]; if (c && Date.now() - c.at < 600000) return c.u; const u = await photoUrl(p, 'staff-docs').catch(() => null); if (u) S.dUrl[p] = {u, at: Date.now()}; return u; };
-const docThumbs = files => !(files || []).length ? '' : `<div class="dthumbs">${files.map((p, i) => /\.pdf$/i.test(p)
-  ? `<a class="dpdf" data-dpdf="${esc(p)}" target="_blank" rel="noopener">PDF<br><small>Open · page ${i + 1}</small></a>`
-  : `<button class="dimg" data-act="docopen" data-p="${esc(p)}" aria-label="Open page ${i + 1}"><img data-dphoto="${esc(p)}" alt="Page ${i + 1}"></button>`).join('')}</div>`;
+const docUrl = async (p, bk = 'staff-docs') => { const key = bk + ':' + p, c = S.dUrl[key]; if (c && Date.now() - c.at < 600000) return c.u; const u = await photoUrl(p, bk).catch(() => null); if (u) S.dUrl[key] = {u, at: Date.now()}; return u; };
+const docThumbs = (files, bk = 'staff-docs') => !(files || []).length ? '' : `<div class="dthumbs">${files.map((p, i) => /\.pdf$/i.test(p)
+  ? `<a class="dpdf" data-dpdf="${esc(p)}" data-bk="${bk}" target="_blank" rel="noopener">PDF<br><small>Open · page ${i + 1}</small></a>`
+  : `<button class="dimg" data-act="docopen" data-p="${esc(p)}" data-bk="${bk}" aria-label="Open page ${i + 1}"><img data-dphoto="${esc(p)}" data-bk="${bk}" alt="Page ${i + 1}"></button>`).join('')}</div>`;
 const dView = () => S.dview ? `<div class="dview"><img src="${esc(S.dview)}" alt="Certificate"><div><a href="${esc(S.dview)}" target="_blank" rel="noopener">Full size</a><button data-act="dvclose">Close · మూసివేయి</button></div></div>` : '';
 const docPages = F => `${F.pages.length ? `<div class="dthumbs">${F.pages.map((p, i) => `<div class="dpg">${p.pdf ? `<span>PDF<br><small>${esc((p.name || '').slice(0, 14))}</small></span>` : `<img src="${p.photo}" alt="Page ${i + 1}">`}<button data-act="docrm" data-i="${i}" aria-label="Remove page ${i + 1}">✕</button></div>`).join('')}</div>
     <p class="note" style="margin:6px 0 0">${F.pages.length} page${F.pages.length > 1 ? 's' : ''}. Add the back page or more pages if needed.</p>` : ''}
@@ -2334,9 +2336,9 @@ async function docAddFiles(list) { const F = S.docF; if (!F) return;
     if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '')) { if (f.size > 5.5e6) { toast('This PDF is too big (over 5 MB). Please take a photo instead.'); continue; } F.pages.push({pdf: true, name: f.name, blob: f}); }
     else { try { F.pages.push(await docShrink(f)); } catch (e) { toast('Could not read the photo. Please take it again.'); } } }
   render(true); }
-async function docUpload(staffId, kind, pages) { const out = [];
+async function docUpload(staffId, kind, pages, bk = 'staff-docs') { const out = [];
   for (let i = 0; i < pages.length; i++) { const p = pages[i];
-    if (!p.path) { const path = `${session.uid}/${staffId}/${kind}/${Date.now()}-${i + 1}.${p.pdf ? 'pdf' : 'jpg'}`; await upload(path, p.blob, 'staff-docs', p.pdf ? 'application/pdf' : 'image/jpeg'); p.path = path; }
+    if (!p.path) { const path = `${session.uid}/${staffId}/${kind}/${Date.now()}-${i + 1}.${p.pdf ? 'pdf' : 'jpg'}`; await upload(path, p.blob, bk, p.pdf ? 'application/pdf' : 'image/jpeg'); p.path = path; }
     out.push(p.path); }
   return out; }
 async function loadDocsB() { const B = await rpc('sec_docs_board', {p_place: PLACE}); S.dbd = B;
@@ -2410,6 +2412,80 @@ V.docp = () => { const P = S.dp, head = bar(P ? esc(P.name) : 'Certificates', P 
   return head + `<div class="pad"><p class="note" style="margin:0 0 10px">${n ? `<b>${n} to check.</b> ` : ''}Tap a certificate to see the photo. Ask her to bring the original, look at both, then tap <b>✓ Checked with original</b> – or <b>Send again</b> with what is wrong.</p>
     ${P.items.map(x => dpItem(P, x)).join('')}</div>${dView()}`; };
 
+
+/* ---------- school registers and the school's certificates (Prem 11 Dec 2026) – P.V. High School and P.V. Primary School; main office and Head Master ---------- */
+const SCHN = {high: 'P.V. High School', primary: 'P.V. Primary School'};
+const schD = iso => iso ? new Intl.DateTimeFormat('en-IN', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'}).format(new Date(iso + 'T00:00:00Z')) : '';
+const schC = s => S.schCnt && S.schCnt[s];
+const schRegSub = s => { const c = schC(s); return !c ? 'Checklist' : +c.reg_check ? c.reg_check + ' to check' : 'All checked ✓'; };
+const schCertSub = s => { const c = schC(s); if (!c) return 'Recognition · NOCs'; const a = [];
+  if (+c.cert_expired) a.push(c.cert_expired + ' expired'); if (+c.cert_soon) a.push(c.cert_soon + ' due soon'); if (+c.cert_missing) a.push(c.cert_missing + ' missing'); return a.join(' · ') || 'All valid ✓'; };
+const schBadge = s => { const c = schC(s); return c ? (+c.cert_expired + +c.cert_soon) || 0 : 0; };
+const schTiles = s => isViewer() || S.viewing ? '' : tile('schr:' + s, 'reg', 'School registers', 'పాఠశాల రిజిస్టర్లు', {sub: schRegSub(s)}) + tile('schc:' + s, 'office', 'School certificates', 'పాఠశాల సర్టిఫికెట్లు', {sub: schCertSub(s), badge: schBadge(s)});
+const RENEWY = {yearly: 1, '5y': 5, '10y': 10};
+const schAddY = (iso, y) => { const t = new Date(iso + 'T00:00:00Z'); t.setUTCFullYear(t.getUTCFullYear() + y); t.setUTCDate(t.getUTCDate() - 1); return t.toISOString().slice(0, 10); };
+const schForm = () => ({pages: [], note: '', issued: '', valid: '', validSet: false, na: false, naNote: ''});
+const schSt = (x, kind) => { const r = x.rec || {}, s = x.status;
+  if (s === 'na') return {c: 'no', s: kind === 'register' ? 'Not kept' : 'Not needed', t: (kind === 'register' ? 'Not kept here' : 'Not needed') + (r.note ? ' – ' + r.note : '')};
+  if (s === 'opt') return {c: 'no', s: 'If needed', t: 'Only if needed'};
+  if (kind === 'register') return s === 'ok' ? {c: 'ok', s: '✓ ' + schD(r.done_on).replace(/ \d{4}$/, ''), t: 'Checked ' + schD(r.done_on) + ' ✓'}
+    : s === 'app' ? {c: 'inapp', s: 'In the app', t: 'Kept in the app' + (r.done_on ? ' · last checked ' + schD(r.done_on) : '')}
+    : s === 'old' ? {c: 'late', s: 'Check again', t: 'Last checked ' + schD(r.done_on) + ' – more than a month ago'}
+    : {c: 'away', s: 'Not checked', t: 'Not checked yet · ఇంకా సరిచూడలేదు'};
+  return s === 'ok' ? {c: 'ok', s: r.valid_till ? '✓ till ' + schD(r.valid_till) : '✓ Kept', t: r.valid_till ? 'Valid till ' + schD(r.valid_till) + ' ✓' : 'Kept ✓'}
+    : s === 'soon' ? {c: 'late', s: 'Due ' + schD(r.valid_till), t: 'Renew soon – valid till ' + schD(r.valid_till)}
+    : s === 'expired' ? {c: 'away', s: 'Expired', t: 'Expired on ' + schD(r.valid_till) + ' – renew it'}
+    : {c: 'away', s: 'Missing', t: 'Not added yet · ఇంకా జోడించలేదు'}; };
+// registers kept in the app: open the screen that keeps them (only where this login may open it)
+const schAppGo = X => { const a = X.app, own = isOwner() && !isViewer(); if (!a) return '';
+  return a === 'sday' || a === 'marks' ? a + ':' + S.schS : ['salary', 'staff'].includes(a) ? (own ? a : '') : a === 'hclinic' ? (S.me && S.me.health ? a : '') : a; };
+async function loadSch() { S.sch = await rpc('sec_sch_list', {p_school: S.schS, p_kind: S.schK}); }
+async function loadSchI() { S.schI = await rpc('sec_sch_item', {p_school: S.schS, p_key: S.schKey}); }
+const schRefreshCnt = () => rpc('sec_sch_counts').then(c => { S.schCnt = c; }).catch(() => {});
+
+V.schl = () => { const L = S.sch, k = S.schK, reg = k === 'register';
+  const head = bar(reg ? 'School registers' : 'School certificates', (reg ? 'పాఠశాల రిజిస్టర్లు' : 'పాఠశాల సర్టిఫికెట్లు') + ' · ' + SCHN[S.schS], 'home');
+  const seg = `<div class="seg">${['high', 'primary'].map(s => `<button data-act="schs" data-s="${s}" class="${S.schS === s ? 'on' : ''}">${s === 'high' ? 'High School' : 'Primary School'}</button>`).join('')}</div>`;
+  if (!L) return head + `<div class="pad">${seg}<div class="card note">Loading… · లోడ్ అవుతోంది…</div></div>`;
+  const its = L.items, n = a => its.filter(x => a.includes(x.status)).length, grps = [...new Set(its.map(x => x.grp))];
+  const sum = reg ? `<div class="sum"><div><b style="color:#b02020">${n(['missing', 'old'])}</b><span>To check · సరిచూడాలి</span></div><div><b style="color:var(--ok)">${n(['ok'])}</b><span>Checked ✓</span></div><div><b style="color:#1a3e8c">${n(['app'])}</b><span>In the app</span></div></div>`
+    : `<div class="sum" style="grid-template-columns:repeat(4,1fr)"><div><b style="color:#b02020">${n(['missing'])}</b><span>Missing</span></div><div><b style="color:#b02020">${n(['expired'])}</b><span>Expired</span></div><div><b style="color:var(--late)">${n(['soon'])}</b><span>Due soon</span></div><div><b style="color:var(--ok)">${n(['ok'])}</b><span>Valid ✓</span></div></div>`;
+  return head + `<div class="pad">${seg}${sum}
+    <p class="note" style="margin:0">${reg ? 'Look at each paper register and tap it → ✓ Checked when it is written up to date. A check older than a month turns amber. Registers kept in the app are already there.' : 'Add a photo or PDF of each paper with its dates. The app warns before anything runs out.'}</p>
+    ${grps.map(g => `<h3 class="h3">${esc(g)}</h3><div class="card" style="padding:4px 12px">${its.filter(x => x.grp === g).map(x => { const t = schSt(x, k);
+      return `<button class="row" data-act="schi" data-k="${x.key}"><div class="nm"><b>${esc(x.name)}</b><small>${esc(x.te)}${x.scope === 'shared' ? ' · both schools' : ''}${x.rec && x.rec.note ? ' · ' + esc(x.rec.note) : ''}</small></div><span class="chip ${t.c}">${esc(t.s)}</span></button>`; }).join('')}</div>`).join('')}</div>`; };
+
+const schNa = (X, F) => F.na ? `<div style="margin-top:10px"><label for="schnn">${X.kind === 'register' ? 'Why is it not kept here?' : 'Why is it not needed?'}</label><input id="schnn" maxlength="300" value="${esc(F.naNote)}" placeholder="${X.kind === 'register' ? 'e.g. No scholarships this year' : 'e.g. No school vehicle'}">
+    <div id="naerr" class="err"></div><div class="two"><button class="btn ghost" data-act="schsave" data-m="na">Save · సేవ్</button><button class="btn ghost" data-act="schnax">Cancel</button></div></div>`
+  : `<button class="lnkb" data-act="schna" style="margin-top:12px">${X.kind === 'register' ? 'Not kept in this school…' : X.optional ? 'Not needed for us…' : 'Not needed here…'}</button>`;
+const schHist = X => { const h = X.history || []; if (!h.length) return '';
+  return `<h3 class="h3">History · చరిత్ర</h3><div class="card schh" style="padding:4px 12px">${h.map(e => `<div class="row"><div class="nm"><b>${e.kind === 'check' ? '✓ Checked' : e.kind === 'na' ? 'Not needed' : 'Copy added'}${e.valid_till ? ' · valid till ' + esc(schD(e.valid_till)) : ''}${e.cancelled ? ' (removed)' : ''}</b>
+    <small>${esc(whenText(e.at))} · ${esc(e.by || '')}${e.note ? ' · ' + esc(e.note) : ''}${(e.files || []).length ? ' · ' + e.files.length + ' page' + (e.files.length > 1 ? 's' : '') : ''}</small></div>
+    ${!e.cancelled && (X.role === 'owner' || e.at.slice(0, 10) === todayISO()) ? `<button class="chip ${S.schXid === e.id ? 'away' : 'no'}" data-act="schx" data-id="${e.id}">${S.schXid === e.id ? 'Tap to remove' : 'Remove'}</button>` : ''}</div>`).join('')}</div>`; };
+V.schi = () => { const X = S.schI, head = bar(X ? esc(X.name) : 'School papers', X ? esc(X.te) + ' · ' + (X.scope === 'shared' ? 'both schools' : SCHN[S.schS]) : '', 'schl');
+  if (!X) return head + '<div class="pad"><div class="card note">Loading… · లోడ్ అవుతోంది…</div></div>';
+  const reg = X.kind === 'register', r = X.rec, t = schSt(X, X.kind), F = S.docF || (S.docF = schForm()), ag = schAppGo(X), today = todayISO();
+  return head + `<div class="pad">
+    <div class="card"><div class="kv"><span>Now · ఇప్పుడు</span><b>${esc(t.t)}</b></div>
+      ${r && r.kind === 'doc' && r.issued_on ? `<div class="kv"><span>Issued</span><b>${esc(schD(r.issued_on))}</b></div>` : ''}${r && r.kind === 'doc' && r.valid_till ? `<div class="kv"><span>Valid till</span><b>${esc(schD(r.valid_till))}</b></div>` : ''}
+      ${r && r.note ? `<div class="kv"><span>Note</span><b>${esc(r.note)}</b></div>` : ''}
+      ${r ? `<p class="note" style="margin:6px 0 0">${r.kind === 'check' ? 'Checked' : r.kind === 'na' ? 'Marked' : 'Added'} by ${esc(r.by || '')} · ${esc(whenText(r.at))}</p>` : ''}
+      ${r ? docThumbs(r.files, 'school-docs') : ''}
+      ${X.hint ? `<p class="note" style="margin:10px 0 0">${esc(X.hint)}</p>` : ''}
+      ${X.scope === 'shared' ? '<p class="note" style="margin:6px 0 0">One copy for both schools – it shows in High School and Primary School.</p>' : ''}
+      ${ag ? `<button class="btn ghost" data-go="${ag}" style="margin-top:10px">Open it in the app ›</button>` : ''}</div>
+    ${reg ? `<div class="card"><h2>✓ Checked today · ఈరోజు సరిచూశాను</h2>
+        <p class="note" style="margin:0">Look at the register. If it is written up to date, save a check. A photo of the latest page is optional.</p>${docPages(F)}
+        <label for="schn">Note (optional) · గమనిక</label><input id="schn" maxlength="300" value="${esc(F.note)}" placeholder="e.g. Up to date till ${esc(schD(today).replace(/ \d{4}$/, ''))} – kept by …">
+        <div id="formerr" class="err"></div><button class="btn gold" data-act="schsave" data-m="check">✓ Save the check · సేవ్</button>${schNa(X, F)}</div>`
+      : `<div class="card"><h2>${r && r.kind === 'doc' ? 'Add the new / renewed copy' : 'Add it'} · జోడించండి</h2>
+        <p class="note" style="margin:0">Photo or PDF of every page.</p>${docPages(F)}
+        <div class="two"><div><label for="schi1">Issued on</label><input id="schi1" type="date" max="${today}" value="${esc(F.issued)}"></div><div><label for="schv">Valid till${X.renew === 'none' ? ' (if any)' : ''}</label><input id="schv" type="date" value="${esc(F.valid)}"></div></div>
+        ${RENEWY[X.renew] ? `<p class="note" style="margin:4px 0 0">${X.renew === 'yearly' ? 'Renewed every year' : X.renew === '5y' ? 'Valid for 5 years' : 'Valid for 10 years'} – “valid till” fills in from the issued date; change it if the paper says otherwise.</p>` : ''}
+        <label for="schn">Number / note (optional)</label><input id="schn" maxlength="300" value="${esc(F.note)}" placeholder="e.g. Rc.No. 1234/B1/2019">
+        <div id="formerr" class="err"></div><button class="btn gold" data-act="schsave" data-m="doc" ${F.pages.length ? '' : 'disabled'}>Save · సేవ్</button>${schNa(X, F)}</div>`}
+    ${schHist(X)}</div>${dView()}`; };
+
 // ----- downloads: each list screen describes its report; ../lib/reports.js makes the A4 PDF or the Excel file
 const REPORTS_JS = '../lib/reports.js?v=6';
 let repLoad = null;
@@ -2426,6 +2502,13 @@ const regSection = (R, heading) => ({heading,
   rows: R.staff.map(r => [r.name, ...r.cells.map(regCell), {v: `${num(r.present)}/${R.working}`, b: true}, r.late || '', +r.leave ? num(r.leave) : '', r.absent || '', r.norec ? {v: r.norec, c: 'red'} : ''])});
 const HHEAD = {place: 'PV Girls Home', tag: 'Nehru Yuvajana Seva Sangham (NYSS) · Confidential health record', logo: '../home/icon-192.png'};
 const REP = {
+  schl: {ok: () => !!(S.sch && S.sch.items.length), make: () => { const L = S.sch, reg = L.kind === 'register', C = {ok: 'green', app: 'blue', soon: 'amber', old: 'amber', expired: 'red', missing: 'red', opt: 'grey', na: 'grey'};
+    return {title: `${SCHN[L.school]} – ${reg ? 'School registers' : 'School certificates'}`, sheet: reg ? 'Registers' : 'Certificates', file: `${SCHN[L.school]} - ${reg ? 'Registers' : 'Certificates'} ${todayISO()}`, orient: 'l', sub: 'As on ' + dayText(todayISO()),
+      sections: [{cols: [{h: 'Group', w: 26}, {h: reg ? 'Register' : 'Certificate', w: 72}, {h: 'Status', w: 34}, {h: reg ? 'Last checked' : 'Valid till', w: 28, a: 'c'}, ...(reg ? [] : [{h: 'Issued', w: 28, a: 'c'}]), {h: 'Note', w: 60}, {h: 'By', w: 30}],
+        rows: L.items.map(x => { const r = x.rec || {}, t = schSt(x, L.kind);
+          return [x.grp, x.name + (x.scope === 'shared' ? ' (both schools)' : ''), {v: t.s.replace('✓', 'OK'), c: C[x.status]}, reg ? schD(r.done_on) : schD(r.valid_till), ...(reg ? [] : [schD(r.issued_on)]), r.note || '', r.by || '']; })}],
+      notes: reg ? 'In the app = kept in the PV Schools app (attendance, marks, leave, salary, timetable, health). Check again = last checked more than a month ago. Not checked = no check written yet.'
+        : 'Due soon = renew before the date. Expired = renew now. “(both schools)” = one copy kept for both schools.'}; }},
   docsb: {ok: () => !!(S.dbd && S.dbd.staff.length), make: () => { const B = S.dbd;
     const RC = {checked: {v: 'OK', c: 'green', f: 'green'}, sent: {v: 'Sent', c: 'amber', f: 'amber'}, again: {v: 'Again', c: 'red', f: 'red'}, none: {v: 'None', c: 'grey'}, missing: {v: 'No', c: 'red', b: true}};
     return {title: 'Staff certificates – ' + dayText(todayISO()), sheet: 'Certificates', file: `${CFG.name} - Staff certificates ${todayISO()}`, orient: 'l', sub: `${B.staff.length} staff · what is in each person’s file`,
@@ -3008,8 +3091,8 @@ async function render(keep) {
   let html = V[S.view](); const rp = REP[S.view]; if (rp && rp.ok()) html = html.replace('<div class="pad">', '<div class="pad">' + dlBar());
   app.innerHTML = tr((S.viewing ? vaBar() : '') + html + waSheet()); window.scrollTo(0, keep ? y : 0); wire();
   document.querySelectorAll('img[data-photo]').forEach(async im => { const u = await photoUrl(im.dataset.photo).catch(() => null); if (u) im.src = u; else im.replaceWith(Object.assign(document.createElement('p'), {className: 'note', textContent: 'Photo not available.'})); });
-  document.querySelectorAll('img[data-dphoto]').forEach(async im => { const u = await docUrl(im.dataset.dphoto); if (u) im.src = u; else im.alt = 'Not available'; });
-  document.querySelectorAll('a[data-dpdf]').forEach(async a => { const u = await docUrl(a.dataset.dpdf); if (u) a.href = u; });
+  document.querySelectorAll('img[data-dphoto]').forEach(async im => { const u = await docUrl(im.dataset.dphoto, im.dataset.bk); if (u) im.src = u; else im.alt = 'Not available'; });
+  document.querySelectorAll('a[data-dpdf]').forEach(async a => { const u = await docUrl(a.dataset.dpdf, a.dataset.bk); if (u) a.href = u; });
 }
 function go(view, replace) { S.clr = null; S.saClear = null; S.wa = null;
   if (view !== 'mark') { stopCam(); if (S.view === 'mark') store.del(MARKP); }
@@ -3033,6 +3116,7 @@ window.addEventListener('popstate', () => { if (S.dview) { S.dview = null; retur
   if (S.me && ['hsick', 'hgirls', 'hgirl', 'hep', 'hnew', 'hcheck', 'hcks', 'hclinic', 'hcnew', 'hmeds'].includes(S.view)) { stopCam(); const t = {hmeds: S.mdBack || 'home', hclinic: S.cnBack || 'home', hcnew: S.cnNewBack || 'hclinic', hcheck: S.ckBack || 'home', hcks: 'hcheck', hsick: 'home', hgirls: S.hhGirlsBack || 'hsick', hgirl: S.hhGirlBack || 'hgirls', hep: S.hhEpBack || 'hsick', hnew: S.hhNewBack || 'hsick'}[S.view];
     if (t === 'home' || t === 'office') { S.view = t; render(); loadMe().then(() => S.view === t && render(true)).catch(() => {}); } else hOpen(t, true); return; }
   if (S.me && S.view === 'msheet') { S.view = 'marks'; render(); loadBoard().then(() => S.view === 'marks' && render(true)).catch(() => {}); return; }
+  if (S.me && S.view === 'schi') { S.view = 'schl'; S.docF = null; render(); loadSch().then(() => S.view === 'schl' && render(true)).catch(() => {}); return; }
   if (S.me && S.view !== 'home') { S.view = S.view === 'doc' ? 'docs' : S.view === 'docp' ? (S.dpBack || 'docsb') : S.view === 'mcard' ? (S.mcardBack || 'mclass') : S.view === 'mclass' ? 'marks' : S.view === 'child' ? (S.chBack || 'satt') : S.view === 'satt' ? (S.saBack || 'home') : S.view === 'editstu' ? 'students' : S.view === 'students' ? (S.stuBack || 'home') : S.view === 'editclass' ? 'classes' : S.view === 'setday' ? (S.sd ? S.sd.back : 'att') : S.view === 'pmonth' ? 'month' : S.view === 'month' ? 'att' : S.view === 'who' ? 'att' : S.view === 'editp' ? 'staff' : ['record', 'incharge'].includes(S.view) ? 'leaves' : S.view === 'ask' && isStaff() ? 'myleave' : 'home'; render(); } });
 function wire() {
   [$('#dcam'), $('#dgal')].forEach(i => { if (i) i.onchange = () => { const fs = i.files ? [...i.files] : []; i.value = ''; if (fs.length) docAddFiles(fs); }; });
@@ -3040,6 +3124,11 @@ function wire() {
   const dnn = $('#dnn'); if (dnn) dnn.oninput = () => { if (S.docF) S.docF.noneNote = dnn.value; };
   const dpr = $('#dpr'); if (dpr) dpr.oninput = () => { S.dpReason = dpr.value; };
   const dpn = $('#dpn'); if (dpn) dpn.oninput = () => { if (S.docF) S.docF.note = dpn.value; };
+  const schn = $('#schn'); if (schn) schn.oninput = () => { if (S.docF) S.docF.note = schn.value; };
+  const schnn = $('#schnn'); if (schnn) schnn.oninput = () => { if (S.docF) S.docF.naNote = schnn.value; };
+  const schv = $('#schv'); if (schv) schv.oninput = schv.onchange = () => { if (S.docF) { S.docF.valid = schv.value; S.docF.validSet = !!schv.value; } };
+  const schi1 = $('#schi1'); if (schi1) schi1.onchange = () => { const F = S.docF; if (!F) return; F.issued = schi1.value; const y = S.schI && RENEWY[S.schI.renew];
+    if (y && F.issued && !F.validSet) { F.valid = schAddY(F.issued, y); const v = $('#schv'); if (v) v.value = F.valid; } };
   const chn = $('#ch_note'); if (chn) chn.oninput = () => { S.chNote = chn.value; };
   const sao = $('#sa_other'); if (sao) sao.oninput = () => { S.saOther = sao.value; };
   const wat = $('#wa_txt'); if (wat) wat.oninput = () => { if (!S.wa) return; S.wa.text = wat.value; waUpd(); };
@@ -3296,6 +3385,8 @@ document.addEventListener('click', async ev => {
     if (d.go === 'docs') { S.docK = null; S.docF = null; S.dview = null; go('docs'); S.mydocs = await rpc('sec_docs_me').catch(e => { toast(e.message); return S.mydocs; }); return render(true); }
     if (d.go === 'docsb') { S.dview = null; S.dpAddK = null; S.dpAgain = null; S.docF = null; if (S.view !== 'docp') S.dbd = null; go('docsb'); await loadDocsB().catch(e => toast(e.message)); return render(true); }
     if (d.go === 'who' && S.view === 'docp') { S.docF = null; S.dpAddK = null; }
+    if (d.go.startsWith('schr:') || d.go.startsWith('schc:')) { S.schK = d.go.startsWith('schr:') ? 'register' : 'cert'; S.schS = d.go.split(':')[1]; S.sch = null; S.dview = null; go('schl'); await loadSch().catch(e => toast(e.message)); return render(true); }
+    if (d.go === 'schl') { S.dview = null; S.docF = null; S.schXid = null; go('schl'); await loadSch().catch(e => toast(e.message)); return render(true); }
     if (S.view === 'psheet' && S.psDirty && !S.psLeave) { S.psLeave = true; return toast('Not saved. Tap Save – or tap Back again to leave without saving.'); }
     if (S.view === 'pgroup' && S.pgDirty && !S.pgLeave) { S.pgLeave = true; return toast('List not saved. Tap Save – or tap Back again to leave without saving.'); }
     if (d.go === 'gate') { stopCam(); if (S.view === 'home') { S.gdDay = null; S.gd = null; } S.confirmId = null; go('gate'); await loadGate().catch(e => toast(e.message)); return render(true); }
@@ -3849,7 +3940,7 @@ document.addEventListener('click', async ev => {
     case 'docnonesave': { const F = S.docF, n = ((F && F.noneNote) || '').trim(); if (n.length < 3) return err('Please write a few words. · కారణం రాయండి.', '#nonerr');
       t.disabled = true; try { S.mydocs = await rpc('sec_doc_send', {p_kind: S.docK, p_files: [], p_note: n, p_none: true}); S.docF = null; toast('Saved ✓'); return go('docs', true); }
       catch (e) { t.disabled = false; return err(e.message, '#nonerr'); } }
-    case 'docopen': { t.disabled = true; const u = await docUrl(d.p); t.disabled = false; if (!u) return toast('Could not open it. Check the internet.');
+    case 'docopen': { t.disabled = true; const u = await docUrl(d.p, d.bk); t.disabled = false; if (!u) return toast('Could not open it. Check the internet.');
       S.dview = u; try { history.pushState({view: S.view, dv: 1}, ''); S.dvPushed = true; } catch (e) { S.dvPushed = false; } return render(true); }
     case 'dvclose': if (S.dvPushed) { S.dvPushed = false; history.back(); return; } S.dview = null; return render(true);
     case 'docp': S.dpId = d.id; S.dpBack = S.view === 'who' ? 'who' : 'docsb'; S.dp = null; S.dpOpen = null; S.dpAgain = null; S.dpAddK = null; S.docF = null; S.dview = null; go('docp');
@@ -3867,6 +3958,21 @@ document.addEventListener('click', async ev => {
     case 'dpaddsave': { const F = S.docF; if (!F || !F.pages.length) return err('Add a photo first.', '#formerr');
       t.disabled = true; try { const files = await docUpload(S.dp.id, d.k, F.pages); S.dp = await rpc('sec_doc_office_add', {p_staff: S.dp.id, p_kind: d.k, p_files: files, p_note: (F.note || '').trim() || null});
         S.dpAddK = null; S.docF = null; S.dbd = null; toast('Saved ✓'); } catch (e) { t.disabled = false; return err(e.message, '#formerr'); } return render(true); }
+    case 'schs': if (S.schS === d.s) return; S.schS = d.s; S.sch = null; render(true); await loadSch().catch(e => toast(e.message)); return render(true);
+    case 'schi': S.schKey = d.k; S.schI = null; S.docF = schForm(); S.schXid = null; S.dview = null; go('schi'); await loadSchI().catch(e => toast(e.message)); return render(true);
+    case 'schna': if (S.docF) S.docF.na = true; render(true); { const i = $('#schnn'); if (i) i.focus(); } return;
+    case 'schnax': if (S.docF) S.docF.na = false; return render(true);
+    case 'schsave': { const F = S.docF, m = d.m; if (!F) return;
+      if (m === 'doc' && !F.pages.length) return err('Add a photo or PDF first. · ముందు ఫోటో జోడించండి.', '#formerr');
+      if (m === 'na' && (F.naNote || '').trim().length < 3) return err('Please write why. · కారణం రాయండి.', '#naerr');
+      t.disabled = true; const old = t.textContent; t.textContent = 'Saving… · సేవ్ అవుతోంది…';
+      try { const files = m === 'na' ? [] : await docUpload(S.schI.scope === 'shared' ? 'both' : S.schS, S.schKey, F.pages, 'school-docs');
+        S.schI = await rpc('sec_sch_save', {p_school: S.schS, p_key: S.schKey, p_kind: m, p_files: files, p_note: ((m === 'na' ? F.naNote : F.note) || '').trim() || null,
+          p_issued: m === 'doc' ? F.issued || null : null, p_valid: m === 'doc' ? F.valid || null : null});
+        S.docF = schForm(); S.sch = null; schRefreshCnt(); toast(m === 'check' ? 'Checked ✓ · సరిచూశారు' : 'Saved ✓ · సేవ్ అయింది'); return render(true); }
+      catch (e) { t.disabled = false; t.textContent = old; return err(e.message, m === 'na' ? '#naerr' : '#formerr'); } }
+    case 'schx': if (S.schXid !== d.id) { S.schXid = d.id; return render(true); }
+      t.disabled = true; try { await rpc('sec_sch_cancel', {p_id: d.id}); S.schXid = null; await loadSchI(); S.sch = null; schRefreshCnt(); toast('Removed'); } catch (e) { toast(e.message); } return render(true);
     case 'dl': { const rp = REP[S.view]; if (!rp || !rp.ok()) return toast('Nothing to download yet.');
       const all = document.querySelectorAll('[data-act="dl"]'); all.forEach(b => b.disabled = true); const old = t.textContent; t.textContent = 'Making…';
       try { const spec = rp.make(); await loadReports(); Object.assign(spec, {place: CFG.name, tag: HOME ? '' : CFG.tag, logo: 'icon-192.png'}, spec.head || {}, {by: S.me && S.me.name}); if (spec.seen) hSeen(spec.seen[0], spec.seen[1], 'downloaded');
