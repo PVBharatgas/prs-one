@@ -59,6 +59,9 @@ input:focus,select:focus,button:focus-visible,a:focus-visible,textarea:focus{out
 .ln.x .p b,.ln.x .a{text-decoration:line-through;color:#9aa4b8}
 .tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-right:4px;vertical-align:1px}
 .tag.bg{background:#fdf300;color:#1e3a8a}.tag.pr{background:#e2f4e8;color:var(--green)}
+.tag.old{background:#ece7f9;color:#5b3e9e}.tag.adv{background:#fff1d6;color:#8a5a00}
+.seg.two2 button{line-height:1.2}.seg.two2 button small{display:block;font-weight:500;font-size:11.5px;opacity:.85}
+.pl2{display:flex;justify-content:space-between;gap:8px;align-items:center}.advtag{font-size:12px;font-weight:700;color:#8a5a00;background:#fff1d6;border-radius:8px;padding:2px 7px;white-space:nowrap}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--rowl)}.kv:last-child{border-bottom:0}.kv b{text-align:right}
 .tot{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px}
 .tot div{background:var(--cream);border:1.5px solid var(--gl);border-radius:12px;padding:8px;text-align:center}.tot small{display:block;font-size:12px;color:var(--mute)}.tot b{font-size:15px}
@@ -170,7 +173,7 @@ const loadReports = () => repLoad || (repLoad = new Promise((ok, no) => { const 
   sc.onload = ok; sc.onerror = () => { repLoad = null; no(new Error('Could not load the report tools. Check the internet and try again.')); }; document.head.appendChild(sc); }));
 
 /* ---------- state ---------- */
-const S = {view: 'boot', role: null, HH: null, loans: null, loan: null, loanId: null, lf: null, hf: null, per: null, perId: null, perP: 'month', hcx: null, L: null, H: null, O: null, sec: null, secKey: null, st: null, stP: 'month', stF: 'all', bg: null, bgP: 'month', f: null, det: null, pick: null, bal: null};
+const S = {view: 'boot', role: null, olds: null, pa: null, pe: null, HH: null, loans: null, loan: null, loanId: null, lf: null, hf: null, per: null, perId: null, perP: 'month', hcx: null, L: null, H: null, O: null, sec: null, secKey: null, st: null, stP: 'month', stF: 'all', bg: null, bgP: 'month', f: null, det: null, pick: null, bal: null};
 const today = () => (S.L && S.L.today) || istToday();
 const startDay = () => (S.L && S.L.opening && S.L.opening.day) || '2026-12-01';
 const range = p => { const t = today(), s = startDay();
@@ -223,7 +226,8 @@ V.home = () => {
     <div class="sec"><h3>My account <span class="te">నా ఖాతా</span></h3><div class="sgrid">
       <button class="sb" data-go="stmt"><i>${IC('book')}</i><span>Statement</span><small>స్టేట్‌మెంట్</small></button>
       <button class="sb" data-go="heads"><i>${IC('list')}</i><span>Heads & names</span><small>హెడ్‌లు, పేర్లు</small></button>
-      <button class="sb" data-go="open"><i>${IC('flag')}</i><span>Opening balance</span><small>${esc(dmy(startDay()))}</small></button></div></div>
+      <button class="sb" data-go="open"><i>${IC('flag')}</i><span>Opening balance</span><small>${esc(dmy(startDay()))}</small></button>
+      <button class="sb" data-go="olds"><i>${IC('book')}</i><span>Old entries</span><small>పాత నమోదులు · record only</small></button></div></div>
     <div class="card"><h2>${esc(monTxt(H.to))} <span class="te">ఈ నెల</span></h2>
       <div class="kv"><span>Income · ఆదాయం</span><b class="pl">${rs(H.total_in)}</b></div><div class="kv"><span>Payments · చెల్లింపులు</span><b class="mi">${rs(H.total_out)}</b></div>
       <p class="note" style="margin:8px 0 0">Latest · తాజా</p>${recent.length ? recent.map(x => lineRow(x)).join('') : '<div class="empty">Nothing this month yet.</div>'}
@@ -234,13 +238,34 @@ const secIcon = x => String(x.icon || '').startsWith('img:') ? `<i class="pic"><
 const balStrip = () => S.bal == null ? '' : `Main account ${rs(S.bal)}`;
 const secLine = x => {
   const isBg = x.src === 'bg', isApp = x.src === 'app', what = (x.sub || x.in_head || '') + (x.who ? ' – ' + x.who : '');
-  const sub = [isBg ? 'Paid by PVBG' + (x.branch ? ' – ' + x.branch : '') : isApp ? 'Paid in the ' + x.branch + ' app' : '', x.how ? HOW[x.how] : '', x.note, x.part === 'principal' ? 'loan repaid' : '', x.by ? 'entered by ' + x.by : ''].filter(Boolean).join(' · ');
-  const amt = num(x.out) || (x.cancelled && x.kind !== 'in') ? `<span class="mi">${rs(-num(x.cancelled ? x.amount : x.out))}</span>` : `<span class="pl">${rs(x.cancelled ? x.amount : x.in, 1)}</span>`;
+  const sub = [x.old && x.day < startDay() ? dmy(x.day) : '', isBg ? 'Paid by PVBG' + (x.branch ? ' – ' + x.branch : '') : isApp ? 'Paid in the ' + x.branch + ' app' : '', x.how ? HOW[x.how] : '', x.note, x.part === 'principal' ? 'loan repaid' : '',
+    num(x.adv_cut) ? `advance cut ${rs(x.adv_cut)} · salary ${rs(num(x.amount) + num(x.adv_cut))}` : '', x.by ? 'entered by ' + x.by : ''].filter(Boolean).join(' · ');
+  const amt = x.old ? `<span class="zero">${rs(x.amount)}</span><small>record only</small>`
+    : num(x.out) || (x.cancelled && x.kind !== 'in') ? `<span class="mi">${rs(-num(x.cancelled ? x.amount : x.out))}</span>` : `<span class="pl">${rs(x.cancelled ? x.amount : x.in, 1)}</span>`;
   return `<button class="ln ${x.cancelled ? 'x' : ''}" ${isBg ? 'data-act="bginfo"' : isApp ? 'data-act="appinfo"' : `data-act="det" data-id="${esc(x.id)}"`}>
     <div class="d"><b>${esc(D(x.day).getUTCDate())}</b>${esc(D(x.day).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short'}))}</div>
-    <div class="p"><b>${isBg ? '<span class="tag bg">PVBG</span>' : isApp ? `<span class="tag app">${esc(x.branch || '')} app</span>` : ''}${esc(what)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${x.cancelled ? `<small style="color:var(--red)">Cancelled – ${esc(x.reason || '')}</small>` : ''}</div>
+    <div class="p"><b>${isBg ? '<span class="tag bg">PVBG</span>' : isApp ? `<span class="tag app">${esc(x.branch || '')} app</span>` : ''}${x.old ? '<span class="tag old">Old</span>' : ''}${x.adv ? '<span class="tag adv">Advance</span>' : ''}${esc(what)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${x.cancelled ? `<small style="color:var(--red)">Cancelled – ${esc(x.reason || '')}</small>` : ''}</div>
     <div class="a">${amt}</div></button>`; };
 
+
+/* people of an account (Social Workers, Medical Team, Head Office) – Prem 12 Dec */
+const PWORD = {social: ['social worker', 'సోషల్ వర్కర్'], medical: ['team member', 'బృంద సభ్యుడు'], office: ['office staff', 'ఆఫీసు సిబ్బంది']};
+const pWord = k => (PWORD[k] || ['person', 'వ్యక్తి']);
+const peopleCard = X => { if (!X.has_people) return ''; const pl = X.plist || [], w = pWord(X.key);
+  return `<div class="card" style="padding:4px 12px"><h2 style="margin:10px 0 2px">${esc(X.name)} list · ${pl.length} <span class="te">జాబితా</span></h2>
+    ${pl.map(q => `<button class="ln" data-act="person" data-id="${q.name_id}"><div class="p"><b>${esc(q.name)}</b><small>${esc([q.place, q.mobile, num(q.salary) ? 'salary ' + rs(q.salary) : ''].filter(Boolean).join(' · ') || 'Tap to see his payments')}</small></div>
+      <div class="a">${num(q.adv) > 0 ? `<span class="advtag">Advance ${rs(q.adv)}</span>` : '<small>›</small>'}</div></button>`).join('') || `<div class="empty">No ${w[0]}s yet. Add them here, or while paying.</div>`}
+    <button class="btn ghost" data-act="paddpage">+ Add a ${w[0]} · ${w[1]}</button></div>`; };
+const oldCard = X => !(X.old || []).length ? '' : `<div class="card" style="padding:4px 12px"><h2 style="margin:10px 0 2px">Old entries <span class="te">record only · ${rs(X.old_total)}</span></h2>
+  <p class="note" style="margin:0 0 4px">Written down only – the main account did not change.</p>${X.old.map(secLine).join('')}</div>`;
+const paddForm = (where, q) => { const a = S.pa || {}, w = pWord(a.sec);
+  return `<div class="card" style="margin:8px 0 0;background:#fff!important"><h2 style="margin-top:0">New ${w[0]} · ${w[1]}</h2>
+    <label for="pa_n" style="margin-top:0">Name · పేరు</label><input id="pa_n" maxlength="80" value="${esc(a.name || q || '')}" placeholder="Name first, then initial">
+    <div class="two"><div><label for="pa_m">Mobile <span class="te">(optional)</span></label><input id="pa_m" type="tel" inputmode="numeric" maxlength="14" value="${esc(a.mobile || '')}"></div>
+      <div><label for="pa_p">Village / area <span class="te">(optional)</span></label><input id="pa_p" maxlength="60" value="${esc(a.place || '')}"></div></div>
+    <label for="pa_s">Monthly salary (₹) <span class="te">(optional)</span></label><input id="pa_s" type="number" inputmode="decimal" min="0" step="1" value="${esc(a.salary || '')}">
+    <div id="paerr" class="err"></div><div class="two"><button class="btn gold" data-act="paddsave" data-w="${where}">Add to the list</button><button class="btn ghost" data-act="paddx" data-w="${where}">Cancel</button></div></div>`; };
+V.padd = () => { const X = S.sec; return bar('Add a ' + pWord(X && X.key)[0], X ? esc(X.name) + ' list' : '', 'sec') + `<div class="pad">${paddForm('page')}</div>`; };
 /* one account (section): its months, purposes and lines; the main balance always in the bar */
 V.sec = () => {
   const X = S.sec;
@@ -256,7 +281,10 @@ V.sec = () => {
       <button class="pc add" data-act="secsub"><b>+ Purpose</b><small>new · కొత్తది</small></button></div>
       ${S.secSub ? `<div class="row2" style="margin:4px 6px 10px"><input id="secsub" maxlength="60" placeholder="New purpose in ${esc(X.name)}"><button data-act="secsubgo">Add</button></div>` : ''}</div>
     ${inc ? `<div class="sec"><h3>Received · వచ్చినవి</h3><div class="pgrid">${X.incomes.map(h => `<button class="pc inc" data-act="secin" data-h="${h.id}"><b>${esc(h.name)}</b>${num(h.received) ? `<em>${rs(h.received)}</em>` : '<small>–</small>'}</button>`).join('')}</div></div>` : ''}
+    ${peopleCard(X)}
     <div class="card" style="padding:4px 12px"><h2 style="margin:10px 0 2px">${esc(monTxt(X.month))} <span class="te">entries</span></h2>${X.lines.map(secLine).join('') || '<div class="empty">Nothing in this month yet.</div>'}</div>
+    ${oldCard(X)}
+    ${X.key !== 'loans' ? `<button class="btn ghost" data-act="secpay" data-old="1">+ Old entry · పాత నమోదు <span class="te">(record only)</span></button>` : ''}
     <p class="note"><span class="tag bg">PVBG</span>lines were paid by PVBG for you (“For Sir” in the PVBG app); they come here by themselves.</p></div>`;
 };
 
@@ -300,13 +328,18 @@ V.bg = () => {
 /* the entry form */
 const outHeads = () => [...new Set((S.L.out_heads || []).map(h => h.head))];
 const balBox = () => { const f = S.f || {}, a = +f.amt > 0 ? +f.amt : 0, after = S.bal + (f.kind === 'in' ? a : -a);
+  if (f.old) return `<span>Main account now <b>${rs(S.bal)}</b></span><span class="zero">not changed – old entry</span>`;
   return `<span>Main account now <b>${rs(S.bal)}</b></span><span>${a ? `after this <b class="${after < 0 ? 'mi' : ''}">${rs(after)}</b>` : ''}</span>`; };
-const nameList = () => { const f = S.f, q = (f.nameQ || '').trim();
-  if (!q) { const X = f.sec && S.sec && S.sec.key === f.sec ? S.sec : null, ppl = X ? (X.people || []) : [];
-    return ppl.length ? `<p class="note" style="margin:8px 0 0">${esc(X.name)} staff – tap a name:</p><div class="chips">${ppl.map(n => `<button class="chipb" data-act="namenew" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''; }
-  const hit = nameHits(q), exact = hit.find(n => n.name.toLowerCase() === q.toLowerCase());
-  return `<div class="lst">${hit.map(n => n.id ? `<button data-act="namepick" data-id="${n.id}">${esc(n.name)}${n.lender ? ' <small class="note">· lender</small>' : ''}</button>`
-      : `<button data-act="namenew" data-n="${esc(n.name)}">${esc(n.name)} <small class="note">· ${esc(n.tag)}</small></button>`).join('')}${exact ? '' : `<button data-act="nameadd" style="color:var(--hd);font-weight:700">+ Add “${esc(q)}” as a new name</button>`}</div>`; };
+const nameList = () => { const f = S.f, q = (f.nameQ || '').trim(), X = f.sec && S.sec && S.sec.key === f.sec ? S.sec : null, own = X && X.has_people, w = pWord(X && X.key);
+  if (f.padd) return paddForm('form', q);
+  if (!q) { const ppl = X ? (X.people || []) : [];
+    return (ppl.length ? `<p class="note" style="margin:8px 0 0">${esc(X.name)}${own ? '' : ' staff'} – tap a name:</p><div class="chips">${ppl.map(n => `<button class="chipb" data-act="namenew" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : '')
+      + (own ? `<button class="lnkb" data-act="paddform">+ Add a ${w[0]} · ${w[1]}</button>` : ''); }
+  const hit = nameHits(q), exact = hit.find(n => n.name.toLowerCase() === q.toLowerCase()), inList = own && (X.people || []).some(n => n.toLowerCase() === q.toLowerCase());
+  return `<div class="lst">${hit.map(n => n.id ? `<button data-act="namepick" data-id="${n.id}">${esc(n.name)}${n.lender ? ' <small class="note">· lender</small>' : ''}${num(n.adv) > 0 ? ` <small class="note">· advance ${rs(n.adv)}</small>` : ''}</button>`
+      : `<button data-act="namenew" data-n="${esc(n.name)}">${esc(n.name)} <small class="note">· ${esc(n.tag)}</small></button>`).join('')}
+    ${own && !inList ? `<button data-act="paddform" style="color:var(--hd);font-weight:700">+ Add “${esc(q)}” to the ${esc(X.name)} list</button>` : ''}
+    ${exact ? '' : `<button data-act="nameadd" style="color:var(--hd);font-weight:${own ? 500 : 700}">+ ${own ? 'Just a name (not in the list):' : 'Add'} “${esc(q)}”${own ? '' : ' as a new name'}</button>`}</div>`; };
 const nameHits = q => { const s = q.trim().toLowerCase(); if (!s) return [];
   const have = new Set((S.L.names || []).map(n => n.name.toLowerCase()));
   const a = (S.L.names || []).filter(n => n.name.toLowerCase().includes(s));
@@ -316,11 +349,13 @@ V.add = () => {
   const f = S.f, L = S.L, inn = f.kind === 'in', X = f.sec && S.sec && S.sec.key === f.sec ? S.sec : null;
   const inList = X ? (L.in_heads || []).filter(h => X.in_heads.includes(h.name)) : (L.in_heads || []), headList = X ? outHeads().filter(h => X.heads.includes(h)) : outHeads();
   const subs = (L.out_heads || []).filter(h => h.head === f.head);
-  const lender = f.nameId && (L.names || []).find(n => n.id === f.nameId && n.lender), subName = ((subs.find(h => String(h.id) === String(f.sub)) || {}).sub || '');
+  const lender = f.nameId && (L.names || []).find(n => n.id === f.nameId && n.lender), subO = subs.find(h => String(h.id) === String(f.sub)) || {}, subName = subO.sub || '';
+  const isAdv = !inn && !!subO.adv, isSal = !inn && !!subO.salary, nm = f.nameId && (L.names || []).find(n => n.id === f.nameId), due = nm ? num(nm.adv) : 0, canOld = !inn && f.head !== 'Loans';
+  if (!canOld) f.old = false;
   const appHint = !inn && X && X.app_place && /^(Salaries|Staff advances|Staff help)/.test(subName);
-  return bar((inn ? 'Income · ఆదాయం' : 'Payment · చెల్లింపు') + (X ? ' – ' + esc(X.name) : ''), balStrip(), f.back === 'loan' ? 'loan' : X ? 'sec' : 'home') + `<div class="pad"><div class="card">
+  return bar((inn ? 'Income · ఆదాయం' : f.old ? 'Old entry · పాత నమోదు' : 'Payment · చెల్లింపు') + (X ? ' – ' + esc(X.name) : ''), balStrip(), f.back === 'loan' ? 'loan' : f.back === 'olds' ? 'olds' : X ? 'sec' : 'home') + `<div class="pad"><div class="card">
     ${S.bal != null ? `<div id="balbox" class="kv" style="border:0;padding:0 0 10px;font-size:15px">${balBox()}</div>` : ''}
-    <label for="fd" style="margin-top:0">Date · తేదీ</label><input id="fd" type="date" min="${startDay()}" max="${today()}" value="${esc(f.day)}">
+    <label for="fd" style="margin-top:0">Date · తేదీ</label><input id="fd" type="date" min="${f.old ? '2000-01-01' : startDay()}" max="${today()}" value="${esc(f.day)}">
     ${inn ? `<label for="fh">Income head · ఆదాయ రకం</label><select id="fh"><option value="">Choose</option>${inList.map(h => `<option value="${h.id}" ${f.head === h.id ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}<option value="+">+ New income head…</option></select>
         ${f.head === '+' ? `<div class="row2" style="margin-top:8px"><input id="fnh" placeholder="e.g. Rent received" maxlength="60" value="${esc(f.newHead || '')}"><button data-act="addinhead">Add</button></div>` : ''}`
       : `<label for="fh">Head · హెడ్</label><select id="fh"><option value="">Choose</option>${headList.map(h => `<option ${f.head === h ? 'selected' : ''}>${esc(h)}</option>`).join('')}<option value="+">+ New head…</option></select>
@@ -333,11 +368,16 @@ V.add = () => {
         <div id="nl">${nameList()}</div>`}
     ${!inn && f.head === 'Loans' && lender ? `<label>This payment is · ఇది</label><div class="seg" style="margin:0"><button data-act="fpart" data-v="interest" class="${(f.part || 'interest') === 'interest' ? 'on' : ''}">Interest · వడ్డీ</button><button data-act="fpart" data-v="principal" class="${f.part === 'principal' ? 'on' : ''}">Loan amount (repaid) · అసలు</button></div>` : ''}
     ${appHint ? `<div class="hint">Salaries, advances and help paid in the ${esc(X.name)} app (Salary &amp; advances) come here by themselves. Enter here only what was paid outside that app.<a class="btn ghost" style="margin-top:8px" href="../${esc(X.app_place)}/" data-out="1">Open the ${esc(X.name)} app</a></div>` : ''}
-    <label for="fa">Amount (₹) · మొత్తం</label><input id="fa" type="number" inputmode="decimal" min="1" step="0.01" placeholder="e.g. 5000" value="${esc(f.amt || '')}">
+    ${canOld ? `<label>Entry · నమోదు</label><div class="seg two2" style="margin:0"><button data-act="fold" data-v="0" class="${!f.old ? 'on' : ''}">${isAdv ? 'New advance' : 'New entry'}<small>from main account</small></button><button data-act="fold" data-v="1" class="${f.old ? 'on' : ''}">${isAdv ? 'Old advance' : 'Old entry'}<small>record only</small></button></div>
+      <p class="note" style="margin:6px 0 0">${f.old ? (isAdv ? 'Given before – only written down. The main account does not change. It is still counted against his salary.' : 'Paid before – only written down. The main account does not change. Any old date.')
+        : isAdv ? 'Paid now from the main account. It will be cut from his next salary.' : 'Paid now from the main account.'}</p>` : ''}
+    ${isSal && due > 0 ? `<div class="hint"><b>${esc(nm.name)} has ${rs(due)} advance to cut.</b><label for="fcut">Advance to cut from this salary (₹)</label><input id="fcut" type="number" inputmode="decimal" min="0" max="${due}" step="0.01" value="${esc(f.cut != null ? f.cut : due)}">
+      <small>Write here only what you pay him now. His salary = paid now + advance cut. Write 0 to cut nothing this month.</small></div>` : ''}
+    <label for="fa">${isSal && due > 0 ? 'Paid now (₹) · ఇప్పుడు ఇచ్చినది' : 'Amount (₹) · మొత్తం'}</label><input id="fa" type="number" inputmode="decimal" min="1" step="0.01" placeholder="e.g. 5000" value="${esc(f.amt || '')}">
     <label>How · ఎలా</label><div class="seg" style="margin:0">${Object.entries(HOW).map(([k, t]) => `<button data-act="fhow" data-v="${k}" class="${f.how === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     <label for="fnote">Note <span class="te">(optional)</span></label><input id="fnote" maxlength="300" placeholder="Details" value="${esc(f.note || '')}">
     <div id="ferr" class="err"></div>
-    <button class="btn ${inn ? 'inb' : 'outb'}" data-act="save">Save ${inn ? 'income' : 'payment'} · సేవ్</button>
+    <button class="btn ${inn ? 'inb' : 'outb'}" data-act="save">Save ${inn ? 'income' : f.old ? 'old entry' : 'payment'} · సేవ్</button>
     ${inn ? '' : '<div class="hint">Giving money to PVBG? Enter it in PVBG › Money from Sir. It comes here by itself, so it is not counted twice.</div>'}
     ${inn ? '<div class="hint">Money from PVBG (PhonePe, cash into ICICI, For Sir) comes here by itself – no need to enter it.</div>' : ''}</div></div>`;
 };
@@ -476,19 +516,40 @@ const histNames = () => { const q = ((S.hf && S.hf.who) || '').trim().toLowerCas
   const hits = pool.filter(n => n.toLowerCase().includes(q) && n.toLowerCase() !== q).slice(0, 8);
   return hits.length ? `<div class="lst">${hits.map(n => `<button data-act="hhname" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''; };
 
+
+/* ---------- all old entries (record only) ---------- */
+V.olds = () => { const O = S.olds, head = bar('Old entries · పాత నమోదులు', 'record only – the main account does not change', 'home');
+  if (!O) return head + `<div class="pad">${loading()}</div>`;
+  return head + `<div class="pad">
+    <div class="tot" style="grid-template-columns:1fr 1fr"><div><small>Old entries</small><b>${rs(O.total)}</b></div><div><small>of them advances</small><b>${rs(O.adv_total)}</b></div></div>
+    <button class="btn outb" data-act="oldnew" style="margin-top:0">+ Old entry · పాత నమోదు</button>
+    <p class="note">For money paid before – old salary advances, old payments to anyone. They are written down under the person and the account, but the main account and its statement do not change. Old advances are still cut from the person’s salary.</p>
+    ${O.lines.length ? dlBar('olds') : ''}
+    <div class="card" style="padding:4px 12px">${O.lines.map(x => secLine({...x, sub: [x.sname, x.sub].filter(Boolean).join(' › ')})).join('') || '<div class="empty">No old entries yet.</div>'}</div></div>`; };
 /* ---------- each person: any period, totals ---------- */
 V.person = () => { const P = S.per, head = bar(P ? esc(P.name) : 'Person', 'All payments · any period', 'heads') + `<div class="pad">${periodSeg(S.perP, 'perp')}`;
   if (!P) return head + loading() + '</div>';
+  const pp = P.people || [], ed = S.pe;
   return head + `<div class="tot" style="grid-template-columns:1fr 1fr"><div><small>Paid to · ఇచ్చినది</small><b class="mi">${rs(P.paid)}</b></div><div><small>Received from · వచ్చినది</small><b class="pl">${rs(P.received)}</b></div></div>
+    ${num(P.adv_given) > 0 ? `<div class="card"><h2 style="margin-top:0">Salary advance · అడ్వాన్స్</h2><div class="kv"><span>Advance given (new + old)</span><b>${rs(P.adv_given)}</b></div><div class="kv"><span>Cut from salary</span><b>${rs(P.adv_cut)}</b></div>
+      <div class="kv"><span>Still to cut · ఇంకా కట్ చేయాలి</span><b class="${num(P.adv) > 0 ? 'mi' : 'pl'}">${rs(P.adv)}</b></div><p class="note" style="margin:6px 0 0">When you pay his salary, the form offers to cut this.</p></div>` : ''}
+    ${pp.map(q => `<div class="card"><h2 style="margin-top:0">${esc(q.sname)} list</h2>${ed === q.id ? `
+        <div class="two"><div><label for="pe_m" style="margin-top:0">Mobile</label><input id="pe_m" type="tel" inputmode="numeric" maxlength="14" value="${esc(q.mobile || '')}"></div><div><label for="pe_p" style="margin-top:0">Village / area</label><input id="pe_p" maxlength="60" value="${esc(q.place || '')}"></div></div>
+        <label for="pe_s">Monthly salary (₹)</label><input id="pe_s" type="number" inputmode="decimal" min="0" value="${esc(q.salary || '')}">
+        <div id="peerr" class="err"></div><div class="two"><button class="btn gold" data-act="pesave" data-id="${q.id}">Save</button><button class="btn ghost" data-act="pex">Cancel</button></div>
+        <button class="lnkb" data-act="peoff" data-id="${q.id}" style="color:var(--red)">Take off the ${esc(q.sname)} list…</button>`
+      : `<div class="kv"><span>Mobile</span><b>${q.mobile ? `<a href="tel:${esc(q.mobile)}" data-out="1">${esc(q.mobile)}</a>` : '–'}</b></div><div class="kv"><span>Village / area</span><b>${esc(q.place || '–')}</b></div><div class="kv"><span>Monthly salary</span><b>${num(q.salary) ? rs(q.salary) : '–'}</b></div>
+        <button class="lnkb" data-act="peedit" data-id="${q.id}">Change details…</button>`}</div>`).join('')}
     ${P.loan_id ? `<button class="btn ghost" data-act="loan" data-id="${P.loan_id}" style="margin:0 0 12px">Open the loan account ›</button>` : ''}
     ${dlBar('person')}
     <div class="card" style="padding:4px 12px">${P.lines.map(x => secLine({...x, sub: [x.head, x.sub || x.in_head].filter(Boolean).join(' › '), who: ''})).join('') || '<div class="empty">Nothing in these days.</div>'}</div>
+    ${(P.old || []).length ? `<div class="card" style="padding:4px 12px"><h2 style="margin:10px 0 2px">Old entries <span class="te">record only · ${rs(P.old_total)}</span></h2>${P.old.map(x => secLine({...x, sub: [x.head, x.sub].filter(Boolean).join(' › '), who: ''})).join('')}</div>` : ''}
     ${P.history.length ? `<div class="card"><h2>History before ${esc(dmy(startDay()))} <span class="te">record only</span></h2>${P.history.map(h => histRow(h, false)).join('')}</div>` : ''}</div>`; };
 
 /* ---------- Sridhar (helper): only the expenses Prem sends him ---------- */
 const hBar = (t, sub, back) => `<div class="bar">${back ? `<button data-go="${back}">‹ Back</button>` : `<a href="${HOME}" data-out="1">‹ PRs One</a>`}<h1>${t}<small>${sub}</small></h1></div>${offline()}`;
 const hRow = x => `<div class="ln ${x.cancelled ? 'x' : ''}"><div class="d"><b>${esc(D(x.day).getUTCDate())}</b>${esc(D(x.day).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short'}))}</div>
-  <div class="p"><b>${esc(x.what)}${x.who ? ' – ' + esc(x.who) : ''}</b><small>${esc([x.how ? HOW[x.how] : '', x.note, x.cancelled ? 'Cancelled – ' + (x.reason || '') : ''].filter(Boolean).join(' · '))}</small>
+  <div class="p"><b>${x.old && x.kind !== 'hist' ? '<span class="tag old">Old</span>' : ''}${esc(x.what)}${x.who ? ' – ' + esc(x.who) : ''}</b><small>${esc([x.old ? dmy(x.day) : '', x.how ? HOW[x.how] : '', x.note, x.cancelled ? 'Cancelled – ' + (x.reason || '') : ''].filter(Boolean).join(' · '))}</small>
   ${!x.cancelled && x.today ? (S.hcx === x.id ? `<div class="row2" style="margin-top:6px"><input id="hcxr" maxlength="200" placeholder="Why cancel?"><button data-act="hcxgo" data-id="${x.id}" data-k="${x.kind}">Cancel</button></div>` : `<button class="lnkb" data-act="hcx" data-id="${x.id}">Cancel…</button>`) : ''}</div>
   <div class="a">${rs(x.amount)}</div></div>`;
 V.hhome = () => { const H = S.HH, head = hBar('Sir’s expenses', 'సార్ ఖర్చులు' + (H ? ' · ' + esc(H.name) : ''));
@@ -499,16 +560,17 @@ V.hhome = () => { const H = S.HH, head = hBar('Sir’s expenses', 'సార్ 
     ${H.history ? `<button class="btn ghost" data-act="histnew">+ Old loan payment (before ${esc(dmy(H.start))})</button>` : ''}
     <div class="card" style="padding:4px 12px;margin-top:14px"><h2 style="margin:10px 0 2px">My entries · నా నమోదులు <span class="te">last 30 days</span></h2>
     ${H.mine.map(hRow).join('') || '<div class="empty">Nothing entered yet.</div>'}</div></div>`; };
-const hNameList = () => { const f = S.f, H = S.HH, q = (f.nameQ || '').trim().toLowerCase(), sec = H.sections.find(x => x.key === f.secKey);
+const hNameList = () => { const f = S.f, H = S.HH, q = (f.nameQ || '').trim().toLowerCase(), sec = H.sections.find(x => x.key === f.secKey) || {people: [], name: ''};
   const pool = [...new Set([...(sec ? sec.people : []), ...(H.names || [])])];
   const hits = q ? pool.filter(n => n.toLowerCase().includes(q) && n.toLowerCase() !== q).slice(0, 8) : (sec ? sec.people : []);
-  return hits.length ? `${q ? '' : `<p class="note" style="margin:8px 0 0">${esc(sec.name)} staff – tap a name:</p>`}<div class="${q ? 'lst' : 'chips'}">${hits.map(n => `<button class="${q ? '' : 'chipb'}" data-act="hname" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''; };
-V.hadd = () => { const f = S.f, H = S.HH, sec = H.sections.find(x => x.key === f.secKey);
-  return hBar('Expense · ఖర్చు', 'Sir’s expenses', 'hhome') + `<div class="pad"><div class="card">
-    <label for="fd" style="margin-top:0">Date · తేదీ</label><input id="fd" type="date" min="${H.start}" max="${H.today}" value="${esc(f.day)}">
+  return hits.length ? `${q ? '' : `<p class="note" style="margin:8px 0 0">${esc(sec.name)} – tap a name:</p>`}<div class="${q ? 'lst' : 'chips'}">${hits.map(n => `<button class="${q ? '' : 'chipb'}" data-act="hname" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''; };
+V.hadd = () => { const f = S.f, H = S.HH, sec = H.sections.find(x => x.key === f.secKey), pu = sec && sec.purposes.find(q => String(q.id) === String(f.sub)), isAdv = !!(pu && pu.adv);
+  return hBar(f.old ? 'Old entry · పాత నమోదు' : 'Expense · ఖర్చు', 'Sir’s expenses', 'hhome') + `<div class="pad"><div class="card">
+    <label for="fd" style="margin-top:0">Date · తేదీ</label><input id="fd" type="date" min="${f.old ? '2000-01-01' : H.start}" max="${H.today}" value="${esc(f.day)}">
     <label for="hsec">Account · ఖాతా</label><select id="hsec"><option value="">Choose</option>${H.sections.map(x => `<option value="${x.key}" ${f.secKey === x.key ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
     ${sec ? `<label for="hp">Purpose · ఉద్దేశం</label><select id="hp"><option value="">Choose</option>${sec.purposes.map(q => `<option value="${q.id}" ${String(f.sub) === String(q.id) ? 'selected' : ''}>${esc(q.sub)}${sec.purposes.some(z => z.head !== q.head) ? ' (' + esc(q.head) + ')' : ''}</option>`).join('')}</select>` : ''}
-    <label for="hn">To whom · ఎవరికి <span class="te">(optional)</span></label><input id="hn" autocomplete="off" maxlength="80" placeholder="Type a name" value="${esc(f.nameQ || '')}"><div id="nl">${hNameList()}</div>
+    <label for="hn">To whom · ఎవరికి <span class="te">${isAdv ? '(needed for an advance)' : '(optional)'}</span></label><input id="hn" autocomplete="off" maxlength="80" placeholder="Type a name" value="${esc(f.nameQ || '')}"><div id="nl">${hNameList()}</div>
+    <label>Entry · నమోదు</label><div class="seg two2" style="margin:0"><button data-act="fold" data-v="0" class="${!f.old ? 'on' : ''}">${isAdv ? 'New advance' : 'New entry'}<small>paid now</small></button><button data-act="fold" data-v="1" class="${f.old ? 'on' : ''}">${isAdv ? 'Old advance' : 'Old entry'}<small>paid before · record only</small></button></div>
     <label for="fa">Amount (₹) · మొత్తం</label><input id="fa" type="number" inputmode="decimal" min="1" step="0.01" placeholder="e.g. 5000" value="${esc(f.amt || '')}">
     <label>How · ఎలా</label><div class="seg" style="margin:0">${Object.entries(HOW).map(([k, t]) => `<button data-act="fhow" data-v="${k}" class="${f.how === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     <label for="fnote">Note <span class="te">(optional)</span></label><input id="fnote" maxlength="300" placeholder="Details" value="${esc(f.note || '')}">
@@ -531,9 +593,16 @@ function report(which, fmt) {
       sections: [{heading: 'Month by month', cols: [{h: 'Month', w: 24}, {h: 'Brought forward', w: 30, a: 'r'}, {h: 'Interest', w: 28, a: 'r'}, {h: 'Total due', w: 30, a: 'r'}, {h: 'Paid', w: 28, a: 'r'}, {h: 'Balance', w: 30, a: 'r'}], rows},
         {heading: 'Payments', cols: [{h: 'Date', w: 24}, {h: 'What', w: 90}, {h: 'Amount', w: 30, a: 'r'}], rows: l.lines.filter(x => !x.cancelled).map(x => [dmy(x.day), (x.part === 'taken' ? 'Loan taken' : x.part === 'principal' ? 'Loan repaid' : 'Interest') + (x.src === 'bg' ? ' (paid by PVBG)' : ''), money(x.amount)])},
         ...(hist.length ? [{heading: 'History before ' + dmy(startDay()) + ' (record only)', cols: [{h: 'Date', w: 24}, {h: 'What', w: 40}, {h: 'Amount', w: 30, a: 'r'}, {h: 'Note', w: 70}], rows: hist}] : [])]}; }
-  if (which === 'person') { const P = S.per, rows = [...P.lines].reverse().filter(x => !x.cancelled).map(x => [dmy(x.day), [x.head, x.sub || x.in_head].filter(Boolean).join(' › ') + (x.src === 'bg' ? ' (paid by PVBG)' : x.src === 'app' ? ' (' + x.branch + ' app)' : ''), money(x.kind === 'in' ? x.in : 0), money(x.out)]);
-    return {title: P.name + ' – all payments', sub: `${dmy(P.from)} to ${dmy(P.to)} · paid ${rs(P.paid)} · received ${rs(P.received)}`, file: P.name + ' ' + P.from + ' to ' + P.to, sheet: 'Payments',
-      sections: [{cols: [{h: 'Date', w: 24}, {h: 'Head › purpose', w: 100}, {h: 'Received', w: 30, a: 'r'}, {h: 'Paid', w: 30, a: 'r'}], rows, foot: ['', 'Total', money(P.received), money(P.paid)]}]}; }
+  if (which === 'person') { const P = S.per, what = x => [x.head, x.sub || x.in_head].filter(Boolean).join(' › ') + (x.src === 'bg' ? ' (paid by PVBG)' : x.src === 'app' ? ' (' + x.branch + ' app)' : '') + (x.adv ? ' – advance' : '') + (num(x.adv_cut) ? ' – advance cut ' + plain(x.adv_cut) : '');
+    const rows = [...P.lines].reverse().filter(x => !x.cancelled).map(x => [dmy(x.day), what(x), money(x.kind === 'in' ? x.in : 0), money(x.out)]);
+    const olds = (P.old || []).filter(x => !x.cancelled).reverse().map(x => [dmy(x.day), what(x), '', money(x.amount)]);
+    return {title: P.name + ' – all payments', sub: `${dmy(P.from)} to ${dmy(P.to)} · paid ${rs(P.paid)} · received ${rs(P.received)}${num(P.adv_given) ? ` · advance still to cut ${rs(P.adv)}` : ''}`, file: P.name + ' ' + P.from + ' to ' + P.to, sheet: 'Payments',
+      sections: [{cols: [{h: 'Date', w: 24}, {h: 'Head › purpose', w: 100}, {h: 'Received', w: 30, a: 'r'}, {h: 'Paid', w: 30, a: 'r'}], rows, foot: ['', 'Total', money(P.received), money(P.paid)]},
+        ...(olds.length ? [{heading: 'Old entries (record only – not from the main account)', cols: [{h: 'Date', w: 24}, {h: 'Head › purpose', w: 100}, {h: '', w: 30}, {h: 'Amount', w: 30, a: 'r'}], rows: olds, foot: ['', 'Total', '', money(P.old_total)]}] : [])],
+      notes: num(P.adv_given) ? [`Salary advance: given ${plain(P.adv_given)} (new and old), cut from salary ${plain(P.adv_cut)}, still to cut ${plain(P.adv)}.`] : undefined}; }
+  if (which === 'olds') { const O = S.olds, rows = O.lines.filter(x => !x.cancelled).map(x => [dmy(x.day), x.sname || '', [x.sub, x.who].filter(Boolean).join(' – ') + (x.adv ? ' (advance)' : ''), x.note || '', money(x.amount)]);
+    return {title: 'PRs Account – Old entries (record only)', sub: `${rows.length} entries · total ${rs(O.total)} · advances ${rs(O.adv_total)} · the main account did not change`, file: 'PRs Account old entries ' + today(), sheet: 'Old entries',
+      sections: [{cols: [{h: 'Date', w: 24}, {h: 'Account', w: 32}, {h: 'Purpose – person', w: 70}, {h: 'Note', w: 40}, {h: 'Amount', w: 26, a: 'r'}], rows, foot: ['', '', 'Total', '', money(O.total)]}]}; }
   const B = S.bg, rows = [[dmy(B.from), 'Balance brought forward', '', '', balv(B.before)]];
   B.lines.forEach(x => rows.push([dmy(x.day), x.particulars + (x.sub ? ' – ' + x.sub : ''), money(x.bg_to_pr), money(x.pr_to_bg), balv(x.bal)]));
   rows.push([dmy(B.to), 'Balance (plus = Prem owes PVBG)', '', '', balv(B.closing)]);
@@ -553,7 +622,8 @@ function keepLoan() { const f = S.lf; if (!f || S.view !== 'loanedit') return f;
   [['ln_n', 'name'], ['ln_p', 'principal'], ['ln_i', 'interest_open'], ['ln_v', 'value'], ['ln_d', 'due'], ['ln_a', 'aliases'], ['ln_note', 'note']].forEach(([i, k]) => { const v = g(i); if (v !== undefined) f[k] = v; }); return f; }
 function keepForm() { const f = S.f; if (!f || (S.view !== 'add' && S.view !== 'hadd')) return f; if (S.view === 'hadd') { const h = $('#hn'); if (h) f.nameQ = h.value; } const g = id => { const e = $('#' + id); return e ? e.value : undefined; };
   if (g('fd') !== undefined) f.day = g('fd'); if (g('fa') !== undefined) f.amt = g('fa'); if (g('fnote') !== undefined) f.note = g('fnote');
-  if (g('fn') !== undefined) f.nameQ = g('fn'); if (g('fnh') !== undefined) f.newHead = g('fnh'); if (g('fns') !== undefined) f.newSub = g('fns'); return f; }
+  if (g('fn') !== undefined) f.nameQ = g('fn'); if (g('fnh') !== undefined) f.newHead = g('fnh'); if (g('fns') !== undefined) f.newSub = g('fns'); if (g('fcut') !== undefined) f.cut = g('fcut');
+  if (f.padd) { S.pa = S.pa || {}; ['n', 'm', 'p', 's'].forEach(k => { const v = g('pa_' + k); if (v !== undefined) S.pa[{n: 'name', m: 'mobile', p: 'place', s: 'salary'}[k]] = v; }); } return f; }
 function wire() {
   const fh = $('#fh'); if (fh) fh.onchange = () => { keepForm(); S.f.head = fh.value; S.f.sub = ''; render(true); };
   const fs = $('#fs'); if (fs) fs.onchange = () => { keepForm(); S.f.sub = fs.value; render(true); };
@@ -583,13 +653,35 @@ document.addEventListener('click', async ev => {
     if (v === 'sec') { go('sec'); try { await loadSec(S.sec && S.sec.month); } catch (e) { toast(e.message); } return render(true); }
     if (v === 'stmt') { go('stmt'); return loadSt().then(() => render(true)).catch(e => toast(e.message)); }
     if (v === 'bg') { go('bg'); return loadBg().then(() => render(true)).catch(e => toast(e.message)); }
+    if (v === 'olds') { S.olds = null; go('olds'); try { S.olds = await rpc('prs_old_entries'); } catch (e) { toast(e.message); } return render(true); }
     return go(v); }
   switch (d.act) {
     case 'new': S.f = {kind: d.k, day: today(), head: '', sub: '', how: null}; return go('add');
     case 'sec': S.secKey = d.k; S.sec = null; S.secSub = false; go('sec'); try { await loadSec(); } catch (e) { toast(e.message); } return render(true);
     case 'secm': S.secSub = false; try { await loadSec(d.v); } catch (e) { toast(e.message); } return render(true);
     case 'secpay': { const X = S.sec, h = d.h ? X.purposes.find(z => String(z.id) === d.h) : null, heads = [...new Set(X.purposes.map(z => z.head))];
-      S.f = {kind: 'out', sec: X.key, day: today(), head: h ? h.head : heads.length === 1 ? heads[0] : '', sub: h ? String(h.id) : '', how: null}; return go('add'); }
+      S.f = {kind: 'out', sec: X.key, day: d.old ? '' : today(), head: h ? h.head : heads.length === 1 ? heads[0] : '', sub: h ? String(h.id) : '', how: null, old: !!d.old}; S.pa = null; return go('add'); }
+    case 'fold': keepForm(); S.f.old = d.v === '1'; if (S.f.old && S.f.day === today()) S.f.day = ''; if (!S.f.old && !S.f.day) S.f.day = (S.HH && S.HH.today) || today(); return render(true);
+    case 'oldnew': S.f = {kind: 'out', day: '', head: '', sub: '', how: null, old: true, back: 'olds'}; S.pa = null; return go('add');
+    case 'paddform': keepForm(); S.f.padd = true; S.pa = {sec: S.f.sec, name: (S.f.nameQ || '').trim()}; render(true); { const i = $(S.pa.name ? '#pa_m' : '#pa_n'); if (i) i.focus(); } return;
+    case 'paddpage': S.pa = {sec: S.sec.key}; go('padd'); { const i = $('#pa_n'); if (i) i.focus(); } return;
+    case 'paddx': if (d.w === 'page') { S.pa = null; return go('sec', true); } keepForm(); S.f.padd = false; S.pa = null; return render(true);
+    case 'paddsave': { const g = id => (($('#' + id) || {}).value || '').trim(), sec = (S.pa && S.pa.sec) || (S.f && S.f.sec), nm = g('pa_n');
+      if (!nm) return err('Write the name.', '#paerr');
+      t.disabled = true;
+      try { const id = await rpc('prs_people_add', {p_section: sec, p_name: nm, p_mobile: g('pa_m') || null, p_place: g('pa_p') || null, p_salary: g('pa_s') === '' ? null : +g('pa_s'), p_note: null});
+        await loadLists(); await loadSec(S.sec && S.sec.month); S.pa = null; toast('Added to the ' + S.sec.name + ' list ✓');
+        if (d.w === 'page') return go('sec', true);
+        const n = S.L.names.find(x => x.id === id) || {id, name: nm}; S.f.padd = false; S.f.nameId = n.id; S.f.nameTxt = n.name; S.f.nameQ = ''; return render(true); }
+      catch (e) { err(e.message, '#paerr'); t.disabled = false; } return; }
+    case 'peedit': S.pe = d.id; return render(true);
+    case 'pex': S.pe = null; return render(true);
+    case 'pesave': case 'peoff': { const q = ((S.per && S.per.people) || []).find(z => z.id === d.id); if (!q) return; const off = d.act === 'peoff';
+      if (off && S.peOff !== d.id) { S.peOff = d.id; return toast('Tap again to take him off the list. His payments stay.'); }
+      const g = id => (($('#' + id) || {}).value || '').trim(); t.disabled = true;
+      try { await rpc('prs_people_save', {p_id: d.id, p_mobile: off ? q.mobile : g('pe_m') || null, p_place: off ? q.place : g('pe_p') || null, p_salary: off ? q.salary : (g('pe_s') === '' ? null : +g('pe_s')), p_note: q.note || null, p_active: !off});
+        S.pe = null; S.peOff = null; toast(off ? 'Taken off the list' : 'Saved ✓'); await loadLists(); return loadPer().then(() => render(true)); }
+      catch (e) { err(e.message, '#peerr'); t.disabled = false; } return; }
     case 'secin': { const X = S.sec; S.f = {kind: 'in', sec: X.key, day: today(), head: d.h || (X.incomes.length === 1 ? X.incomes[0].id : ''), sub: '', how: null}; return go('add'); }
     case 'secsub': S.secSub = !S.secSub; render(true); { const i = $('#secsub'); if (i) i.focus(); } return;
     case 'secsubgo': { const v = ($('#secsub').value || '').trim(), X = S.sec; if (!v) return toast('Write the purpose.');
@@ -647,24 +739,27 @@ document.addEventListener('click', async ev => {
     case 'perp': S.perP = d.v; if (d.v === 'pick' && !S.pick) return render(true); return loadPer().then(() => render(true)).catch(e => toast(e.message));
     case 'hsave': { const id = d.id, secs = [...document.querySelectorAll(`input[data-hs="${id}"]:checked`)].map(i => i.value), hist = !!($('#hh-' + id) || {}).checked; t.disabled = true;
       try { await rpc('prs_helper_set', {p_staff: id, p_sections: secs, p_history: hist, p_active: true}); await loadLists(); render(true); toast('Saved ✓'); } catch (e) { toast(e.message); t.disabled = false; } return; }
-    case 'hnewexp': S.f = {helper: true, day: S.HH.today, secKey: S.HH.sections.length === 1 ? S.HH.sections[0].key : '', sub: '', how: null}; return go('hadd');
+    case 'hnewexp': S.f = {helper: true, day: S.HH.today, secKey: S.HH.sections.length === 1 ? S.HH.sections[0].key : '', sub: '', how: null, old: false}; return go('hadd');
     case 'hname': keepForm(); S.f.nameQ = d.n; return render(true);
     case 'hsaveexp': { const f = keepForm(), amt = +f.amt;
       if (!f.day) return err('Choose the date.');
       if (!f.secKey || !f.sub) return err('Choose the account and the purpose.');
       if (!(amt > 0)) return err('Write the amount in rupees.');
+      { const sc = S.HH.sections.find(x => x.key === f.secKey), pu = sc && sc.purposes.find(q => String(q.id) === String(f.sub)); if (pu && pu.adv && !(f.nameQ || '').trim()) return err('Write the person’s name – the advance is kept against his name.'); }
       t.disabled = true;
-      try { await rpc('prs_helper_add', {p_day: f.day, p_head: +f.sub, p_name: (f.nameQ || '').trim() || null, p_amount: amt, p_how: f.how || null, p_note: (f.note || '').trim() || null});
+      try { await rpc('prs_helper_add2', {p_day: f.day, p_head: +f.sub, p_name: (f.nameQ || '').trim() || null, p_amount: amt, p_how: f.how || null, p_note: (f.note || '').trim() || null, p_old: !!f.old});
         toast('Saved ✓ ' + rs(amt)); S.f = null; return hhome(); }
       catch (e) { err(e.message); t.disabled = false; } return; }
-    case 'det': { let x = S.view === 'sec' ? S.sec.lines.find(l => l.id === d.id) : S.st && S.st.lines.find(l => l.id === d.id) || S.H && S.H.lines.find(l => l.id === d.id); if (!x) return;
-      if (S.view === 'sec') x = {...x, particulars: (x.sub || x.in_head || '') + (x.who ? ' – ' + x.who : '')};
-      S.det = x; S.detX = false; S.detBack = S.view === 'home' ? 'home' : S.view === 'sec' ? 'sec' : 'stmt'; return go('det'); }
+    case 'det': { const pool = S.view === 'sec' ? [...S.sec.lines, ...(S.sec.old || [])] : S.view === 'olds' ? (S.olds ? S.olds.lines : []) : S.view === 'person' ? (S.per ? [...S.per.lines, ...(S.per.old || [])] : []) : null;
+      let x = pool ? pool.find(l => l.id === d.id) : S.st && S.st.lines.find(l => l.id === d.id) || S.H && S.H.lines.find(l => l.id === d.id); if (!x) return;
+      if (pool) x = {...x, particulars: (x.sub || x.in_head || '') + (x.who ? ' – ' + x.who : '') + (x.old ? ' (old entry – record only)' : '')};
+      S.det = x; S.detX = false; S.detBack = ['home', 'sec', 'olds', 'person'].includes(S.view) ? S.view : 'stmt'; return go('det'); }
     case 'cx': S.detX = true; render(true); { const c = $('#cx'); if (c) c.focus(); } return;
     case 'cxno': S.detX = false; return render(true);
     case 'cxgo': { const r = ($('#cx').value || '').trim(); if (r.length < 3) return err('Write why it is cancelled.');
       t.disabled = true; try { await rpc('prs_cancel', {p_id: S.det.id, p_reason: r}); toast('Cancelled ✓'); S.st = null; await loadHome();
-        if (S.detBack === 'stmt') { go('stmt', true); await loadSt(); render(true); } else if (S.detBack === 'sec') { go('sec', true); await loadSec(S.sec.month); render(true); } else home(); }
+        if (S.detBack === 'stmt') { go('stmt', true); await loadSt(); render(true); } else if (S.detBack === 'sec') { go('sec', true); await loadSec(S.sec.month); render(true); }
+        else if (S.detBack === 'olds') { go('olds', true); S.olds = await rpc('prs_old_entries'); render(true); } else if (S.detBack === 'person') { go('person', true); await loadPer(); render(true); } else home(); }
       catch (e) { err(e.message); t.disabled = false; } return; }
     case 'fhow': keepForm(); S.f.how = S.f.how === d.v ? null : d.v; return render(true);
     case 'namepick': { keepForm(); const n = S.L.names.find(x => x.id === d.id); S.f.nameId = n.id; S.f.nameTxt = n.name; S.f.nameQ = ''; return render(true); }
@@ -685,9 +780,14 @@ document.addEventListener('click', async ev => {
       if (!head || head === '+') return err(inn ? 'Choose the income head.' : 'Choose the head and the purpose.');
       if (!(amt > 0)) return err('Write the amount in rupees.');
       if (!f.nameId && (f.nameQ || '').trim()) return err('Tap the name in the list, or “+ Add” it as a new name.');
+      const so = !inn && (S.L.out_heads || []).find(h => String(h.id) === String(f.sub)) || {}, nmo = f.nameId && (S.L.names || []).find(n => n.id === f.nameId), due = nmo ? num(nmo.adv) : 0;
+      if (so.adv && !f.nameId) return err('Choose the person – the advance is kept against his name.');
+      const cut = so.salary && due > 0 ? (f.cut == null || f.cut === '' ? due : +f.cut) : 0;
+      if (cut < 0 || cut > due) return err('Advance to cut: from 0 to ' + rs(due) + '.');
       t.disabled = true;
-      try { await rpc('prs_add2', {p_day: f.day, p_kind: f.kind, p_head: String(head), p_name: f.nameId || null, p_amount: amt, p_how: f.how || null, p_note: (f.note || '').trim() || null, p_part: f.part || null});
-        toast((inn ? 'Income' : 'Payment') + ' saved ✓ ' + rs(amt)); const back = f.sec; S.f = null; S.st = null;
+      try { await rpc('prs_add3', {p_day: f.day, p_kind: f.kind, p_head: String(head), p_name: f.nameId || null, p_amount: amt, p_how: f.how || null, p_note: (f.note || '').trim() || null, p_part: f.part || null, p_old: !!f.old && !inn, p_adv_cut: cut});
+        toast((inn ? 'Income' : f.old ? 'Old entry' : 'Payment') + ' saved ✓ ' + rs(amt) + (cut ? ' · advance cut ' + rs(cut) : '')); const back = f.sec; S.f = null; S.st = null;
+        if (f.back === 'olds') { await loadLists(); go('olds', true); S.olds = await rpc('prs_old_entries'); return render(true); }
         if (f.back === 'loan') { await loadLists(); go('loan', true); await loadLoan(); rpc('prs_overview').then(o => { S.O = o; S.bal = num(o.balance); }).catch(() => {}); return render(true); }
         if (back) { await loadLists(); go('sec', true); await loadSec(S.sec && S.sec.month); rpc('prs_overview').then(o => { S.O = o; }).catch(() => {}); return render(true); }
         await home(true); }
