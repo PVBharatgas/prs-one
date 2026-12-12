@@ -811,14 +811,17 @@ document.addEventListener('click', async ev => {
 });
 
 /* ---------- start: the same login as PRs One; only Prem ---------- */
+const SEC_Q = (q => /^[a-z]+$/.test(q || '') ? q : null)(new URLSearchParams(location.search).get('sec'));
 async function start() {
   const last = store.get('pvbg_active', 0);
-  if (!session || Date.now() - last > LOCK_MIN * 60000) { location.replace(HOME + '?next=account'); return; }
+  if (!session || Date.now() - last > LOCK_MIN * 60000) { location.replace(HOME + '?next=account' + (SEC_Q ? '&sec=' + SEC_Q : '')); return; }
   try {
     await token();
     const w = await rpc('prs_whoami');
     S.role = w && w.role;
-    if (S.role === 'owner') { touch(); return home(true); }
+    if (S.role === 'owner') { touch(); await home(true);
+      if (SEC_Q && S.O && (S.O.sections || []).some(x => x.key === SEC_Q)) { try { history.replaceState({}, '', location.pathname); } catch (e) {} S.secKey = SEC_Q; S.sec = null; go('sec'); try { await loadSec(); } catch (e) { toast(e.message); } render(true); }
+      return; }
     if (S.role === 'helper') { touch(); return hhome(); }
     return go('no', true);
   } catch (e) { location.replace(HOME + '?next=account'); }
