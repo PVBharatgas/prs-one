@@ -204,7 +204,7 @@ const lineRow = (x, bal) => {
     : num(x.in) ? `<span class="pl">${rs(x.in, 1)}</span>` : `<span class="mi">${rs(-num(x.out || x.amount))}</span>`;
   const how = x.how ? HOW[x.how] : '';
   const sub = [isBg ? null : how, x.sub].filter(Boolean).join(' · ');
-  return `<button class="ln ${x.cancelled ? 'x' : ''}" ${isBg ? 'data-act="bginfo"' : isApp ? 'data-act="appinfo"' : `data-act="det" data-id="${esc(x.id)}"`}>
+  return `<button class="ln ${x.cancelled ? 'x' : ''}" ${isBg ? `data-act="bginfo" data-id="${esc(x.id)}"` : isApp ? 'data-act="appinfo"' : `data-act="det" data-id="${esc(x.id)}"`}>
     <div class="d"><b>${esc(D(x.day).getUTCDate())}</b>${esc(D(x.day).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short'}))}</div>
     <div class="p"><b>${isBg ? '<span class="tag bg">PVBG</span>' : isApp ? '<span class="tag app">App</span>' : ''}${esc(x.particulars)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${x.cancelled ? `<small style="color:var(--red)">Cancelled – ${esc(x.reason || '')}</small>` : ''}</div>
     <div class="a">${x.cancelled ? `<span>${rs(x.amount)}</span>` : amt}${bal && !x.cancelled ? `<small>Bal ${rs(x.bal)}</small>` : ''}</div></button>`; };
@@ -242,7 +242,7 @@ const secLine = x => {
     num(x.adv_cut) ? `advance cut ${rs(x.adv_cut)} · salary ${rs(num(x.amount) + num(x.adv_cut))}` : '', x.by ? 'entered by ' + x.by : ''].filter(Boolean).join(' · ');
   const amt = x.old ? `<span class="zero">${rs(x.amount)}</span><small>record only</small>`
     : num(x.out) || (x.cancelled && x.kind !== 'in') ? `<span class="mi">${rs(-num(x.cancelled ? x.amount : x.out))}</span>` : `<span class="pl">${rs(x.cancelled ? x.amount : x.in, 1)}</span>`;
-  return `<button class="ln ${x.cancelled ? 'x' : ''}" ${isBg ? 'data-act="bginfo"' : isApp ? 'data-act="appinfo"' : `data-act="det" data-id="${esc(x.id)}"`}>
+  return `<button class="ln ${x.cancelled ? 'x' : ''}" ${isBg ? `data-act="bginfo" data-id="${esc(x.id)}"` : isApp ? 'data-act="appinfo"' : `data-act="det" data-id="${esc(x.id)}"`}>
     <div class="d"><b>${esc(D(x.day).getUTCDate())}</b>${esc(D(x.day).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short'}))}</div>
     <div class="p"><b>${isBg ? '<span class="tag bg">PVBG</span>' : isApp ? `<span class="tag app">${esc(x.branch || '')} app</span>` : ''}${x.old ? '<span class="tag old">Old</span>' : ''}${x.adv ? '<span class="tag adv">Advance</span>' : ''}${esc(what)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${x.cancelled ? `<small style="color:var(--red)">Cancelled – ${esc(x.reason || '')}</small>` : ''}</div>
     <div class="a">${amt}</div></button>`; };
@@ -349,6 +349,62 @@ const nameHits = q => { const s = q.trim().toLowerCase(); if (!s) return [];
    BPCL load payment → PVBG's BPCL SOA (Agastian's SOA line of the same payment joins it); cash given to PVBG → PVBG "Money from Sir".
    Money from PVBG comes here by itself, so the income side shows what came, not a form. */
 const BGP = {HO: 'Main Office', PC: 'Pichatur', VJ: 'Vijayapuram'};
+const BGP3 = {HO: ['Main Office', 'ప్రధాన కార్యాలయం', 'தலைமை அலுவலகம்'], PC: ['Pichatur', 'పిచ్చాటూరు', 'பிச்சாட்டூர்'], VJ: ['Vijayapuram', 'విజయపురం', 'விஜயபுரம்']};
+/* receipts (Prem 12 Dec 11:18 am): a photo (made smaller) or a PDF, kept in the private prs-receipts folder – only Sir sees them */
+async function rcShrink(file) {
+  const img = await new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = u; });
+  const w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, 1800 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.82));
+  return {blob, ext: 'jpg', type: 'image/jpeg', url: URL.createObjectURL(blob), name: 'receipt.jpg'}; }
+async function rcAdd(list) { const f = S.f; if (!f) return; f.rc = f.rc || [];
+  for (const x of list) { if (f.rc.length >= 4) { toast('At most 4 receipt files.'); break; }
+    if (x.type === 'application/pdf' || /\.pdf$/i.test(x.name || '')) { if (x.size > 7.5e6) { toast('This PDF is too big (over 7 MB). Please send a photo or screenshot.'); continue; } f.rc.push({blob: x, ext: 'pdf', type: 'application/pdf', name: x.name || 'receipt.pdf'}); }
+    else { try { f.rc.push(await rcShrink(x)); } catch (e) { toast('Could not read the photo. Please choose it again.'); } } }
+  render(true); }
+async function rcUpload(day, files) { const t = await token(), out = [];
+  for (const x of files) { const path = `${session.uid}/bg/${day}-${Math.random().toString(36).slice(2, 10)}.${x.ext}`;
+    const r = await fetch(`${SB}/storage/v1/object/prs-receipts/${path}`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': x.type, 'x-upsert': 'false'}, body: x.blob});
+    if (!r.ok) throw new Error('The receipt did not upload. Check the internet and try again.'); out.push(path); }
+  return out; }
+async function rcUrl(path) { const t = await token();
+  const r = await fetch(`${SB}/storage/v1/object/sign/prs-receipts/${path}`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'}, body: JSON.stringify({expiresIn: 600})});
+  const j = await r.json().catch(() => null); if (!r.ok || !j || !(j.signedURL || j.signedUrl)) throw new Error('Could not open the receipt.'); return `${SB}/storage/v1${j.signedURL || j.signedUrl}`; }
+const rcThumbs = (list, rm) => list.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${list.map((x, i) => `<div style="position:relative;width:84px;height:84px;border:1.5px solid var(--gl);border-radius:10px;background:#fff;display:grid;place-items:center;overflow:hidden">
+  ${x.ext === 'pdf' ? '<b style="color:var(--red)">PDF</b>' : `<img src="${x.url}" alt="" style="width:100%;height:100%;object-fit:cover">`}${rm ? `<button data-act="rcrm" data-i="${i}" aria-label="Take it out" style="position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:26px;height:26px;background:#fff;color:var(--red);font-weight:700">✕</button>` : ''}</div>`).join('')}</div>` : '';
+// the WhatsApp message to the people (Management style: "Dear <name>," … signed Management – P.V. Bharatgas), in each person's language
+const T3 = (L, en, te, ta) => L === 'ta' ? ta : L === 'en' ? en : te;
+function bgMsg(D, p) { const L = p ? p.lang : 'te', amt = rs(D.amt), day = D.day.split('-').reverse().join('-'), name = p ? p.name : 'all', pl = BGP3[D.place] || BGP3.HO;
+  const lines = D.what === 'bpcl'
+    ? [T3(L, 'BPCL load payment made:', 'BPCL లోడ్ చెల్లింపు చేశాము:', 'BPCL லோடு கட்டணம் செலுத்தப்பட்டது:'), T3(L, 'Amount', 'మొత్తం', 'தொகை') + ': ' + amt, T3(L, 'Date', 'తేదీ', 'தேதி') + ': ' + day,
+       D.ref ? 'UTR: ' + D.ref : '', D.note ? T3(L, 'Note', 'గమనిక', 'குறிப்பு') + ': ' + D.note : '', '',
+       !p || p.soa ? T3(L, 'It is in the PVBG app (BPCL SOA). When the BPCL SOA comes, please enter this payment from it – the app joins it with this one.',
+         'ఇది PVBG యాప్‌లో (BPCL SOA) నమోదైంది. BPCL SOA వచ్చినప్పుడు దాని నుండి ఈ చెల్లింపును నమోదు చేయండి – యాప్ దీనితో కలుపుతుంది.',
+         'இது PVBG செயலியில் (BPCL SOA) பதிவு செய்யப்பட்டுள்ளது. BPCL SOA வந்ததும் அதிலிருந்து இந்தக் கட்டணத்தைப் பதிவு செய்யவும் – செயலி இதனுடன் இணைக்கும்.')
+         : T3(L, 'For your information.', 'మీ సమాచారం కోసం.', 'உங்கள் தகவலுக்காக.')]
+    : [T3(L, `${amt} cash has been given to ${pl[0]} today (Money from Sir).`, `ఈ రోజు ${pl[1]} కి ${amt} నగదు ఇచ్చాము (Money from Sir).`, `இன்று ${pl[2]}-க்கு ${amt} பணம் கொடுக்கப்பட்டது (Money from Sir).`),
+       D.note ? T3(L, 'Note', 'గమనిక', 'குறிப்பு') + ': ' + D.note : '', '',
+       T3(L, `It is entered in the PVBG app – please count it and keep it with the ${pl[0]} cash.`, `ఇది PVBG యాప్‌లో నమోదైంది – లెక్కించి ${pl[1]} నగదులో ఉంచండి.`, `இது PVBG செயலியில் பதிவு செய்யப்பட்டுள்ளது – எண்ணிப் பார்த்து ${pl[2]} பணத்துடன் வைக்கவும்.`)];
+  return [`Dear ${name},`, '', ...lines.filter((x, i, a) => x !== '' || a[i - 1] !== ''), '', T3(L, 'Thank you,', 'ధన్యవాదాలు,', 'நன்றி,'), T3(L, 'Management', 'యాజమాన్యం', 'நிர்வாகம்'), 'P.V. Bharatgas'].join('\n'); }
+const waTo = (mob, t) => 'https://wa.me/' + (mob ? '91' + String(mob).replace(/\D/g, '').slice(-10) : '') + '?text=' + encodeURIComponent(t);
+V.bgdone = () => { const D = S.bgDone; if (!D) return V.home();
+  const canShare = !!(navigator.canShare && D.rc.length && (() => { try { return navigator.canShare({files: D.rc.map(x => new File([x.blob], x.name, {type: x.type}))}); } catch (e) { return false; } })());
+  return bar('Saved ✓ · సేవ్ అయింది', D.what === 'bpcl' ? 'BPCL load payment' : 'Cash given to PVBG', 'home') + `<div class="pad"><div class="card">
+    <h2>${D.what === 'bpcl' ? 'BPCL load payment' : 'Cash given to ' + esc((BGP3[D.place] || BGP3.HO)[0])} · ${rs(D.amt)}</h2>
+    <div class="kv"><span>Date</span><b>${esc(dayTxt(D.day, 1))}</b></div>${D.ref ? `<div class="kv"><span>UTR</span><b>${esc(D.ref)}</b></div>` : ''}
+    <p class="note" style="margin:8px 0 0">${D.what === 'bpcl' ? 'It is in PVBG’s BPCL SOA and in your statement as “To PVBG – Paid to BPCL”.' : 'It is in PVBG as “Money from Sir” and in your statement.'}${D.rc.length ? ' The receipt is kept with it.' : ''}</p>
+    ${rcThumbs(D.rc, false)}</div>
+    <div class="card"><h2>Tell the people · తెలియజేయండి</h2>
+      ${D.people.length ? D.people.map(p => `<a class="btn" style="background:#1faa59;margin-top:8px" href="${esc(waTo(p.mobile, bgMsg(D, p)))}" target="_blank" rel="noopener" data-out="1">💬 ${esc(p.name)} <small style="font-weight:400">· ${esc(p.why)}</small></a>`).join('') : '<p class="note" style="margin:0">No one with a mobile number for this.</p>'}
+      ${canShare ? `<button class="btn ghost" data-act="bgshare">📎 Share with the receipt (WhatsApp, any person or group)</button>` : ''}
+      <a class="btn ghost" href="${esc(waTo('', bgMsg(D, null)))}" target="_blank" rel="noopener" data-out="1">👥 A group / someone else</a>
+      <p class="note" style="margin:8px 0 0">WhatsApp opens with the message written in their language – you press send.${D.rc.length && !canShare ? ' To send the receipt too, attach it in WhatsApp.' : ''}</p>
+      <details style="margin-top:8px"><summary class="note">See the message</summary><pre style="white-space:pre-wrap;font:inherit;font-size:14px;margin:6px 0 0">${esc(bgMsg(D, D.people[0] || null))}</pre></details></div>
+    <button class="btn" data-act="bgok">Done · సరే</button></div>`; };
+V.rcpt = () => { const R = S.rcpt || {};
+  return bar('Receipt · రసీదు', R.title || '', R.back || 'stmt') + `<div class="pad"><div class="card"><h2>${esc(R.title || '')}</h2>
+    ${(R.urls || []).map(u => u.pdf ? `<a class="btn ghost" href="${esc(u.url)}" target="_blank" rel="noopener" data-out="1">Open the PDF receipt</a>` : `<a href="${esc(u.url)}" target="_blank" rel="noopener" data-out="1"><img src="${esc(u.url)}" alt="Receipt" style="width:100%;border-radius:10px;margin-top:8px;border:1px solid var(--rowl)"></a>`).join('') || '<p class="note">Loading…</p>'}
+    <p class="note" style="margin-top:10px">This line comes from the PVBG app. To change it, change it in PVBG.</p></div></div>`; };
 const bgHeadOpt = f => !(f.sec) ? `<option value="__bg" ${f.head === '__bg' ? 'selected' : ''}>Bharatgas (PVBG) · భారత్‌గ్యాస్</option>` : '';
 function bgForm(f) {
   const inn = f.kind === 'in', w = f.bgw || 'bpcl', a = +f.amt > 0 ? +f.amt : 0;
@@ -368,6 +424,8 @@ function bgForm(f) {
     ${w === 'bpcl' ? `<label for="fref">Bank reference / UTR <span class="te">(optional)</span></label><input id="fref" maxlength="60" placeholder="from the bank message" value="${esc(f.ref || '')}">`
       : `<label>Given at · ఎక్కడ</label><div class="seg" style="margin:0">${Object.entries(BGP).map(([k, n]) => `<button data-act="bgwhere" data-v="${k}" class="${(f.bgp || 'HO') === k ? 'on' : ''}">${n}</button>`).join('')}</div>`}
     <label for="fnote">Note <span class="te">(optional)</span></label><input id="fnote" maxlength="200" placeholder="e.g. Load of 12 Dec" value="${esc(f.note || '')}">
+    <label>Receipt · రసీదు <span class="te">(optional – photo, screenshot or PDF)</span></label>
+    <input id="rcin" type="file" accept="image/*,application/pdf" multiple hidden><button class="btn ghost" style="margin-top:0" data-act="rcpick">📎 ${(f.rc || []).length ? 'Add another' : 'Add the receipt'} · రసీదు జతచేయండి</button>${rcThumbs(f.rc || [], true)}
     <div class="hint">${w === 'bpcl' ? 'It goes into PVBG’s BPCL SOA now and shows here as “To PVBG – Paid to BPCL”. When Agastian enters the same payment from the SOA, it joins this one – it is never counted twice.'
       : 'It goes into PVBG as “Money from Sir” at that place – the cash there goes up, and it shows here as “To PVBG – Money from Sir”.'}</div>
     <div id="ferr" class="err"></div>
@@ -665,6 +723,7 @@ function keepForm() { const f = S.f; if (!f || (S.view !== 'add' && S.view !== '
   if (g('fn') !== undefined) f.nameQ = g('fn'); if (g('fnh') !== undefined) f.newHead = g('fnh'); if (g('fns') !== undefined) f.newSub = g('fns'); if (g('fcut') !== undefined) f.cut = g('fcut');
   if (f.padd) { S.pa = S.pa || {}; ['n', 'm', 'p', 's'].forEach(k => { const v = g('pa_' + k); if (v !== undefined) S.pa[{n: 'name', m: 'mobile', p: 'place', s: 'salary'}[k]] = v; }); } return f; }
 function wire() {
+  const ri = $('#rcin'); if (ri) ri.onchange = () => { keepForm(); const l = [...(ri.files || [])]; ri.value = ''; if (l.length) rcAdd(l); };
   const fh = $('#fh'); if (fh) fh.onchange = () => { keepForm(); S.f.head = fh.value; S.f.sub = ''; render(true); };
   const fs = $('#fs'); if (fs) fs.onchange = () => { keepForm(); S.f.sub = fs.value; render(true); };
   const fa = $('#fa'); if (fa) fa.oninput = () => { S.f.amt = fa.value; const b = $('#balbox'); if (b) b.innerHTML = balBox(); };
@@ -736,7 +795,11 @@ document.addEventListener('click', async ev => {
     case 'pickgo': { const f = $('#pf').value, to = $('#pt').value; if (!f || !to || f > to) return toast('Choose the From and To dates (From before To).');
       S.pick = {from: f, to}; return (d.for === 'bgp' ? loadBg() : d.for === 'perp' ? loadPer() : loadSt()).then(() => render(true)).catch(e => toast(e.message)); }
     case 'stf': S.stF = d.v; return render(true);
-    case 'bginfo': return toast('This line comes from the PVBG app. To change it, change it in PVBG.');
+    case 'bginfo': { const id = d.id, back = ['home', 'sec', 'person'].includes(S.view) ? S.view : 'stmt', row = t.closest('.ln'), title = row ? (row.querySelector('.p b') || {}).textContent || '' : '';
+      let files = []; try { files = id ? await rpc('prs_receipts_for', {p_ref: id}) : []; } catch (e) {}
+      if (!files || !files.length) return toast('This line comes from the PVBG app. To change it, change it in PVBG.');
+      S.rcpt = {title, back, urls: []}; go('rcpt');
+      try { S.rcpt.urls = await Promise.all(files.map(async p => ({url: await rcUrl(p), pdf: /\.pdf$/i.test(p)}))); } catch (e) { toast(e.message); } return render(true); }
     case 'appinfo': return toast('This was paid in the School / Girls Home app (Salary & advances). To change it, change it there.');
     case 'fpart': keepForm(); S.f.part = d.v; return render(true);
     case 'namenew': { keepForm(); const nm = d.n, have = (S.L.names || []).find(x => x.name.toLowerCase() === nm.toLowerCase());
@@ -813,12 +876,20 @@ document.addEventListener('click', async ev => {
     case 'fhow': keepForm(); S.f.how = S.f.how === d.v ? null : d.v; return render(true);
     case 'bgwhat': keepForm(); S.f.bgw = d.v; return render(true);
     case 'bgwhere': keepForm(); S.f.bgp = d.v; return render(true);
+    case 'rcpick': { keepForm(); const i = $('#rcin'); if (i) i.click(); return; }
+    case 'rcrm': { keepForm(); S.f.rc.splice(+d.i, 1); return render(true); }
     case 'bgsave': { const f = keepForm(), amt = +f.amt, w = f.bgw || 'bpcl';
       if (!f.day) return err('Choose the date.'); if (!(amt > 0)) return err('Write the amount in rupees.');
-      t.disabled = true;
-      try { await rpc('prs_bg_pay', {p_what: w === 'bpcl' ? 'bpcl' : 'funds', p_day: f.day, p_amount: amt, p_ref: (f.ref || '').trim() || null, p_note: (f.note || '').trim() || null, p_branch: f.bgp || 'HO', p_mode: 'cash'});
-        toast((w === 'bpcl' ? 'BPCL load payment' : 'Cash to PVBG') + ' saved ✓ ' + rs(amt) + ' · PVBG has it too'); S.f = null; S.st = null; await home(true); }
-      catch (e) { err(e.message); t.disabled = false; } return; }
+      t.disabled = true; t.textContent = (f.rc || []).length ? 'Saving the receipt…' : 'Saving…';
+      try { const rc = f.rc || [], files = rc.length ? await rcUpload(f.day, rc) : null, what = w === 'bpcl' ? 'bpcl' : 'funds', place = f.bgp || 'HO';
+        await rpc('prs_bg_pay2', {p_what: what, p_day: f.day, p_amount: amt, p_ref: (f.ref || '').trim() || null, p_note: (f.note || '').trim() || null, p_branch: place, p_mode: 'cash', p_files: files});
+        const people = await rpc('prs_bg_people', {p_what: what, p_branch: place}).catch(() => []);
+        S.bgDone = {what, amt, day: f.day, ref: (f.ref || '').trim(), note: (f.note || '').trim(), place, rc, people: people || []}; S.f = null; S.st = null;
+        toast((w === 'bpcl' ? 'BPCL load payment' : 'Cash to PVBG') + ' saved ✓ ' + rs(amt)); loadHome().catch(() => {}); return go('bgdone', true); }
+      catch (e) { err(e.message); t.disabled = false; t.textContent = 'Save · సేవ్'; } return; }
+    case 'bgshare': { const D = S.bgDone; if (!D) return;
+      try { await navigator.share({files: D.rc.map(x => new File([x.blob], x.name, {type: x.type})), text: bgMsg(D, null)}); } catch (e) { if (e && e.name !== 'AbortError') toast('Could not open sharing. Use the WhatsApp buttons.'); } return; }
+    case 'bgok': S.bgDone = null; return home(true);
     case 'namepick': { keepForm(); const n = S.L.names.find(x => x.id === d.id); S.f.nameId = n.id; S.f.nameTxt = n.name; S.f.nameQ = ''; return render(true); }
     case 'nameclr': keepForm(); S.f.nameId = null; S.f.nameTxt = ''; render(true); { const n = $('#fn'); if (n) n.focus(); } return;
     case 'nameadd': { keepForm(); const nm = (S.f.nameQ || '').trim(); if (!nm) return; t.disabled = true;
