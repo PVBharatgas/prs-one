@@ -310,7 +310,7 @@ V.stmt = () => {
 };
 
 V.bg = () => {
-  const B = S.bg, head = bar('Bharatgas Account', 'PR ↔ BG · same as PVBG’s Prem’s account', 'home') + `<div class="pad">${periodSeg(S.bgP, 'bgp')}`;
+  const B = S.bg, head = bar('Bharatgas Account', 'PR ↔ BG · same as PVBG’s Sir’s account', 'home') + `<div class="pad">${periodSeg(S.bgP, 'bgp')}`;
   if (!B) return head + loading() + '</div>';
   const ow = oweTxt(B.closing);
   return head + `<div class="card" style="text-align:center"><div class="note">${esc(ow[0])} · ${esc(dayTxt(B.to, 1))}</div><div style="font-size:28px;font-weight:800">${ow[1]}</div></div>
@@ -435,7 +435,7 @@ V.open = () => {
     <div id="terr" class="err"></div><button class="btn" data-act="todaysave">Work out the opening</button></div></div>`;
 };
 
-V.no = () => `<div class="bar"><a href="${HOME}" data-out="1">‹ PRs One</a><h1>PRs Account</h1></div><div class="pad"><div class="card"><h2>Only Prem uses the PRs Account.</h2><a class="btn" href="${HOME}" data-out="1">Back to PRs One</a></div></div>`;
+V.no = () => `<div class="bar"><a href="${HOME}" data-out="1">‹ PRs One</a><h1>PRs Account</h1></div><div class="pad"><div class="card"><h2>The PRs Account is only for Sir.</h2><a class="btn" href="${HOME}" data-out="1">Back to PRs One</a></div></div>`;
 
 
 /* ---------- loans ---------- */
@@ -555,7 +555,7 @@ const hRow = x => `<div class="ln ${x.cancelled ? 'x' : ''}"><div class="d"><b>$
 V.hhome = () => { const H = S.HH, head = hBar('Sir’s expenses', 'సార్ ఖర్చులు' + (H ? ' · ' + esc(H.name) : ''));
   if (!H) return head + `<div class="pad">${loading()}</div>`;
   return head + `<div class="pad">
-    <p class="note" style="margin-top:0">Enter the payments Prem sends you. Only you and Prem see these entries. A wrong entry can be cancelled the same day; after that ask Prem.</p>
+    <p class="note" style="margin-top:0">Enter the payments Sir sends you. Only you and Sir see these entries. A wrong entry can be cancelled the same day; after that ask Sir.</p>
     <button class="btn outb" data-act="hnewexp" style="margin-top:0">${IC('minus', 20)} Expense · ఖర్చు</button>
     ${H.history ? `<button class="btn ghost" data-act="histnew">+ Old loan payment (before ${esc(dmy(H.start))})</button>` : ''}
     <div class="card" style="padding:4px 12px;margin-top:14px"><h2 style="margin:10px 0 2px">My entries · నా నమోదులు <span class="te">last 30 days</span></h2>
@@ -586,7 +586,7 @@ function report(which, fmt) {
     return {title: 'PRs Account – Statement', sub: `${dmy(T.from)} to ${dmy(T.to)} · Income ${rs(T.total_in)} · Payments ${rs(T.total_out)} · Closing ${rs(T.closing)}`, file: `PRs Account statement ${T.from} to ${T.to}`, sheet: 'Statement',
       sections: [{cols: [{h: 'Date', w: 22}, {h: 'Particulars', w: 92}, {h: 'Income', w: 24, a: 'r'}, {h: 'Debit', w: 24, a: 'r'}, {h: 'Balance', w: 26, a: 'r'}], rows, bold: [0, rows.length - 1],
         foot: ['', 'Total', money(T.total_in), money(T.total_out), '']}],
-      notes: ['[PVBG] lines come from the PVBG app (Prem’s account). A line with the same amount in Income and Debit was paid by PVBG for you.', 'Cancelled entries are left out.']}; }
+      notes: ['[PVBG] lines come from the PVBG app (Sir’s account). A line with the same amount in Income and Debit was paid by PVBG for you.', 'Cancelled entries are left out.']}; }
   if (which === 'loan') { const l = S.loan, rows = [...l.months].map(m => [monShort(m.month), money(m.bf) || (fmt === 'pdf' ? '0' : 0), money(m.interest), money(m.total), money(m.paid), balv(m.balance)]);
     const hist = l.history.filter(h => !h.cancelled).map(h => [dmy(h.day), HK[h.kind], money(h.amount), h.note || '']);
     return {title: 'Loan – ' + l.name, sub: `${KIND[l.kind]} · ${intTxt(l)} · due on the ${ordinal(l.due_day)} · loan owed now ${rs(l.principal_now)} · interest due now ${rs(l.interest_due)}`, file: 'Loan ' + l.name + ' ' + today(), sheet: 'Loan',
@@ -605,11 +605,11 @@ function report(which, fmt) {
       sections: [{cols: [{h: 'Date', w: 24}, {h: 'Account', w: 32}, {h: 'Purpose – person', w: 70}, {h: 'Note', w: 40}, {h: 'Amount', w: 26, a: 'r'}], rows, foot: ['', '', 'Total', '', money(O.total)]}]}; }
   const B = S.bg, rows = [[dmy(B.from), 'Balance brought forward', '', '', balv(B.before)]];
   B.lines.forEach(x => rows.push([dmy(x.day), x.particulars + (x.sub ? ' – ' + x.sub : ''), money(x.bg_to_pr), money(x.pr_to_bg), balv(x.bal)]));
-  rows.push([dmy(B.to), 'Balance (plus = Prem owes PVBG)', '', '', balv(B.closing)]);
+  rows.push([dmy(B.to), 'Balance (plus = Sir owes PVBG)', '', '', balv(B.closing)]);
   return {title: 'Bharatgas Account – PR ↔ BG', sub: `${dmy(B.from)} to ${dmy(B.to)} · ${oweTxt(B.closing).join(' ')}`, file: `Bharatgas Account ${B.from} to ${B.to}`, sheet: 'Bharatgas Account',
     sections: [{cols: [{h: 'Date', w: 22}, {h: 'Particulars', w: 92}, {h: 'BG → PR', w: 24, a: 'r'}, {h: 'PR → BG', w: 24, a: 'r'}, {h: 'Balance', w: 26, a: 'r'}], rows, bold: [0, rows.length - 1],
       foot: ['', 'Total', money(B.total_bg_to_pr), money(B.total_pr_to_bg), '']}],
-    notes: ['The same lines as PVBG’s Prem’s account. BG → PR: money from PVBG to Prem. PR → BG: Prem’s money to PVBG.']};
+    notes: ['The same lines as PVBG’s Sir’s account. BG → PR: money from PVBG to Sir. PR → BG: Sir’s money to PVBG.']};
 }
 
 /* ---------- moving between screens ---------- */

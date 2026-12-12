@@ -374,7 +374,7 @@ const bar = (t, sub, back) => `<div class="bar">${back === 'out' ? `<a href="${H
 const ln = (attrs, main, subs, right, dim) => `<button class="ln${dim ? ' dim' : ''}" ${attrs}><span class="p"><b>${esc(main)}</b>${(subs || []).filter(Boolean).length ? `<small>${(subs || []).filter(Boolean).map(esc).join(' · ')}</small>` : ''}</span>${right ? `<span class="a">${right}</span>` : ''}</button>`;
 const dlRow = (w, label) => `<div class="dl"><span>${esc(label || 'Download')}</span><button data-act="dl" data-w="${w}" data-f="pdf">PDF</button><button data-act="dl" data-w="${w}" data-f="xlsx">Excel</button></div>`;
 
-V.no = () => bar('PRs One', '', 'out') + `<div class="pad"><div class="card"><h2>Only Prem</h2><p class="note">The departments are only for Prem.</p><a class="btn" href="${HOME}" data-out="1">Back to PRs One</a></div></div>`;
+V.no = () => bar('PRs One', '', 'out') + `<div class="pad"><div class="card"><h2>Only for Sir</h2><p class="note">The departments are only for Sir.</p><a class="btn" href="${HOME}" data-out="1">Back to PRs One</a></div></div>`;
 V.bad = () => bar('PRs One', '', 'out') + `<div class="pad"><div class="card"><h2>Department not found</h2><a class="btn" href="${HOME}" data-out="1">Back to PRs One</a></div></div>`;
 
 V.home = () => {
