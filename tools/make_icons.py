@@ -305,7 +305,47 @@ def prs_account():
     sparkle(c, 190, 240, 30); sparkle(c, 840, 250, 22); sparkle(c, 860, 600, 13)
     save(s, 'prs-account')
 
+# ---------------- PVBG: gold LPG cylinder with a burner flame (PRs One tile only; the PVBG app keeps its own logo) ----------------
+def pvbg():
+    s, c = new(); glow(c, 470, 520, 420, .34); glow(c, 790, 600, 190, .5)
+    cx, hw = 452, 158
+    def foot(c): rrect(c, cx - hw + 18, 812, 2 * hw - 36, 58, 16)
+    paint(c, foot, 812, 870, grad=dark_gold(812, 870))
+    def body(c):
+        c.move_to(cx - hw, 796); c.line_to(cx - hw, 430); c.curve_to(cx - hw, 342, cx - 84, 318, cx, 318); c.curve_to(cx + 84, 318, cx + hw, 342, cx + hw, 430)
+        c.line_to(cx + hw, 796); c.curve_to(cx + hw, 850, cx - hw, 850, cx - hw, 796); c.close_path()
+    paint(c, body, 318, 846, grad=gold(318, 846, cx - hw, cx + hw))
+    # soft shine down the left side
+    c.save(); body(c); c.clip(); g = cairo.LinearGradient(cx - hw, 0, cx + hw, 0)
+    g.add_color_stop_rgba(0, 1, 1, 1, 0); g.add_color_stop_rgba(.2, 1, .98, .88, .38); g.add_color_stop_rgba(.34, 1, 1, 1, 0); c.set_source(g); c.paint(); c.restore()
+    for y in (470, 760):
+        c.move_to(cx - hw + 4, y); c.curve_to(cx - 60, y + 14, cx + 60, y + 14, cx + hw - 4, y); c.set_source_rgba(.45, .28, .05, .42); c.set_line_width(7); c.stroke()
+    # shroud with the handle hole, valve inside
+    def shroud(c): rrect(c, cx - 104, 186, 208, 164, 34)
+    paint(c, shroud, 186, 350)
+    cut(c, lambda c: rrect(c, cx - 66, 214, 132, 62, 26))
+    paint(c, lambda c: rrect(c, cx - 22, 250, 44, 40, 8), 250, 290, shadow=False, grad=dark_gold(250, 290))
+    # PV on the body
+    c.select_font_face('Lora', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); c.set_font_size(196)
+    xb, yb, w, h, xa, ya = c.text_extents('PV'); x = cx - w / 2 - xb; y = 690
+    c.move_to(x + 3, y + 5); c.text_path('PV'); c.set_source_rgba(1, .95, .75, .5); c.fill()
+    c.move_to(x, y); c.text_path('PV'); c.set_source_rgb(*hx(GREEN_CUT)); c.fill()
+    # burner flame
+    fx, fb = 790, 742
+    def flame(c, k=1.0):
+        c.move_to(fx, fb); c.curve_to(fx - 112 * k, fb - 10, fx - 118 * k, fb - 150 * k, fx - 40 * k, fb - 236 * k)
+        c.curve_to(fx - 34 * k, fb - 170 * k, fx - 4 * k, fb - 150 * k, fx + 8 * k, fb - 178 * k)
+        c.curve_to(fx + 18 * k, fb - 236 * k, fx + 4 * k, fb - 268 * k, fx + 30 * k, fb - 306 * k)
+        c.curve_to(fx + 120 * k, fb - 214 * k, fx + 120 * k, fb - 20, fx, fb); c.close_path()
+    paint(c, flame, fb - 306, fb)
+    g = cairo.LinearGradient(0, fb - 180, 0, fb); g.add_color_stop_rgba(0, 1, .99, .9, .95); g.add_color_stop_rgba(1, 1, .9, .62, .9)
+    c.save(); c.translate(fx, fb); c.scale(.5, .5); c.translate(-fx, -fb); flame(c); c.restore(); c.set_source(g); c.fill()
+    def burner(c): rrect(c, fx - 96, fb + 8, 192, 30, 12)
+    paint(c, burner, fb + 8, fb + 38, grad=dark_gold(fb + 8, fb + 38))
+    sparkle(c, 176, 250, 30); sparkle(c, 860, 262, 20); sparkle(c, 170, 620, 13)
+    save(s, 'pvbg-gold')
+
 which = sys.argv[1:] or ['all']
-for name, fn in (('head-office', head_office), ('social-workers', social), ('medical-camps', medical), ('higher-education', higher_edu), ('nyss', nyss), ('pv-family', pv_family), ('pmn', pmn), ('finance', finance), ('prs-account', prs_account)):
+for name, fn in (('head-office', head_office), ('social-workers', social), ('medical-camps', medical), ('higher-education', higher_edu), ('nyss', nyss), ('pv-family', pv_family), ('pmn', pmn), ('finance', finance), ('prs-account', prs_account), ('pvbg-gold', pvbg)):
     if 'all' in which or name in which: fn()
 print('ok')

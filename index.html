@@ -43,12 +43,9 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sa
 .sb span{font-size:14px;font-weight:700;line-height:1.15;text-align:center}.sb small{font-size:12px;color:var(--mute);line-height:1.15;text-align:center}
 .sb.later{opacity:.55}.sb.later i{background:none;border:1.5px dashed #9aa4b8}
 .sec-green{--sc:#0f5132;--sbg:#e2f4e8}.sec-grey{--sc:#9aa4b8;--sbg:#eceff4}
-.t-pvbg i{background:#fdf300}.t-acc i{background:#e2f4e8}.t-home i{background:#fde7ef}.t-school i{background:#e3ecfb}
+.t-acc i{background:#e2f4e8}.t-home i{background:#fde7ef}.t-school i{background:#e3ecfb}
 .sb i.pic{background:none;border-radius:0}.sb i.pic img{width:62px;height:62px;border-radius:14px;display:block;box-shadow:0 2px 6px rgba(0,0,0,.18)}
-.dlogo{display:block;width:132px;height:132px;margin:8px auto 10px;border-radius:30px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
-.dhead{text-align:center;margin:0 0 12px}.dhead h2{margin:0;font-size:22px}.dhead p{margin:2px 0 0;color:var(--mute)}
-.dlink{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0 0;text-decoration:none;color:var(--ink);font-weight:700}
-.dlink img{width:44px;height:44px;border-radius:11px;flex:none}.dlink small{display:block;font-weight:400;color:var(--mute);font-size:13px}.dlink em{margin-left:auto;font-style:normal;color:var(--mute);font-size:22px}
+.sb small.late{color:var(--red);font-weight:700}.sb small.soon2{color:#8a5a00;font-weight:700}
 .slogo{display:block;width:180px;height:auto;aspect-ratio:608/643;margin:6px auto 14px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.2))}
 .btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:700;font-size:17px;min-height:52px;background:var(--hd);color:#fff;margin-top:16px;text-align:center;text-decoration:none}
 .btn.gold{background:var(--gold);color:#111}.btn.ghost{background:#fff;color:var(--hd);border:1px solid var(--hd)}
@@ -189,38 +186,29 @@ const IC = (() => {
   };
   return (n, s = 30) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;vertical-align:-.2em">${P[n] || ''}</svg>`;
 })();
-// Prem's departments (12 Dec 2026). Each opens its own page until its app is built; links go to what is already there.
+// Prem's departments (12 Dec 2026). Each one is its own app at ./dept/?d=<key> (Staff, Works, Dates and its own lists).
+const DEPT_URL = './dept/?d=';
 const DEPTS = [
-  {k: 'office', icon: 'head-office', name: 'Head Office', te: 'ప్రధాన కార్యాలయం', tag: 'Pichatur · the main office', acc: [['office', 'Head Office payments', 'PRs Account › Head Office']],
-    will: ['Staff list, attendance and leave', 'Office expenses and petty cash', 'Letters in and out, orders and documents', 'Registrations and renewals', 'Visitors and meetings', 'Tasks for staff, with follow-up']},
-  {k: 'social', icon: 'social-workers', name: 'Social Workers', te: 'సామాజిక కార్యకర్తలు', tag: 'Our social workers in the villages', acc: [['social', 'Social workers list, salaries and advances', 'PRs Account › Social Workers']],
-    will: ['The list of social workers – villages and mobiles', 'Monthly salaries and advances (already in the PRs Account)', 'Their work: visits, families helped, meetings', 'Monthly reports with photos', 'Attendance at meetings']},
-  {k: 'medical', icon: 'medical-camps', name: 'Medical Camps Team', te: 'వైద్య శిబిరాల బృందం', tag: 'Camps in villages and tribal areas', acc: [['medical', 'Medical Team payments', 'PRs Account › Medical Team']],
-    will: ['Team members and their duties', 'Camp calendar – villages, dates, doctors', 'People seen, referred and operated', 'Camp expenses and bills', 'Photos and reports for donors']},
-  {k: 'higher', icon: 'higher-education', name: 'Higher Education', te: 'ఉన్నత విద్య', tag: 'Girls in college and courses', acc: [],
-    will: ['Each student – course, college, year', 'Fees paid and due, with receipts', 'Sponsors and what each one supports', 'Marks, attendance and progress', 'Documents and certificates', 'Reports to sponsors']},
-  {k: 'nyss', icon: 'nyss', name: 'NYSS', te: 'నెహ్రూ యువజన సేవా సంఘం', tag: 'Nehru Yuvajana Seva Sangham', acc: [],
-    will: ['Projects and donors', 'Funds received and used', 'Accounts, audit and returns', 'Registrations and renewals', 'Reports and photos for donors', 'Meetings and minutes']},
-  {k: 'pvfamily', icon: 'pv-family', name: 'PV Family', te: 'పీవీ కుటుంబం', tag: 'The PV family', acc: [['family', 'Family payments', 'PRs Account › Family']],
-    will: ['Family members and important dates', 'Family expenses', 'Documents and property papers', 'Reminders']},
-  {k: 'pmn', icon: 'pmn', name: 'PMN', te: 'మా కుటుంబం', tag: 'Ours', acc: [['family', 'Family payments (PMN – ours)', 'PRs Account › Family']],
-    will: ['Home expenses', 'Bills, documents and important dates', 'Savings and reminders']},
-  {k: 'finance', icon: 'finance', name: 'Finance', te: 'ఆర్థికం', tag: 'Loans and interest', acc: [['loans', 'Lenders, monthly interest and balances', 'PRs Account › Loans']],
-    will: ['Lenders and loans (already in the PRs Account)', 'Monthly interest – due dates and reminders', 'Payments and balances', 'Bank accounts and EMIs', 'A monthly summary']}];
-V.dept = () => { const D = DEPTS.find(x => x.k === S.dept) || DEPTS[0];
-  return `<div class="bar"><button data-go="home">‹ Back</button><h1>${esc(D.name)}<small>${esc(D.te)} · being set up</small></h1></div>${offline()}
-  <div class="pad"><img class="dlogo" src="icons/${D.icon}-512.png" alt=""><div class="dhead"><h2>${esc(D.name)}</h2><p>${esc(D.te)}</p><p>${esc(D.tag)}</p></div>
-    ${D.acc.length ? `<div class="card"><h2 style="margin-top:0">Ready now · ఇప్పుడు ఉన్నవి</h2>${D.acc.map(([k, t, sub]) => `<a class="dlink" href="${ACCOUNT_URL}?sec=${k}" data-pvbg="1"><img src="icon-prs-account.png" alt=""><span>${esc(t)}<small>${esc(sub)}</small></span><em>›</em></a>`).join('')}</div>` : ''}
-    <div class="card"><h2 style="margin-top:0">Being set up · ఏర్పాటు అవుతోంది</h2><p class="note" style="margin-top:0">This department will hold:</p><ul class="soon">${D.will.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
-      <p class="note">Its staff list and works are added one by one. Then it becomes its own app, like PV Schools and PV Girls Home.</p></div></div>`; };
+  {k: 'office', icon: 'head-office', name: 'Head Office', te: 'ప్రధాన కార్యాలయం'},
+  {k: 'social', icon: 'social-workers', name: 'Social Workers', te: 'సామాజిక కార్యకర్తలు'},
+  {k: 'medical', icon: 'medical-camps', name: 'Medical Camps Team', te: 'వైద్య శిబిరాల బృందం'},
+  {k: 'higher', icon: 'higher-education', name: 'Higher Education', te: 'ఉన్నత విద్య'},
+  {k: 'nyss', icon: 'nyss', name: 'NYSS', te: 'సేవా సంఘం'},
+  {k: 'pvfamily', icon: 'pv-family', name: 'PV Family', te: 'పీవీ కుటుంబం'},
+  {k: 'pmn', icon: 'pmn', name: 'PMN', te: ''},
+  {k: 'finance', icon: 'finance', name: 'Finance', te: 'ఆర్థికం'}];
+// the small line under each department tile: late first, then due soon, then open works, then staff
+const deptSub = k => { const c = S.dc && S.dc[k]; if (!c) return '';
+  return c.late ? `<small class="late">${c.late} late</small>` : c.soon ? `<small class="soon2">${c.soon} due soon</small>` : c.open ? `<small>${c.open} works open</small>`
+    : c.staff ? `<small>${c.staff} staff</small>` : c.items ? `<small>${c.items} entries</small>` : ''; };
 // The home: the header, then My Departments.
 V.home = () => {
   const first = String(S.me.name || '').trim().split(/\s+/)[0] || 'there', nf = first.length > 12 ? '18px' : first.length > 8 ? '22px' : '26px';
-  const tile = (cls, act, icon, name, te, sub, later) => `<${act.startsWith('http') || act.startsWith('.') ? `a href="${act}" data-pvbg="1"` : `button data-go="${act}"`} class="sb ${cls} ${later ? 'later' : ''}">${icon.endsWith('.png') ? `<i class="pic"><img src="${icon}" alt=""></i>` : `<i>${/^[a-z]+$/.test(icon) ? IC(icon) : icon}</i>`}<span>${name}</span><small>${te}</small>${sub ? `<small>${sub}</small>` : ''}</${act.startsWith('http') || act.startsWith('.') ? 'a' : 'button'}>`;
-  const mine = [tile('t-pvbg', PVBG_URL, 'icon-pvbg.png', 'PVBG', 'పీవీ భారత్‌గ్యాస్', '')];
+  const tile = (cls, act, icon, name, te, sub, later) => `<${act.startsWith('http') || act.startsWith('.') ? `a href="${act}" data-pvbg="1"` : `button data-go="${act}"`} class="sb ${cls} ${later ? 'later' : ''}">${icon.endsWith('.png') ? `<i class="pic"><img src="${icon}" alt=""></i>` : `<i>${/^[a-z]+$/.test(icon) ? IC(icon) : icon}</i>`}<span>${name}</span>${te ? `<small>${te}</small>` : ''}${sub ? (sub.startsWith('<') ? sub : `<small>${sub}</small>`) : ''}</${act.startsWith('http') || act.startsWith('.') ? 'a' : 'button'}>`;
+  const mine = [tile('t-pvbg', PVBG_URL, 'icon-pvbg-gold.png', 'PVBG', 'పీవీ భారత్‌గ్యాస్', '')];
   if (S.helper) mine.push(tile('t-acc', ACCOUNT_URL, 'icon-prs-account.png', 'Sir’s expenses', 'సార్ ఖర్చులు', 'Enter only · నమోదు'));
   if (isOwner()) mine.push(tile('t-home', HOME_URL, 'icon-joyful-home.png', 'PV Girls Home', 'బాలికల గృహం', 'Staff · సిబ్బంది'), tile('t-school', SCHOOL_URL, 'icon-pv-schools.png', 'PV Schools', 'పీవీ పాఠశాలలు', 'Attendance · హాజరు'), tile('t-acc', ACCOUNT_URL, 'icon-prs-account.png', 'PRs Account', 'PRs ఖాతా', 'Income · Payments'),
-    ...DEPTS.map(x => tile('t-dept', 'dept:' + x.k, 'icon-' + x.icon + '.png', x.name, x.k === 'nyss' ? 'సేవా సంఘం' : x.te, 'Setting up')));
+    ...DEPTS.map(x => tile('t-dept t-' + x.k, DEPT_URL + x.k, 'icon-' + x.icon + '.png', x.name, x.te, deptSub(x.k))));
   const later = '';
   return `<div class="hero hw"><div class="hrow"><div class="hl"><img src="prs-192.png" alt=""></div>
       <div class="hn"><b>PRs <em>One</em></b><span class="tag">One Life – Many Ways</span></div>
@@ -241,7 +229,6 @@ V.soon = () => { const [t, te, step, logo, list] = SOON[S.soon];
 function render() { $('#app').innerHTML = V[S.view](); window.scrollTo(0, 0); wire(); }
 function go(view, replace) {
   if (view.startsWith('soon-')) { S.soon = view; view = 'soon'; }
-  if (view.startsWith('dept:')) { S.dept = view.slice(5); view = 'dept'; }
   S.view = view; render();
   const st = {view: S.view, soon: S.soon};
   try { replace || view === 'home' ? history.replaceState(st, '') : history.pushState(st, ''); } catch (e) {}
@@ -261,8 +248,15 @@ async function enter() {
   await loadMe();
   if (S.me.must_change_pin) return go('newpin', true);
   // came from the PRs Account after the lock: go back there
-  { const q = new URLSearchParams(location.search); if ((isOwner() || S.helper) && q.get('next') === 'account') { touch(); location.replace(ACCOUNT_URL + (/^[a-z]+$/.test(q.get('sec') || '') ? '?sec=' + q.get('sec') : '')); return; } }
+  { const q = new URLSearchParams(location.search); if ((isOwner() || S.helper) && q.get('next') === 'account') { touch(); location.replace(ACCOUNT_URL + (/^[a-z]+$/.test(q.get('sec') || '') ? '?sec=' + q.get('sec') : '')); return; }
+    if (isOwner() && q.get('next') === 'dept' && DEPTS.some(x => x.k === q.get('d'))) { touch(); location.replace(DEPT_URL + q.get('d')); return; } }
   go('home', true);
+  if (isOwner()) loadCounts();
+}
+// the counts under the department tiles (only Prem)
+async function loadCounts() {
+  try { const t = await token(); const r = await fetch(`${SB}/rest/v1/rpc/dept_counts`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'}, body: '{}'});
+    if (!r.ok) return; S.dc = await r.json(); if (S.view === 'home') render(); } catch (e) {}
 }
 async function start() {
   const last = store.get('pvbg_active', 0);
@@ -290,7 +284,8 @@ document.addEventListener('click', async ev => {
       session = null; store.del('pvbg_session'); S.me = null; S.pinTyped = null; return go('pick', true); }
   }
 });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && session && Date.now() - store.get('pvbg_active', 0) > LOCK_MIN * 60000) start(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (session && Date.now() - store.get('pvbg_active', 0) > LOCK_MIN * 60000) return start(); if (S.view === 'home' && isOwner()) loadCounts(); });
+window.addEventListener('pageshow', e => { if (e.persisted && S.view === 'home' && isOwner()) loadCounts(); });
 window.addEventListener('online', () => S.view === 'home' && render());
 window.addEventListener('offline', () => S.view === 'home' && render());
 
