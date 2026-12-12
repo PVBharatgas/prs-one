@@ -30,6 +30,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sa
 .hero .when{font-size:13px;opacity:.8}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .split div{background:rgba(255,255,255,.1);border-radius:12px;padding:8px 6px}.split small{display:block;font-size:12px;opacity:.85}.split b{font-size:17px}
+.split b.neg{color:var(--red);background:#fff;border-radius:8px;padding:0 8px;display:inline-block}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:700;font-size:17px;min-height:52px;background:var(--hd);color:#fff;margin-top:14px;text-align:center;text-decoration:none}
 .btn.gold{background:var(--gold);color:#111}.btn.ghost{background:#fff;color:var(--hd);border:1.5px solid var(--hd)}.btn.red{background:#fff;color:var(--red);border:1.5px solid var(--red)}
@@ -197,7 +198,9 @@ V.boot = () => '<div class="bar"><h1>PRs Account<small>loading…</small></h1></
 const offline = () => navigator.onLine ? '' : '<div class="offline">No internet · ఇంటర్నెట్ లేదు</div>';
 const bar = (t, sub, back) => `<div class="bar">${back === 'prs' ? `<a href="${HOME}" data-out="1">‹ PRs One</a>` : `<button data-go="${back || 'home'}">‹ Back</button>`}<h1>${t}${sub ? `<small>${sub}</small>` : ''}</h1></div>${offline()}`;
 const loading = () => '<div class="card note">Loading… · లోడ్ అవుతోంది</div>';
-const oweTxt = v => num(v) > 0 ? ['You owe PVBG', rs(v)] : num(v) < 0 ? ['PVBG owes you', rs(-num(v))] : ['PVBG account', '₹0 – even'];
+// the PVBG balance from Sir's side (Prem 12 Dec 11:51 am): what he owes PVBG is minus and red; what PVBG owes him is plus
+const pv = v => -num(v);
+const oweTxt = v => pv(v) < 0 ? ['You owe PVBG', rs(pv(v)), 'neg'] : pv(v) > 0 ? ['PVBG owes you', rs(pv(v), true), ''] : ['PVBG account', '₹0 – even', ''];
 
 const lineRow = (x, bal) => {
   const isBg = x.src === 'bg', isApp = x.src === 'app', pair = x.kind === 'pair', amt = pair ? `<span class="zero">${rs(x.in)}</span><small>in & out</small>`
@@ -215,12 +218,12 @@ V.home = () => {
   const ow = oweTxt(H.bg_owe), own = num(H.closing) - num(H.bg_owe), recent = H.lines.slice(-6).reverse();
   return bar('PRs Account', 'PRs ఖాతా · only you see this', 'prs') + `<div class="hero">
       <div class="lbl">Balance · బ్యాలెన్స్</div><div class="big ${num(H.closing) < 0 ? 'neg' : ''}">${rs(H.closing)}</div><div class="when">${esc(dayTxt(H.to, 1))}</div>
-      <div class="split"><div><small>${ow[0]}</small><b>${ow[1]}</b></div><div><small>Your own money</small><b>${rs(own)}</b></div></div></div>
+      <div class="split"><div><small>${ow[0]}</small><b class="${ow[2]}">${ow[1]}</b></div><div><small>Your own money</small><b class="${own < 0 ? 'neg' : ''}">${rs(own)}</b></div></div></div>
     <div class="pad">
     ${noOpen ? `<div class="card" style="border-color:var(--red)!important"><h2>First: your opening balance on ${esc(dmy(L.opening.day))}</h2><p class="note" style="margin:0">Until it is written, the balance starts from ₹0.</p><button class="btn gold" data-go="open">Write the opening balance</button></div>` : ''}
     <div class="two"><button class="btn inb" data-act="new" data-k="in" style="margin-top:0">${IC('plus', 20)} Income · ఆదాయం</button><button class="btn outb" data-act="new" data-k="out" style="margin-top:0">${IC('minus', 20)} Payment · చెల్లింపు</button></div>
     <div class="sec" style="margin-top:14px"><h3>Accounts <span class="te">ఖాతాలు</span></h3><div class="sgrid">
-      <button class="sb" data-go="bg"><i class="pic"><img src="../icon-pvbg.png" alt=""></i><span>PVBG</span><small>${num(H.bg_owe) > 0 ? 'You owe ' + rs(H.bg_owe) : num(H.bg_owe) < 0 ? 'Owes you ' + rs(-num(H.bg_owe)) : 'Even'}</small></button>
+      <button class="sb" data-go="bg"><i class="pic"><img src="../icon-pvbg.png" alt=""></i><span>PVBG</span><small>${pv(H.bg_owe) < 0 ? `You owe <b class="mi">${rs(pv(H.bg_owe))}</b>` : pv(H.bg_owe) > 0 ? 'Owes you ' + rs(pv(H.bg_owe), true) : 'Even'}</small></button>
       ${((S.O && S.O.sections) || []).map(x => `<button class="sb" data-act="sec" data-k="${esc(x.key)}">${secIcon(x)}<span>${esc(x.name)}</span><small>${num(x.paid) ? rs(x.paid) : num(x.received) ? '+' + rs(x.received) : esc(x.te || '')}</small></button>`).join('')}</div>
       <p class="note" style="margin:0 6px 8px">Amounts = paid this month. Tap an account to pay or to see its months.</p></div>
     <div class="sec"><h3>My account <span class="te">నా ఖాతా</span></h3><div class="sgrid">
@@ -313,14 +316,14 @@ V.bg = () => {
   const B = S.bg, head = bar('Bharatgas Account', 'PR ↔ BG · same as PVBG’s Sir’s account', 'home') + `<div class="pad">${periodSeg(S.bgP, 'bgp')}`;
   if (!B) return head + loading() + '</div>';
   const ow = oweTxt(B.closing);
-  return head + `<div class="card" style="text-align:center"><div class="note">${esc(ow[0])} · ${esc(dayTxt(B.to, 1))}</div><div style="font-size:28px;font-weight:800">${ow[1]}</div></div>
-    <div class="tot"><div><small>BG → PR</small><b>${rs(B.total_bg_to_pr)}</b></div><div><small>PR → BG</small><b>${rs(B.total_pr_to_bg)}</b></div><div><small>Balance</small><b>${rs(B.closing)}</b></div></div>
+  return head + `<div class="card" style="text-align:center"><div class="note">${esc(ow[0])} · ${esc(dayTxt(B.to, 1))}</div><div style="font-size:28px;font-weight:800" class="${ow[2] ? 'mi' : ''}">${ow[1]}</div></div>
+    <div class="tot"><div><small>BG → PR</small><b>${rs(B.total_bg_to_pr)}</b></div><div><small>PR → BG</small><b>${rs(B.total_pr_to_bg)}</b></div><div><small>Balance</small><b class="${pv(B.closing) < 0 ? 'mi' : ''}">${rs(pv(B.closing), true)}</b></div></div>
     ${dlBar('bg')}
     <div class="card" style="padding:4px 12px">
-      <div class="ln" style="cursor:default"><div class="d"><b>${esc(D(B.from).getUTCDate())}</b>${esc(D(B.from).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short'}))}</div><div class="p"><b>Balance brought forward</b><small>Plus = you owe PVBG</small></div><div class="a">${rs(B.before)}</div></div>
+      <div class="ln" style="cursor:default"><div class="d"><b>${esc(D(B.from).getUTCDate())}</b>${esc(D(B.from).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short'}))}</div><div class="p"><b>Balance brought forward</b><small>Minus (red) = you owe PVBG</small></div><div class="a ${pv(B.before) < 0 ? 'mi' : ''}">${rs(pv(B.before))}</div></div>
       ${B.lines.map(x => `<div class="ln"><div class="d"><b>${esc(D(x.day).getUTCDate())}</b>${esc(D(x.day).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short'}))}</div>
         <div class="p"><b>${esc(x.particulars)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</div>
-        <div class="a">${num(x.bg_to_pr) ? `<span>${rs(x.bg_to_pr)}</span><small>BG → PR</small>` : `<span>${rs(x.pr_to_bg)}</span><small>PR → BG</small>`}<small>Bal ${rs(x.bal)}</small></div></div>`).join('') || '<div class="empty">No lines in these days.</div>'}
+        <div class="a">${num(x.bg_to_pr) ? `<span>${rs(x.bg_to_pr)}</span><small>BG → PR</small>` : `<span>${rs(x.pr_to_bg)}</span><small>PR → BG</small>`}<small class="${pv(x.bal) < 0 ? 'mi' : ''}">Bal ${rs(pv(x.bal))}</small></div></div>`).join('') || '<div class="empty">No lines in these days.</div>'}
     </div>
     <p class="note">BG → PR: money from PVBG to you (PhonePe and cash into ICICI, customers who paid you, For Sir payments). PR → BG: your money to PVBG (BPCL payments from ICICI, Money from Sir). To change a line, change it in the PVBG app.</p></div>`;
 };
@@ -702,9 +705,10 @@ function report(which, fmt) {
   if (which === 'olds') { const O = S.olds, rows = O.lines.filter(x => !x.cancelled).map(x => [dmy(x.day), x.sname || '', [x.sub, x.who].filter(Boolean).join(' – ') + (x.adv ? ' (advance)' : ''), x.note || '', money(x.amount)]);
     return {title: 'PRs Account – Old entries (record only)', sub: `${rows.length} entries · total ${rs(O.total)} · advances ${rs(O.adv_total)} · the main account did not change`, file: 'PRs Account old entries ' + today(), sheet: 'Old entries',
       sections: [{cols: [{h: 'Date', w: 24}, {h: 'Account', w: 32}, {h: 'Purpose – person', w: 70}, {h: 'Note', w: 40}, {h: 'Amount', w: 26, a: 'r'}], rows, foot: ['', '', 'Total', '', money(O.total)]}]}; }
-  const B = S.bg, rows = [[dmy(B.from), 'Balance brought forward', '', '', balv(B.before)]];
-  B.lines.forEach(x => rows.push([dmy(x.day), x.particulars + (x.sub ? ' – ' + x.sub : ''), money(x.bg_to_pr), money(x.pr_to_bg), balv(x.bal)]));
-  rows.push([dmy(B.to), 'Balance (plus = Sir owes PVBG)', '', '', balv(B.closing)]);
+  const B = S.bg, rb = v => { const n = pv(v); return fmt === 'pdf' ? {v: (n < 0 ? '−' : '') + plain(Math.abs(n)), c: n < 0 ? 'red' : undefined} : {v: Math.round(n * 100) / 100, c: n < 0 ? 'red' : undefined}; };
+  const rows = [[dmy(B.from), 'Balance brought forward', '', '', rb(B.before)]];
+  B.lines.forEach(x => rows.push([dmy(x.day), x.particulars + (x.sub ? ' – ' + x.sub : ''), money(x.bg_to_pr), money(x.pr_to_bg), rb(x.bal)]));
+  rows.push([dmy(B.to), 'Balance (minus = Sir owes PVBG)', '', '', rb(B.closing)]);
   return {title: 'Bharatgas Account – PR ↔ BG', sub: `${dmy(B.from)} to ${dmy(B.to)} · ${oweTxt(B.closing).join(' ')}`, file: `Bharatgas Account ${B.from} to ${B.to}`, sheet: 'Bharatgas Account',
     sections: [{cols: [{h: 'Date', w: 22}, {h: 'Particulars', w: 92}, {h: 'BG → PR', w: 24, a: 'r'}, {h: 'PR → BG', w: 24, a: 'r'}, {h: 'Balance', w: 26, a: 'r'}], rows, bold: [0, rows.length - 1],
       foot: ['', 'Total', money(B.total_bg_to_pr), money(B.total_pr_to_bg), '']}],
