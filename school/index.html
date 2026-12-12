@@ -38,6 +38,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sa
 .bar{position:sticky;top:0;z-index:5;background:var(--hd);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px}
 .bar h1{font-size:18px;margin:0;flex:1;line-height:1.2}.bar small{display:block;font-weight:400;opacity:.85;font-size:13px}
 .btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:700;font-size:17px;min-height:52px;background:var(--hd);color:#fff;margin-top:14px;text-align:center;text-decoration:none}
+.srcw{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.srcw .btn{margin:0!important;flex-direction:column;gap:0;min-height:56px;font-size:15px;line-height:1.25;padding:8px 6px}.srcw .btn small,.btn.wa2 small{display:block;font-weight:400;font-size:12px}.btn.wa2{background:#0b6e3c;color:#fff;border:0}.srcbox{border:2px solid #1faa59;border-radius:12px;padding:10px;margin-top:8px;background:#fff}.srcg{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.srcg span{position:relative;width:76px;height:76px;border:1.5px solid var(--line);border-radius:10px;display:grid;place-items:center;overflow:hidden;background:#fff}.srcg span b{color:var(--red)}.srcg img{width:100%;height:100%;object-fit:cover}.srcg button{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:24px;height:24px;background:#fff;color:var(--red);font-weight:700}
 .btn.gold{background:var(--gold);color:#111}.btn.ghost{background:#fff;color:var(--hd);border:1px solid var(--hd)}.btn.red{background:#fff;color:var(--red);border:1px solid var(--red)}
 .btn.big{font-size:20px;min-height:64px}
 .btn:disabled{opacity:.6}
@@ -296,6 +297,7 @@ const KEY = 'sb_publishable_tnODMV5rlcZYrTuYSqb0mg_J4DUVDeg';
 const PLACE = 'school';
 // The same app serves PV Girls Home (home/index.html is made from this file by tools/make_home.py with PLACE = 'home')
 const HOME = PLACE === 'home';
+const SRC = {k: '', files: [], msg: {}};   // the receipt chosen to send with a salary / advance / help message (rcSend)
 const CFG = HOME ? {name: 'PV Girls Home', tag: 'బాలికల గృహం'} : {name: 'PV Schools', tag: 'From Nothing to Everything'};
 const HOME_WORDS = [['School location & times', 'Home location & times'], ['పాఠశాల లొకేషన్, సమయాలు', 'హోమ్ లొకేషన్, సమయాలు'], ['School location', 'Home location'], ['school point', 'home point'],
   ['School on Google Maps', 'Home on Google Maps'], ['School time', 'Duty time'], ['set by the school', 'set by the main office'], ['PV Schools', 'PV Girls Home'],
@@ -2951,9 +2953,19 @@ const paidMsg = (name, y, ta) => [`Dear ${name},`, `Your salary for ${monOf(y.mo
   `Salary ${rsm(y.salary)}` + (+y.help_with ? ` + help ${rsm(y.help_with)}` : '') + (+y.adjusted ? ` − adjusted (advance etc.) ${rsm(y.adjusted)}` : '') + (+y.help_with || +y.adjusted ? ` = ${rsm(y.net)}` : ''),
   `Paid on ${dayText(y.paid_on)} by ${PAY_MODE[y.mode][0]}` + (payRef(y) ? ` · Ref ${payRef(y)}` : ''),
   `You can see the payslip in the ${CFG.name} app → Salary & advances.`, (ta ? 'சம்பளம் வரவு வைக்கப்பட்டது' : 'జీతం జమ అయింది') + ' 🙏', '', (ta ? 'நன்றி,' : 'Thank you,'), (ta ? 'நிர்வாகம்' : 'Management'), CFG.name].join('\n');
+/* Prem 12 Dec 12:06 pm: the salary / advance / help message goes with the receipt (UPI screenshot, bank slip) or without it.
+   💬 Without receipt – the person's own WhatsApp chat opens with the message. 📎 With receipt – choose the receipt, then the phone's
+   share: WhatsApp → the person; the message goes with the photo (copied too). The receipt is only sent – it is not kept in the app. */
+const rcSend = (k, name, mob, msg) => { SRC.msg[k] = {msg, mob, name}; const on = SRC.k === k, F = on ? SRC.files : [];
+  return `<div class="srcw"><a class="btn wa" href="${esc(mob.length >= 10 ? waTo(mob, msg) : waLink(msg))}" target="_blank" rel="noopener">💬 Without receipt<small>రసీదు లేకుండా</small></a><button class="btn wa2" data-act="srcgo" data-k="${k}">📎 With receipt<small>రసీదుతో</small></button></div>
+  ${on ? `<div class="srcbox" id="src-${k}"><b>Receipt · రసీదు</b>
+    ${F.length ? `<div class="srcg">${F.map((f, i) => `<span>${f.url ? `<img src="${f.url}" alt="Receipt">` : '<b>PDF</b>'}<button data-act="srcrm" data-i="${i}" aria-label="Take it out">✕</button></span>`).join('')}</div>` : '<p class="note" style="margin:4px 0 0">Choose the UPI screenshot or the bank receipt.</p>'}
+    <input id="srcgal" class="srcin" type="file" accept="image/*" multiple hidden><input id="srccam" class="srcin" type="file" accept="image/*" capture="environment" hidden><input id="srcpdf" class="srcin" type="file" accept="application/pdf,image/*" multiple hidden>
+    <div class="seg" style="margin:8px 0 0"><button data-act="srcpick" data-w="srcgal">🖼️ Gallery</button><button data-act="srcpick" data-w="srccam">📷 Camera</button><button data-act="srcpick" data-w="srcpdf">📄 PDF</button></div>
+    ${F.length ? `<button class="btn wa2" data-act="srcgo" data-k="${k}">📎 Send to ${esc(name)} with the receipt</button><p class="note" style="margin:6px 0 0">Choose WhatsApp, then ${esc(name)}. The message goes with the photo (it is copied too – paste it if it is not there).</p>` : ''}</div>` : ''}`; };
 const tellPaid = r => { const st = staffRow(r.id), msg = paidMsg(r.name, r.pay, st.lang === 'ta'), mob = String(st.mobile || '').replace(/\D/g, '');
   return `<div class="card" style="background:#f3faf5;border-color:#cde9d7;padding:10px 12px"><b>Tell ${esc(r.name)} · తెలియజేయండి</b>
-    <a class="btn wa" href="${esc(mob.length >= 10 ? waTo(mob, msg) : waLink(msg))}" target="_blank" rel="noopener">💬 Send to ${esc(r.name)} on WhatsApp</a>
+    ${rcSend('tp' + r.id, r.name, mob, msg)}
     <button class="btn ghost" data-act="slipshare">📄 Share the payslip (PDF)</button>
     <p class="note" style="margin:6px 0 0">${mob.length >= 10 ? 'Opens ' + esc(r.name) + '’s own chat with the message written; you press send.' : 'No mobile number in Staff list – choose the chat in WhatsApp.'} ${esc(r.name)} also sees "Salary paid" in the app.</p></div>`; };
 const payAsk = (r, mon, net) => !S.payAsk ? '' : `<div class="card" style="border:2px solid #1faa59!important"><h2>Did the payment go through?</h2>
@@ -3007,7 +3019,7 @@ const pmMsg = (name, pays, ta) => { const t = pays.reduce((a, y) => a + +y.net, 
 const pmCard = m => { if (!m.pending) return ''; const M = pmMonths(m), D = S.pm && S.pm.id === m.id ? S.pm.done : null;
   if (D) { const st = staffRow(m.id), mob = String(st.mobile || '').replace(/\D/g, ''), msg = pmMsg(m.name, D.pays, st.lang === 'ta');
     return `<div class="card" style="border:2px solid #1faa59!important"><h2>✓ Paid ${rsm(D.total)}</h2><p class="note" style="margin:0 0 6px">${esc(D.pays.map(y => monOf(y.month)).join(', '))} – each month has its payslip below.</p>
-      <a class="btn wa" href="${esc(mob.length >= 10 ? waTo(mob, msg) : waLink(msg))}" target="_blank" rel="noopener">💬 Send to ${esc(m.name)} on WhatsApp</a>
+      ${rcSend('pm' + m.id, m.name, mob, msg)}
       <button class="btn ghost" data-act="pmdone">Done</button></div>`; }
   if (!M.length) return m.monthly ? `<div class="card" style="background:#f3faf5;border-color:#cde9d7;padding:10px 12px"><b style="color:var(--ok)">✓ No salary waiting</b><p class="note" style="margin:2px 0 0">Every month up to ${esc(monOf(thisMon()))} is paid.</p></div>` : '';
   const F = pmInit(m), L = pmSel(m), owes = pmOwes(m), gross = pmGross(m), net = pmNet(m), mon = pmLabel(m), tot = M.reduce((a, x) => a + mnet(x), 0), max = Math.min(owes, gross), plan = pmPlan(m), adj = pmAdj(m), Qa = +(m.pending.adjust || 0);
@@ -3054,7 +3066,7 @@ const smDoneCard = m => { const D = S.smDone; if (!D || D.id !== m.id) return ''
   const msg = ta ? [`வணக்கம் ${m.name},`, `${D.k === 'gift' ? 'உதவித் தொகை' : 'முன்பணம் (Advance)'} ${rsm(D.amt)} ${dayText(D.day)} அன்று கொடுக்கப்பட்டது ✓`, D.how ? `${D.how}${D.ref ? ' · Ref ' + D.ref : ''}` : '', D.k === 'gift' ? 'இது திருப்பித் தர வேண்டியதில்லை.' : '', '– நிர்வாகம், ' + CFG.name].filter(Boolean).join('\n')
     : [`Dear ${m.name},`, `${D.k === 'gift' ? 'Help' : 'Advance'} ${rsm(D.amt)} given on ${dayText(D.day)} ✓`, D.how ? `${D.how}${D.ref ? ' · Ref ' + D.ref : ''}` : '', D.k === 'gift' ? 'This is help – it is never taken back.' : '', '– Management, ' + CFG.name].filter(Boolean).join('\n');
   return `<div class="card" style="border:2px solid #1faa59!important"><h2>✓ ${D.k === 'gift' ? 'Help' : 'Advance'} ${rsm(D.amt)} saved</h2>
-    <a class="btn wa" href="${esc(mob.length >= 10 ? waTo(mob, msg) : waLink(msg))}" target="_blank" rel="noopener">💬 Send to ${esc(m.name)} on WhatsApp</a><button class="btn ghost" data-act="smdoneok">Done</button></div>`; };
+    ${rcSend('sm' + m.id, m.name, mob, msg)}<button class="btn ghost" data-act="smdoneok">Done</button></div>`; };
 const payPick = m => `<div class="seg" style="margin:0 0 10px"><button data-act="paypick" data-v="sal">💸 Salary</button><button data-act="paypick" data-v="advance">Advance · అడ్వాన్స్</button><button data-act="paypick" data-v="gift">Help · సహాయం</button></div>`;
 V.salaryp = () => {
   const m = S.smp; if (!m) return bar('Salary & advances', '', 'salary') + '<div class="pad"><div class="card note">Loading…</div></div>';
@@ -3099,7 +3111,7 @@ async function render(keep) {
   document.querySelectorAll('img[data-dphoto]').forEach(async im => { const u = await docUrl(im.dataset.dphoto, im.dataset.bk); if (u) im.src = u; else im.alt = 'Not available'; });
   document.querySelectorAll('a[data-dpdf]').forEach(async a => { const u = await docUrl(a.dataset.dpdf, a.dataset.bk); if (u) a.href = u; });
 }
-function go(view, replace) { S.clr = null; S.saClear = null; S.wa = null;
+function go(view, replace) { S.clr = null; S.saClear = null; S.wa = null; SRC.k = ''; SRC.files = [];
   if (view !== 'mark') { stopCam(); if (S.view === 'mark') store.del(MARKP); }
   S.view = view; render();
   try { replace || view === 'home' ? history.replaceState({view}, '') : history.pushState({view}, ''); } catch (e) {}
@@ -3124,6 +3136,10 @@ window.addEventListener('popstate', () => { if (S.dview) { S.dview = null; retur
   if (S.me && S.view === 'schi') { S.view = 'schl'; S.docF = null; render(); loadSch().then(() => S.view === 'schl' && render(true)).catch(() => {}); return; }
   if (S.me && S.view !== 'home') { S.view = S.view === 'doc' ? 'docs' : S.view === 'docp' ? (S.dpBack || 'docsb') : S.view === 'mcard' ? (S.mcardBack || 'mclass') : S.view === 'mclass' ? 'marks' : S.view === 'child' ? (S.chBack || 'satt') : S.view === 'satt' ? (S.saBack || 'home') : S.view === 'editstu' ? 'students' : S.view === 'students' ? (S.stuBack || 'home') : S.view === 'editclass' ? 'classes' : S.view === 'setday' ? (S.sd ? S.sd.back : 'att') : S.view === 'pmonth' ? 'month' : S.view === 'month' ? 'att' : S.view === 'who' ? 'att' : S.view === 'editp' ? 'staff' : ['record', 'incharge'].includes(S.view) ? 'leaves' : S.view === 'ask' && isStaff() ? 'myleave' : 'home'; render(); } });
 function wire() {
+  document.querySelectorAll('input.srcin').forEach(i => { i.onchange = () => { const fs = [...(i.files || [])]; i.value = ''; if (!fs.length) return;
+    for (const f of fs) { if (SRC.files.length >= 4) { toast('At most 4 files.'); break; } if (f.size > 15e6) { toast('This file is too big.'); continue; }
+      const pdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name || ''); SRC.files.push({file: f, url: pdf ? '' : URL.createObjectURL(f)}); }
+    render(true).then(() => { const b = document.getElementById('src-' + SRC.k); if (b) b.scrollIntoView({block: 'center', behavior: 'smooth'}); }); }; });
   [$('#dcam'), $('#dgal')].forEach(i => { if (i) i.onchange = () => { const fs = i.files ? [...i.files] : []; i.value = ''; if (fs.length) docAddFiles(fs); }; });
   const dno = $('#dnote'); if (dno) dno.oninput = () => { if (S.docF) S.docF.note = dno.value; };
   const dnn = $('#dnn'); if (dnn) dnn.oninput = () => { if (S.docF) S.docF.noneNote = dnn.value; };
@@ -3423,6 +3439,16 @@ document.addEventListener('click', async ev => {
   const keepForm = () => { const f = S.f = S.f || newForm(); ['from', 'to', 'time', 'reason', 'incharge', 'staff'].forEach(k => { const e = $('#f_' + k); if (e) f[k] = e.value; }); return f; };
   const afterLeave = async msg => { await Promise.all([loadMe().catch(() => {}), S.lv || S.view === 'leaves' ? loadLv().catch(() => {}) : null, S.list ? loadDay().catch(() => {}) : null]); toast(msg); };
   switch (d.act) {
+    case 'srcgo': { const m = SRC.msg[d.k]; if (!m) return;
+      if (SRC.k !== d.k) { SRC.k = d.k; SRC.files = []; }
+      if (!SRC.files.length) { await render(true); const b = document.getElementById('src-' + d.k); if (b) b.scrollIntoView({block: 'center', behavior: 'smooth'}); return; }
+      const files = SRC.files.map(x => x.file); if (navigator.clipboard) navigator.clipboard.writeText(m.msg).catch(() => {});
+      let ok = false; try { ok = !!(navigator.canShare && navigator.canShare({files})); } catch (e) {}
+      if (!ok) { window.open(m.mob.length >= 10 ? waTo(m.mob, m.msg) : waLink(m.msg), '_blank', 'noopener'); return toast('This phone cannot share the file from here – WhatsApp opens; attach the receipt there (📎).'); }
+      toast('Choose WhatsApp, then ' + m.name + '. The message is copied too.');
+      try { await navigator.share({files, text: m.msg}); } catch (e) { if (e && e.name !== 'AbortError') toast('Could not open sharing. Use 💬 Without receipt and attach it in WhatsApp.'); } return; }
+    case 'srcpick': { const i = document.getElementById(d.w); if (i) i.click(); return; }
+    case 'srcrm': SRC.files.splice(+d.i, 1); return render(true);
     case 'later': return toast(d.msg || 'Coming soon · త్వరలో');
     case 'smopen': { S.pm = null; S.smp = null; S.smk = null; S.smF = null; S.smDone = null; S.smx = null; S.salEd = false; S.pb = null; S.pdEd = false; S.pdF = {}; S.smpd = null;
       rpc('staff_pay_details_get', {p_kind: 'sec', p_id: d.id}).then(G => { S.smpd = G; if (S.view === 'salaryp') render(true); }).catch(() => {}); S.earn = null; S.smid = d.id; go('salaryp'); S.smp = await rpc('staff_money_person', {p_kind: 'sec', p_id: d.id}).catch(e => { toast(e.message); return null; }); render(true);

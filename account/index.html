@@ -33,6 +33,9 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sa
 .split b.neg{color:var(--red);background:#fff;border-radius:8px;padding:0 8px;display:inline-block}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:700;font-size:17px;min-height:52px;background:var(--hd);color:#fff;margin-top:14px;text-align:center;text-decoration:none}
+.btn small{display:block;font-weight:400;font-size:12px;opacity:.92}.btn.wa{background:#1faa59}.btn.rcb{background:#0b6e3c}
+.sendp{border:1px solid var(--rowl);border-radius:12px;padding:10px 10px 12px;margin-top:10px;background:#fff}.sendp .two .btn{margin-top:8px;font-size:15px;padding:10px 6px;min-height:56px}.sendp.ask{border:2px solid #1faa59;background:#f3faf5}
+.rcg{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.rcg a{width:84px;height:84px;border:1.5px solid var(--gl);border-radius:10px;background:#fff;display:grid;place-items:center;overflow:hidden;text-decoration:none}.rcg img{width:100%;height:100%;object-fit:cover}
 .btn.gold{background:var(--gold);color:#111}.btn.ghost{background:#fff;color:var(--hd);border:1.5px solid var(--hd)}.btn.red{background:#fff;color:var(--red);border:1.5px solid var(--red)}
 .btn.inb{background:var(--ok)}.btn.outb{background:#9a3412}
 .btn:disabled{opacity:.5}
@@ -365,8 +368,14 @@ async function rcAdd(list) { const f = S.f; if (!f) return; f.rc = f.rc || [];
     if (x.type === 'application/pdf' || /\.pdf$/i.test(x.name || '')) { if (x.size > 7.5e6) { toast('This PDF is too big (over 7 MB). Please send a photo or screenshot.'); continue; } f.rc.push({blob: x, ext: 'pdf', type: 'application/pdf', name: x.name || 'receipt.pdf'}); }
     else { try { f.rc.push(await rcShrink(x)); } catch (e) { toast('Could not read the photo. Please choose it again.'); } } }
   render(true); }
-async function rcUpload(day, files) { const t = await token(), out = [];
-  for (const x of files) { const path = `${session.uid}/bg/${day}-${Math.random().toString(36).slice(2, 10)}.${x.ext}`;
+// photos / PDFs chosen → receipt files (photos made smaller); at most 4 with the ones already there
+async function rcMake(list, have) { const got = [];
+  for (const x of list) { if ((have || 0) + got.length >= 4) { toast('At most 4 receipt files at a time.'); break; }
+    if (x.type === 'application/pdf' || /\.pdf$/i.test(x.name || '')) { if (x.size > 7.5e6) { toast('This PDF is too big (over 7 MB). Please send a photo or screenshot.'); continue; } got.push({blob: x, ext: 'pdf', type: 'application/pdf', name: x.name || 'receipt.pdf'}); }
+    else { try { got.push(await rcShrink(x)); } catch (e) { toast('Could not read the photo. Please choose it again.'); } } }
+  return got; }
+async function rcUpload(day, files, dir) { const t = await token(), out = [];
+  for (const x of files) { const path = `${session.uid}/${dir || 'bg'}/${day}-${Math.random().toString(36).slice(2, 10)}.${x.ext}`;
     const r = await fetch(`${SB}/storage/v1/object/prs-receipts/${path}`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': x.type, 'x-upsert': 'false'}, body: x.blob});
     if (!r.ok) throw new Error('The receipt did not upload. Check the internet and try again.'); out.push(path); }
   return out; }
@@ -396,20 +405,70 @@ function bgMsg(D, p) { const L = p ? p.lang : 'te', amt = rs(D.amt), day = D.day
        T3(L, `It is entered in the PVBG app – please count it and keep it with the ${pl[0]} cash.`, `ఇది PVBG యాప్‌లో నమోదైంది – లెక్కించి ${pl[1]} నగదులో ఉంచండి.`, `இது PVBG செயலியில் பதிவு செய்யப்பட்டுள்ளது – எண்ணிப் பார்த்து ${pl[2]} பணத்துடன் வைக்கவும்.`)];
   return [`Dear ${name},`, '', ...lines.filter((x, i, a) => x !== '' || a[i - 1] !== ''), '', T3(L, 'Thank you,', 'ధన్యవాదాలు,', 'நன்றி,'), T3(L, 'Management', 'యాజమాన్యం', 'நிர்வாகம்'), 'P.V. Bharatgas'].join('\n'); }
 const waTo = (mob, t) => 'https://wa.me/' + (mob ? '91' + String(mob).replace(/\D/g, '').slice(-10) : '') + '?text=' + encodeURIComponent(t);
+/* Send with the receipt or without it (Prem 12 Dec 12:06 pm), on every "Tell the people" / "Tell <name>":
+   💬 Without receipt – WhatsApp opens the person's own chat with the message (as before).
+   📎 With receipt – the phone's share opens with the receipt and the message: choose WhatsApp, then the person.
+   The message is copied too, to paste if WhatsApp leaves it out (it does with a PDF). */
+const rcFile = x => new File([x.blob], x.name || 'receipt.' + x.ext, {type: x.type});
+const canShareRc = list => { try { return !!(navigator.canShare && list.length && navigator.canShare({files: list.map(rcFile)})); } catch (e) { return false; } };
+const SND = {};
+const sendRow = (k, p, msg) => { SND[k] = {msg, mob: p ? p.mobile || '' : '', name: p ? p.name : ''};
+  return `<div class="sendp${S.sndAsk === k ? ' ask' : ''}" id="snd-${k}"><b>${p ? '👤 ' + esc(p.name) : '👥 A group / someone else'}</b>${p && p.why ? ` <small class="note">· ${esc(p.why)}</small>` : ''}${p && !String(p.mobile || '').replace(/\D/g, '') ? ' <small class="note">· no mobile number – choose the chat in WhatsApp</small>' : ''}
+    <div class="two"><a class="btn wa" href="${esc(waTo(p ? p.mobile : '', msg))}" target="_blank" rel="noopener" data-out="1">💬 Without receipt<small>రసీదు లేకుండా</small></a>
+    <button class="btn rcb" data-act="sndrc" data-k="${k}">📎 With receipt<small>రసీదుతో</small></button></div></div>`; };
+const sndHow = who => `<p class="note" style="margin:10px 0 0"><b>💬 Without receipt</b>: WhatsApp opens ${who ? esc(who) + '’s chat' : 'the chat'} with the message – you press send.<br><b>📎 With receipt</b>: the phone asks where to send – choose <b>WhatsApp</b>, then ${who ? esc(who) : 'the person'}. The photo goes with the message (the message is copied too – paste it if it is not there).</p>`;
+const sndFiles = () => S.view === 'bgdone' ? (S.bgDone ? S.bgDone.rc : []) : S.view === 'etell' ? (S.et ? S.et.rc : []) : [];
+const sndRcCard = list => `<div class="card" id="sndpick"><h2>Receipt · రసీదు</h2>${list.length ? rcThumbs(list, false) : `<p class="note" style="margin:0">${S.sndAsk ? '<b>Add the receipt here first</b> – then tap 📎 With receipt again.' : 'No receipt yet. Add it to send it with the message – it is kept with the entry too.'}</p>`}
+  <p class="note" style="margin:10px 0 6px">${list.length ? 'Add another' : 'Add the receipt'} · రసీదు జతచేయండి</p>${rcPick()}</div>`;
+// stored receipts → files the phone can share
+const blobsOf = paths => Promise.all((paths || []).map(async p => { try { const r = await fetch(await rcUrl(p)); if (!r.ok) return null; const b = await r.blob(), ext = ((p.match(/\.(\w+)$/) || [])[1] || 'jpg').toLowerCase(), pdf = ext === 'pdf';
+  return {blob: b, ext, type: pdf ? 'application/pdf' : ext === 'png' ? 'image/png' : 'image/jpeg', name: 'receipt.' + ext, url: pdf ? '' : URL.createObjectURL(b)}; } catch (e) { return null; } })).then(l => l.filter(Boolean));
+async function sndAddRc(list) { const bg = S.view === 'bgdone', B = bg ? S.bgDone : S.et; if (!B) return; const got = await rcMake(list, B.rc.length); if (!got.length) return; toast('Saving the receipt…');
+  try { const files = await rcUpload((bg ? B.day : B.e.day) || today(), got, bg ? 'bg' : 'e');
+    if (bg) { if (B.id) await rpc('prs_receipt_add', {p_ref: String(B.id), p_files: files}); } else await rpc('prs_entry_rc_add', {p_id: B.e.id, p_files: files});
+    B.rc.push(...got); render(true); toast(S.sndAsk ? 'Receipt added ✓ – now tap 📎 With receipt' : 'Receipt added ✓');
+    if (S.sndAsk) { const r = document.getElementById('snd-' + S.sndAsk); if (r) r.scrollIntoView({block: 'center', behavior: 'smooth'}); } }
+  catch (e) { toast(e.message); } }
 V.bgdone = () => { const D = S.bgDone; if (!D) return V.home();
-  const canShare = !!(navigator.canShare && D.rc.length && (() => { try { return navigator.canShare({files: D.rc.map(x => new File([x.blob], x.name, {type: x.type}))}); } catch (e) { return false; } })());
-  return bar('Saved ✓ · సేవ్ అయింది', D.what === 'bpcl' ? 'BPCL load payment' : 'Cash given to PVBG', 'home') + `<div class="pad"><div class="card">
+  return bar(D.again ? 'Tell the people · తెలియజేయండి' : 'Saved ✓ · సేవ్ అయింది', D.what === 'bpcl' ? 'BPCL load payment' : 'Cash given to PVBG', D.again ? 'bgdet' : 'home') + `<div class="pad"><div class="card">
     <h2>${D.what === 'bpcl' ? 'BPCL load payment' : 'Cash given to ' + esc((BGP3[D.place] || BGP3.HO)[0])} · ${rs(D.amt)}</h2>
     <div class="kv"><span>Date</span><b>${esc(dayTxt(D.day, 1))}</b></div>${D.ref ? `<div class="kv"><span>UTR</span><b>${esc(D.ref)}</b></div>` : ''}
-    <p class="note" style="margin:8px 0 0">${D.what === 'bpcl' ? 'It is in PVBG’s BPCL SOA and in your statement as “To PVBG – Paid to BPCL”.' : 'It is in PVBG as “Money from Sir” and in your statement.'}${D.rc.length ? ' The receipt is kept with it.' : ''}</p>
-    ${rcThumbs(D.rc, false)}</div>
+    ${D.again ? '' : `<p class="note" style="margin:8px 0 0">${D.what === 'bpcl' ? 'It is in PVBG’s BPCL SOA and in your statement as “To PVBG – Paid to BPCL”.' : 'It is in PVBG as “Money from Sir” and in your statement.'}</p>`}</div>
+    ${sndRcCard(D.rc)}
     <div class="card"><h2>Tell the people · తెలియజేయండి</h2>
-      ${D.people.length ? D.people.map(p => `<a class="btn" style="background:#1faa59;margin-top:8px" href="${esc(waTo(p.mobile, bgMsg(D, p)))}" target="_blank" rel="noopener" data-out="1">💬 ${esc(p.name)} <small style="font-weight:400">· ${esc(p.why)}</small></a>`).join('') : '<p class="note" style="margin:0">No one with a mobile number for this.</p>'}
-      ${canShare ? `<button class="btn ghost" data-act="bgshare">📎 Share with the receipt (WhatsApp, any person or group)</button>` : ''}
-      <a class="btn ghost" href="${esc(waTo('', bgMsg(D, null)))}" target="_blank" rel="noopener" data-out="1">👥 A group / someone else</a>
-      <p class="note" style="margin:8px 0 0">WhatsApp opens with the message written in their language – you press send.${D.rc.length && !canShare ? ' To send the receipt too, attach it in WhatsApp.' : ''}</p>
+      ${D.people.length ? D.people.map((p, i) => sendRow('p' + i, p, bgMsg(D, p))).join('') : '<p class="note" style="margin:0">No one with a mobile number for this.</p>'}
+      ${sendRow('g', null, bgMsg(D, null))}${sndHow('')}
       <details style="margin-top:8px"><summary class="note">See the message</summary><pre style="white-space:pre-wrap;font:inherit;font-size:14px;margin:6px 0 0">${esc(bgMsg(D, D.people[0] || null))}</pre></details></div>
     <button class="btn" data-act="bgok">Done · సరే</button></div>`; };
+/* the message for a payment or income of the PRs Account to its person – Management style for the works (School, Girls Home,
+   Social Workers, Medical Team, Head Office, Other); a plain "Thank you 🙏" for his own (loans, family, gifts, personal) and for income */
+const HOWL = {cash: ['Cash', 'నగదు', 'பணம்'], bank: ['Bank transfer', 'బ్యాంక్ ద్వారా', 'வங்கி மூலம்'], upi: ['UPI / PhonePe', 'UPI / PhonePe', 'UPI / PhonePe'], cheque: ['Cheque', 'చెక్', 'காசோலை']};
+const ORG = {school: 'PV Schools', home: 'PV Girls Home'};
+function eMsg(e, L) { const amt = rs(e.amount), day = String(e.day || '').split('-').reverse().join('-'), cut = num(e.adv_cut), sub = e.sub || e.head || '', inn = e.kind === 'in';
+  const how = e.how && HOWL[e.how] ? T3(L, ...HOWL[e.how]) : '', own = inn || ['loans', 'family', 'gifts', 'personal', 'waste'].includes(e.section);
+  const lines = inn ? [T3(L, `${amt} received from you on ${day}${e.in_head_name ? ' (' + e.in_head_name + ')' : ''}.`, `${day} న మీ నుండి ${amt} అందింది${e.in_head_name ? ' (' + e.in_head_name + ')' : ''}.`, `${day} அன்று உங்களிடமிருந்து ${amt} பெறப்பட்டது${e.in_head_name ? ' (' + e.in_head_name + ')' : ''}.`)]
+    : e.advance ? [T3(L, `Salary advance of ${amt} given to you on ${day}.`, `${day} న మీకు జీతం అడ్వాన్స్ ${amt} ఇచ్చాము.`, `${day} அன்று உங்களுக்கு சம்பள முன்பணம் ${amt} கொடுக்கப்பட்டது.`),
+        T3(L, 'It will be cut from your next salary.', 'ఇది మీ తదుపరి జీతం నుండి తగ్గించబడుతుంది.', 'இது உங்கள் அடுத்த சம்பளத்திலிருந்து பிடிக்கப்படும்.')]
+    : /salar/i.test(sub) ? [T3(L, 'Your salary is paid ✓', 'మీ జీతం చెల్లించాము ✓', 'உங்கள் சம்பளம் செலுத்தப்பட்டது ✓'),
+        cut ? T3(L, `Salary ${rs(num(e.amount) + cut)} − advance cut ${rs(cut)} = paid ${amt}`, `జీతం ${rs(num(e.amount) + cut)} − అడ్వాన్స్ తగ్గింపు ${rs(cut)} = చెల్లించినది ${amt}`, `சம்பளம் ${rs(num(e.amount) + cut)} − முன்பணம் பிடித்தம் ${rs(cut)} = செலுத்தியது ${amt}`)
+          : T3(L, `Salary: ${amt}`, `జీతం: ${amt}`, `சம்பளம்: ${amt}`), T3(L, `Paid on ${day}`, `చెల్లించిన తేదీ: ${day}`, `செலுத்திய தேதி: ${day}`)]
+    : e.part ? [T3(L, `${amt} paid to you on ${day} towards the loan ${e.part === 'principal' ? 'amount' : 'interest'}.`, `${day} న అప్పు ${e.part === 'principal' ? 'అసలు' : 'వడ్డీ'} కింద మీకు ${amt} చెల్లించాము.`, `${day} அன்று கடன் ${e.part === 'principal' ? 'அசல்' : 'வட்டி'} வகையில் உங்களுக்கு ${amt} செலுத்தப்பட்டது.`)]
+    : [T3(L, `${amt} paid to you on ${day} for ${sub}.`, `${day} న ${sub} కోసం మీకు ${amt} చెల్లించాము.`, `${day} அன்று ${sub}-க்காக உங்களுக்கு ${amt} செலுத்தப்பட்டது.`)];
+  if (how && !inn) lines.push(T3(L, `Paid by: ${how}`, `చెల్లింపు విధానం: ${how}`, `செலுத்திய முறை: ${how}`));
+  const end = own ? [T3(L, 'Thank you 🙏', 'ధన్యవాదాలు 🙏', 'நன்றி 🙏')] : [T3(L, 'Thank you,', 'ధన్యవాదాలు,', 'நன்றி,'), T3(L, 'Management', 'యాజమాన్యం', 'நிர்வாகம்'), ORG[e.section] || ''];
+  return [`Dear ${e.name || 'all'},`, '', ...lines, '', ...end].filter((x, i, a) => x !== '' || (i > 0 && a[i - 1] !== '' && i < a.length - 1)).join('\n'); }
+V.etell = () => { const T = S.et, e = T && T.e; if (!e) return V.home(); const inn = e.kind === 'in', L = T.lang || 'te', p = {name: e.name || '', mobile: e.mobile || ''}, msg = eMsg(e, L);
+  const what = inn ? (e.in_head_name || 'Income') : [e.head, e.sub].filter(Boolean).join(' › ');
+  return bar(T.fromDet ? 'Send · పంపండి' : 'Saved ✓ · సేవ్ అయింది', (inn ? 'Income' : 'Payment') + ' · ' + rs(e.amount), T.fromDet ? 'det' : 'home') + `<div class="pad">
+    <div class="card"><h2>${esc(p.name)} · <span class="${inn ? 'pl' : 'mi'}">${rs(e.amount)}</span></h2><div class="kv"><span>${inn ? 'Income' : 'For'}</span><b>${esc(what)}</b></div>
+      <div class="kv"><span>Date</span><b>${esc(dayTxt(e.day, 1))}</b></div>${e.how ? `<div class="kv"><span>How</span><b>${esc(HOW[e.how] || e.how)}</b></div>` : ''}</div>
+    ${sndRcCard(T.rc)}
+    <div class="card"><h2>Tell ${esc(p.name)} · తెలియజేయండి</h2>
+      <div class="seg" style="margin:0">${[['te', 'తెలుగు'], ['en', 'English'], ['ta', 'தமிழ்']].map(([k, t]) => `<button data-act="etlang" data-v="${k}" class="${L === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      ${sendRow('p', p, msg)}${sendRow('g', null, msg)}${sndHow(p.name)}
+      ${p.mobile ? '' : `<p class="note" style="margin:6px 0 0">${esc(p.name)} has no mobile number in the people lists – add it in his section (Social Workers, Medical Team or Head Office) to open his chat straight away.</p>`}
+      <details style="margin-top:8px"><summary class="note">See the message</summary><pre style="white-space:pre-wrap;font:inherit;font-size:14px;margin:6px 0 0">${esc(msg)}</pre></details></div>
+    <button class="btn" data-act="etok">Done · సరే</button></div>`; };
 /* a PVBG line of the statement (Prem 12 Dec 11:56 am): its receipts (add more any time); his own BPCL load payment, while it waits for
    Agastian's SOA entry, can be corrected (date, amount, UTR, note) or cancelled; corrections are listed */
 const allLines = () => [...((S.st && S.st.lines) || []), ...((S.H && S.H.lines) || []), ...((S.sec && S.sec.lines) || []), ...((S.per && S.per.lines) || [])];
@@ -509,6 +568,8 @@ V.add = () => {
     <label for="fa">${isSal && due > 0 ? 'Paid now (₹) · ఇప్పుడు ఇచ్చినది' : 'Amount (₹) · మొత్తం'}</label><input id="fa" type="number" inputmode="decimal" min="1" step="0.01" placeholder="e.g. 5000" value="${esc(f.amt || '')}">
     <label>How · ఎలా</label><div class="seg" style="margin:0">${Object.entries(HOW).map(([k, t]) => `<button data-act="fhow" data-v="${k}" class="${f.how === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     <label for="fnote">Note <span class="te">(optional)</span></label><input id="fnote" maxlength="300" placeholder="Details" value="${esc(f.note || '')}">
+    <label>${f.fix ? 'Add a receipt' : 'Receipt'} <span class="te">(optional)</span> · రసీదు</label>${rcThumbs(f.rc || [], true)}<div style="margin-top:6px">${rcPick()}</div>
+    ${!f.fix && !f.old && f.nameId ? `<p class="note" style="margin:6px 0 0">After saving you can send ${esc(f.nameTxt)} the message – with this receipt or without it.</p>` : ''}
     ${f.fix ? `<label for="fwhy">Why the correction? · ఎందుకు సరిచేస్తున్నారు?</label><input id="fwhy" maxlength="200" placeholder="e.g. Wrong amount – it was ₹1,00,000" value="${esc(f.why || '')}">` : ''}
     <div id="ferr" class="err"></div>
     <button class="btn ${inn ? 'inb' : 'outb'}" data-act="save">${f.fix ? 'Save the correction · సరిచేయండి' : `Save ${inn ? 'income' : f.old ? 'old entry' : 'payment'} · సేవ్`}</button>
@@ -528,8 +589,16 @@ V.det = () => {
         <div class="two"><button class="btn red" data-act="cxgo">Cancel this entry</button><button class="btn ghost" data-act="cxno">Keep it</button></div>`
         : `<div class="two"><button class="btn" data-act="fix">✏️ Correct · సరిచేయండి</button><button class="btn red" data-act="cx">Cancel…</button></div>
           <p class="note"><b>Correct</b>: change the amount, date, head, name or note – the statement shows the right entry and its history keeps what it was. <b>Cancel</b>: only when it should not be there at all; it stays crossed out with the reason.</p>`}`}</div>
-    ${detHist()}</div>`;
+    ${!x.cancelled && S.detH && S.detH.id === x.id ? detRc(S.detH) : ''}${detHist()}</div>`;
 };
+// receipts of an entry (add more any time) and the message to its person, with the receipt or without it
+const detRc = H => `<div class="card"><h2>Receipt · రసీదు</h2>${(S.detU || []).length ? `<div class="rcg">${S.detU.map(u => `<a href="${esc(u.url)}" target="_blank" rel="noopener" data-out="1">${u.pdf ? '<b style="color:var(--red)">PDF</b>' : `<img src="${esc(u.url)}" alt="Receipt">`}</a>`).join('')}</div>` : '<p class="note" style="margin:0">No receipt yet.</p>'}
+    <p class="note" style="margin:10px 0 6px">${(S.detU || []).length ? 'Add another' : 'Add the receipt'} · రసీదు జతచేయండి</p>${rcPick()}</div>
+  ${H.name ? `<button class="btn wa" data-act="detsend">💬 Send to ${esc(H.name)} · పంపండి<small>with the receipt or without it</small></button>` : ''}`;
+async function detLoad(id) { const r = await rpc('prs_entry', {p_id: id}), u = await Promise.all((r.files || []).map(async p => ({url: await rcUrl(p).catch(() => ''), pdf: /\.pdf$/i.test(p)})));
+  if (S.det && S.det.id === id) { S.detH = r; S.detU = u; if (S.view === 'det') render(true); } return r; }
+async function detAddRc(list) { const H = S.detH; if (!H) return; const got = await rcMake(list, 0); if (!got.length) return; toast('Saving the receipt…');
+  try { const files = await rcUpload(H.day || today(), got, 'e'); await rpc('prs_entry_rc_add', {p_id: H.id, p_files: files}); await detLoad(H.id); toast('Receipt added ✓'); } catch (e) { toast(e.message); } }
 // what the entry was before each correction
 const FIXK = [['amount', 'Amount', v => rs(v)], ['day', 'Date', v => dayTxt(v, 1)], ['head', 'Head', v => v], ['sub', 'Purpose', v => v], ['in_head_name', 'Income head', v => v], ['name', 'Name', v => v || '–'],
   ['how', 'How', v => HOW[v] || '–'], ['note', 'Note', v => v || '–'], ['part', 'Loan part', v => v || '–'], ['old', 'Entry', v => v ? 'Old (record only)' : 'New'], ['adv_cut', 'Advance cut', v => rs(v)]];
@@ -769,7 +838,7 @@ function keepForm() { const f = S.f; if (!f || (S.view !== 'add' && S.view !== '
   if (g('fn') !== undefined) f.nameQ = g('fn'); if (g('fnh') !== undefined) f.newHead = g('fnh'); if (g('fns') !== undefined) f.newSub = g('fns'); if (g('fcut') !== undefined) f.cut = g('fcut');
   if (f.padd) { S.pa = S.pa || {}; ['n', 'm', 'p', 's'].forEach(k => { const v = g('pa_' + k); if (v !== undefined) S.pa[{n: 'name', m: 'mobile', p: 'place', s: 'salary'}[k]] = v; }); } return f; }
 function wire() {
-  document.querySelectorAll('input.rcin').forEach(ri => { ri.onchange = () => { const l = [...(ri.files || [])]; ri.value = ''; if (!l.length) return; if (S.view === 'bgdet') return bgAddRc(l); keepForm(); rcAdd(l); }; });
+  document.querySelectorAll('input.rcin').forEach(ri => { ri.onchange = () => { const l = [...(ri.files || [])]; ri.value = ''; if (!l.length) return; if (S.view === 'bgdet') return bgAddRc(l); if (S.view === 'bgdone' || S.view === 'etell') return sndAddRc(l); if (S.view === 'det') return detAddRc(l); keepForm(); rcAdd(l); }; });
   const fh = $('#fh'); if (fh) fh.onchange = () => { keepForm(); S.f.head = fh.value; S.f.sub = ''; render(true); };
   const fs = $('#fs'); if (fs) fs.onchange = () => { keepForm(); S.f.sub = fs.value; render(true); };
   const fa = $('#fa'); if (fa) fa.oninput = () => { S.f.amt = fa.value; const b = $('#balbox'); if (b) b.innerHTML = balBox(); };
@@ -784,6 +853,11 @@ function wire() {
 const err = (m, sel) => { const e = $(sel || '#ferr'); if (e) e.textContent = m; else toast(m); };
 
 // after a cancel or a correction: back to the list the entry was opened from, fresh
+async function afterSave(a) { a = a || {}; S.st = null;
+  if (a.back === 'olds') { await loadLists(); go('olds', true); S.olds = await rpc('prs_old_entries'); return render(true); }
+  if (a.back === 'loan') { await loadLists(); go('loan', true); await loadLoan(); rpc('prs_overview').then(o => { S.O = o; S.bal = num(o.balance); }).catch(() => {}); return render(true); }
+  if (a.sec && S.sec) { await loadLists(); go('sec', true); await loadSec(S.sec.month); rpc('prs_overview').then(o => { S.O = o; }).catch(() => {}); return render(true); }
+  await home(true); }
 async function backToList() { S.st = null; await loadHome(); await loadLists();
   if (S.detBack === 'stmt') { go('stmt', true); await loadSt(); render(true); } else if (S.detBack === 'sec') { go('sec', true); await loadSec(S.sec.month); render(true); }
   else if (S.detBack === 'olds') { go('olds', true); S.olds = await rpc('prs_old_entries'); render(true); } else if (S.detBack === 'person') { go('person', true); await loadPer(); render(true); } else home(); }
@@ -802,6 +876,8 @@ document.addEventListener('click', async ev => {
     if (v === 'sec') { go('sec'); try { await loadSec(S.sec && S.sec.month); } catch (e) { toast(e.message); } return render(true); }
     if (v === 'stmt') { go('stmt'); return loadSt().then(() => render(true)).catch(e => toast(e.message)); }
     if (v === 'bg') { go('bg'); return loadBg().then(() => render(true)).catch(e => toast(e.message)); }
+    if (v === 'det' && S.det) { go('det'); return detLoad(S.det.id).catch(() => {}); }
+    if (v === 'bgdet' && S.bgE) { S.bgDone = null; go('bgdet'); await bgLoad().catch(() => {}); return render(true); }
     if (v === 'olds') { S.olds = null; go('olds'); try { S.olds = await rpc('prs_old_entries'); } catch (e) { toast(e.message); } return render(true); }
     return go(v); }
   switch (d.act) {
@@ -858,7 +934,8 @@ document.addEventListener('click', async ev => {
         await bgLoad(); return go('bgdet', true); }
       catch (e) { err(e.message); t.disabled = false; t.textContent = 'Save the correction · సరిచేయండి'; } return; }
     case 'bgtell': { const so = S.bgE.e.soa; t.disabled = true; const people = await rpc('prs_bg_people', {p_what: 'bpcl'}).catch(() => []);
-      S.bgDone = {what: 'bpcl', amt: +so.amount, day: so.day, ref: so.utr || '', note: so.note || '', place: 'HO', rc: [], people: people || []}; return go('bgdone'); }
+      const rc = await blobsOf(S.bgE.e.files); S.sndAsk = null;
+      S.bgDone = {id: S.bgE.id, again: true, what: 'bpcl', amt: +so.amount, day: so.day, ref: so.utr || '', note: so.note || '', place: 'HO', rc, people: people || []}; return go('bgdone'); }
     case 'appinfo': return toast('This was paid in the School / Girls Home app (Salary & advances). To change it, change it there.');
     case 'fpart': keepForm(); S.f.part = d.v; return render(true);
     case 'namenew': { keepForm(); const nm = d.n, have = (S.L.names || []).find(x => x.name.toLowerCase() === nm.toLowerCase());
@@ -920,7 +997,7 @@ document.addEventListener('click', async ev => {
       let x = pool ? pool.find(l => l.id === d.id) : S.st && S.st.lines.find(l => l.id === d.id) || S.H && S.H.lines.find(l => l.id === d.id); if (!x) return;
       if (pool) x = {...x, particulars: (x.sub || x.in_head || '') + (x.who ? ' – ' + x.who : '') + (x.old ? ' (old entry – record only)' : '')};
       S.det = x; S.detX = false; S.detH = null; S.detBack = ['home', 'sec', 'olds', 'person'].includes(S.view) ? S.view : 'stmt'; go('det');
-      rpc('prs_entry', {p_id: x.id}).then(r => { if (S.det && S.det.id === x.id) { S.detH = r; if (S.view === 'det') render(true); } }).catch(() => {}); return; }
+      S.detU = []; detLoad(x.id).catch(() => {}); return; }
     case 'fix': { t.disabled = true; let e;
       try { e = S.detH && S.detH.id === S.det.id ? S.detH : await rpc('prs_entry', {p_id: S.det.id}); await loadLists(); } catch (er) { t.disabled = false; return toast(er.message); }
       const inn = e.kind === 'in';
@@ -941,14 +1018,21 @@ document.addEventListener('click', async ev => {
       if (!f.day) return err('Choose the date.'); if (!(amt > 0)) return err('Write the amount in rupees.');
       t.disabled = true; t.textContent = (f.rc || []).length ? 'Saving the receipt…' : 'Saving…';
       try { const rc = f.rc || [], files = rc.length ? await rcUpload(f.day, rc) : null, what = w === 'bpcl' ? 'bpcl' : 'funds', place = f.bgp || 'HO';
-        await rpc('prs_bg_pay2', {p_what: what, p_day: f.day, p_amount: amt, p_ref: (f.ref || '').trim() || null, p_note: (f.note || '').trim() || null, p_branch: place, p_mode: 'cash', p_files: files});
+        const res = await rpc('prs_bg_pay2', {p_what: what, p_day: f.day, p_amount: amt, p_ref: (f.ref || '').trim() || null, p_note: (f.note || '').trim() || null, p_branch: place, p_mode: 'cash', p_files: files});
         const people = await rpc('prs_bg_people', {p_what: what, p_branch: place}).catch(() => []);
-        S.bgDone = {what, amt, day: f.day, ref: (f.ref || '').trim(), note: (f.note || '').trim(), place, rc, people: people || []}; S.f = null; S.st = null;
+        S.bgDone = {id: res && res.id, what, amt, day: f.day, ref: (f.ref || '').trim(), note: (f.note || '').trim(), place, rc, people: people || []}; S.f = null; S.st = null; S.sndAsk = null;
         toast((w === 'bpcl' ? 'BPCL load payment' : 'Cash to PVBG') + ' saved ✓ ' + rs(amt)); loadHome().catch(() => {}); return go('bgdone', true); }
       catch (e) { err(e.message); t.disabled = false; t.textContent = 'Save · సేవ్'; } return; }
-    case 'bgshare': { const D = S.bgDone; if (!D) return;
-      try { await navigator.share({files: D.rc.map(x => new File([x.blob], x.name, {type: x.type})), text: bgMsg(D, null)}); } catch (e) { if (e && e.name !== 'AbortError') toast('Could not open sharing. Use the WhatsApp buttons.'); } return; }
-    case 'bgok': S.bgDone = null; return home(true);
+    case 'sndrc': { const m = SND[d.k], list = sndFiles(); if (!m) return;
+      if (!list.length) { S.sndAsk = d.k; render(true); const c = $('#sndpick'); if (c) c.scrollIntoView({block: 'center', behavior: 'smooth'}); return toast('Add the receipt first – Gallery, Camera or PDF.'); }
+      if (navigator.clipboard) navigator.clipboard.writeText(m.msg).catch(() => {});
+      if (!canShareRc(list)) { window.open(waTo(m.mob, m.msg), '_blank', 'noopener'); return toast('This phone cannot share the file from here – WhatsApp opens; attach the receipt there (📎).'); }
+      toast('Choose WhatsApp, then ' + (m.name || 'the chat') + '. The message is copied too.');
+      try { await navigator.share({files: list.map(rcFile), text: m.msg}); } catch (e) { if (e && e.name !== 'AbortError') toast('Could not open sharing. Use 💬 Without receipt and attach it in WhatsApp.'); } return; }
+    case 'bgok': { const a = S.bgDone && S.bgDone.again; S.bgDone = null; S.sndAsk = null; if (a && S.bgE) { go('bgdet', true); await bgLoad().catch(() => {}); return render(true); } return home(true); }
+    case 'etlang': S.et.lang = d.v; return render(true);
+    case 'etok': { const T = S.et; S.et = null; S.sndAsk = null; if (T && T.fromDet && S.det) { go('det', true); return detLoad(S.det.id).catch(() => {}); } return afterSave(T ? T.after : {}); }
+    case 'detsend': { const H = S.detH; if (!H) return; t.disabled = true; const rc = await blobsOf(H.files); S.et = {e: H, rc, lang: 'te', fromDet: true}; S.sndAsk = null; return go('etell'); }
     case 'namepick': { keepForm(); const n = S.L.names.find(x => x.id === d.id); S.f.nameId = n.id; S.f.nameTxt = n.name; S.f.nameQ = ''; return render(true); }
     case 'nameclr': keepForm(); S.f.nameId = null; S.f.nameTxt = ''; render(true); { const n = $('#fn'); if (n) n.focus(); } return;
     case 'nameadd': { keepForm(); const nm = (S.f.nameQ || '').trim(); if (!nm) return; t.disabled = true;
@@ -973,15 +1057,18 @@ document.addEventListener('click', async ev => {
       if (cut < 0 || cut > due) return err('Advance to cut: from 0 to ' + rs(due) + '.');
       if (f.fix && (f.why || '').trim().length < 3) return err('Write why it is corrected.');
       t.disabled = true;
+      const rcs = f.rc || [], rcKeep = async id => { if (!rcs.length || !id) return true; try { const files = await rcUpload(f.day, rcs, 'e'); await rpc('prs_entry_rc_add', {p_id: id, p_files: files}); return true; }
+        catch (e) { toast('Saved – but the receipt did not upload. Open the entry and add it again.'); return false; } };
       if (f.fix) { try { await rpc('prs_correct', {p_id: f.fix, p_reason: f.why.trim(), p_day: f.day, p_kind: f.kind, p_head: String(head), p_name: f.nameId || null, p_amount: amt, p_how: f.how || null,
           p_note: (f.note || '').trim() || null, p_part: f.part || null, p_old: !!f.old && !inn, p_adv_cut: cut});
+        if (!(await rcKeep(f.fix))) { S.f = null; return await backToList(); }
         toast('Corrected ✓ ' + rs(f.fixAmt) + ' → ' + rs(amt)); S.f = null; return await backToList(); } catch (e) { err(e.message); t.disabled = false; return; } }
-      try { await rpc('prs_add3', {p_day: f.day, p_kind: f.kind, p_head: String(head), p_name: f.nameId || null, p_amount: amt, p_how: f.how || null, p_note: (f.note || '').trim() || null, p_part: f.part || null, p_old: !!f.old && !inn, p_adv_cut: cut});
-        toast((inn ? 'Income' : f.old ? 'Old entry' : 'Payment') + ' saved ✓ ' + rs(amt) + (cut ? ' · advance cut ' + rs(cut) : '')); const back = f.sec; S.f = null; S.st = null;
-        if (f.back === 'olds') { await loadLists(); go('olds', true); S.olds = await rpc('prs_old_entries'); return render(true); }
-        if (f.back === 'loan') { await loadLists(); go('loan', true); await loadLoan(); rpc('prs_overview').then(o => { S.O = o; S.bal = num(o.balance); }).catch(() => {}); return render(true); }
-        if (back) { await loadLists(); go('sec', true); await loadSec(S.sec && S.sec.month); rpc('prs_overview').then(o => { S.O = o; }).catch(() => {}); return render(true); }
-        await home(true); }
+      try { const id = await rpc('prs_add3', {p_day: f.day, p_kind: f.kind, p_head: String(head), p_name: f.nameId || null, p_amount: amt, p_how: f.how || null, p_note: (f.note || '').trim() || null, p_part: f.part || null, p_old: !!f.old && !inn, p_adv_cut: cut});
+        toast((inn ? 'Income' : f.old ? 'Old entry' : 'Payment') + ' saved ✓ ' + rs(amt) + (cut ? ' · advance cut ' + rs(cut) : '')); const after = {back: f.back, sec: f.sec}; S.f = null; S.st = null;
+        const kept = await rcKeep(id);
+        // a payment or income to a person → "Tell <name>": with the receipt or without it (Prem 12 Dec 12:06 pm)
+        if (f.nameId && !f.old && id) { try { const e = await rpc('prs_entry', {p_id: id}); S.et = {e, rc: kept ? rcs : [], lang: 'te', after}; S.sndAsk = null; loadHome().catch(() => {}); return go('etell', true); } catch (e) {} }
+        return await afterSave(after); }
       catch (e) { err(e.message); t.disabled = false; } return; }
     case 'hadd': S.hAdd = d.h; render(true); { const i = $('#hsub'); if (i) i.focus(); } return;
     case 'hsubgo': { const s = ($('#hsub').value || '').trim(); if (!s) return toast('Write the purpose.'); t.disabled = true;
