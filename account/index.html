@@ -425,7 +425,8 @@ function bgForm(f) {
       : `<label>Given at · ఎక్కడ</label><div class="seg" style="margin:0">${Object.entries(BGP).map(([k, n]) => `<button data-act="bgwhere" data-v="${k}" class="${(f.bgp || 'HO') === k ? 'on' : ''}">${n}</button>`).join('')}</div>`}
     <label for="fnote">Note <span class="te">(optional)</span></label><input id="fnote" maxlength="200" placeholder="e.g. Load of 12 Dec" value="${esc(f.note || '')}">
     <label>Receipt · రసీదు <span class="te">(optional – photo, screenshot or PDF)</span></label>
-    <input id="rcin" type="file" accept="image/*,application/pdf" multiple hidden><button class="btn ghost" style="margin-top:0" data-act="rcpick">📎 ${(f.rc || []).length ? 'Add another' : 'Add the receipt'} · రసీదు జతచేయండి</button>${rcThumbs(f.rc || [], true)}
+    <input id="rcgal" class="rcin" type="file" accept="image/*" multiple hidden><input id="rccam" class="rcin" type="file" accept="image/*" capture="environment" hidden><input id="rcin" class="rcin" type="file" accept="application/pdf,image/*" multiple hidden>
+    <div class="seg" style="margin:0"><button data-act="rcpick" data-w="rcgal">🖼️ Gallery<br><small>గ్యాలరీ</small></button><button data-act="rcpick" data-w="rccam">📷 Camera<br><small>కెమెరా</small></button><button data-act="rcpick" data-w="rcin">📄 PDF / Files<br><small>ఫైల్</small></button></div>${rcThumbs(f.rc || [], true)}
     <div class="hint">${w === 'bpcl' ? 'It goes into PVBG’s BPCL SOA now and shows here as “To PVBG – Paid to BPCL”. When Agastian enters the same payment from the SOA, it joins this one – it is never counted twice.'
       : 'It goes into PVBG as “Money from Sir” at that place – the cash there goes up, and it shows here as “To PVBG – Money from Sir”.'}</div>
     <div id="ferr" class="err"></div>
@@ -723,7 +724,7 @@ function keepForm() { const f = S.f; if (!f || (S.view !== 'add' && S.view !== '
   if (g('fn') !== undefined) f.nameQ = g('fn'); if (g('fnh') !== undefined) f.newHead = g('fnh'); if (g('fns') !== undefined) f.newSub = g('fns'); if (g('fcut') !== undefined) f.cut = g('fcut');
   if (f.padd) { S.pa = S.pa || {}; ['n', 'm', 'p', 's'].forEach(k => { const v = g('pa_' + k); if (v !== undefined) S.pa[{n: 'name', m: 'mobile', p: 'place', s: 'salary'}[k]] = v; }); } return f; }
 function wire() {
-  const ri = $('#rcin'); if (ri) ri.onchange = () => { keepForm(); const l = [...(ri.files || [])]; ri.value = ''; if (l.length) rcAdd(l); };
+  document.querySelectorAll('input.rcin').forEach(ri => { ri.onchange = () => { keepForm(); const l = [...(ri.files || [])]; ri.value = ''; if (l.length) rcAdd(l); }; });
   const fh = $('#fh'); if (fh) fh.onchange = () => { keepForm(); S.f.head = fh.value; S.f.sub = ''; render(true); };
   const fs = $('#fs'); if (fs) fs.onchange = () => { keepForm(); S.f.sub = fs.value; render(true); };
   const fa = $('#fa'); if (fa) fa.oninput = () => { S.f.amt = fa.value; const b = $('#balbox'); if (b) b.innerHTML = balBox(); };
@@ -876,7 +877,7 @@ document.addEventListener('click', async ev => {
     case 'fhow': keepForm(); S.f.how = S.f.how === d.v ? null : d.v; return render(true);
     case 'bgwhat': keepForm(); S.f.bgw = d.v; return render(true);
     case 'bgwhere': keepForm(); S.f.bgp = d.v; return render(true);
-    case 'rcpick': { keepForm(); const i = $('#rcin'); if (i) i.click(); return; }
+    case 'rcpick': { keepForm(); const i = $('#' + (d.w || 'rcgal')); if (i) i.click(); return; }
     case 'rcrm': { keepForm(); S.f.rc.splice(+d.i, 1); return render(true); }
     case 'bgsave': { const f = keepForm(), amt = +f.amt, w = f.bgw || 'bpcl';
       if (!f.day) return err('Choose the date.'); if (!(amt > 0)) return err('Write the amount in rupees.');
