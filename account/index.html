@@ -345,8 +345,37 @@ const nameHits = q => { const s = q.trim().toLowerCase(); if (!s) return [];
   const a = (S.L.names || []).filter(n => n.name.toLowerCase().includes(s));
   const b = (S.L.people || []).filter(p => !have.has(p.name.toLowerCase()) && p.name.toLowerCase().includes(s)).map(p => ({name: p.name, tag: p.sname + ' staff'}));
   return [...a, ...b].slice(0, 10); };
+/* Bharatgas (PVBG) in the head lists (Prem 12 Dec 11:06 am). A payment is written into PVBG – one entry, both apps agree:
+   BPCL load payment → PVBG's BPCL SOA (Agastian's SOA line of the same payment joins it); cash given to PVBG → PVBG "Money from Sir".
+   Money from PVBG comes here by itself, so the income side shows what came, not a form. */
+const BGP = {HO: 'Main Office', PC: 'Pichatur', VJ: 'Vijayapuram'};
+const bgHeadOpt = f => !(f.sec) ? `<option value="__bg" ${f.head === '__bg' ? 'selected' : ''}>Bharatgas (PVBG) · భారత్‌గ్యాస్</option>` : '';
+function bgForm(f) {
+  const inn = f.kind === 'in', w = f.bgw || 'bpcl', a = +f.amt > 0 ? +f.amt : 0;
+  const head = `<label for="fh" style="margin-top:0">${inn ? 'Income head · ఆదాయ రకం' : 'Head · హెడ్'}</label><select id="fh"><option value="">Choose</option>${bgHeadOpt(f)}${inn
+    ? (S.L.in_heads || []).map(h => `<option value="${h.id}">${esc(h.name)}</option>`).join('') : outHeads().map(h => `<option>${esc(h)}</option>`).join('')}</select>`;
+  if (inn) { const ls = ((S.H && S.H.lines) || []).filter(x => x.src === 'bg' && num(x.in) > 0 && x.kind !== 'pair'), tot = ls.reduce((t, x) => t + num(x.in), 0);
+    return bar('Income · ఆదాయం', balStrip(), 'home') + `<div class="pad"><div class="card">${head}
+      <div class="hint"><b>Money from PVBG comes here by itself</b> – no need to enter it:<br>• PhonePe / bank money that goes into ICICI<br>• cash a godown sends you (tap <b>Received</b> in PVBG)<br>• bills PVBG pays for you (shown in and out)</div>
+      <h2 style="margin:14px 0 4px">From PVBG this month · ${rs(tot)}</h2>${ls.length ? ls.slice(-8).reverse().map(x => `<div class="kv"><span>${esc(dayTxt(x.day))} · ${esc(x.particulars.replace(/^From PVBG – /, ''))}</span><b class="pl">${rs(x.in)}</b></div>`).join('') : '<p class="note" style="margin:0">Nothing yet this month.</p>'}
+      <button class="btn ghost" data-go="bg">Open the Bharatgas Account · PR ↔ BG</button></div></div>`; }
+  return bar('Payment · చెల్లింపు – Bharatgas', balStrip(), 'home') + `<div class="pad"><div class="card">
+    ${S.bal != null ? `<div class="kv" style="border:0;padding:0 0 10px;font-size:15px"><span>Main account now <b>${rs(S.bal)}</b></span><span>${a ? `after this <b class="${S.bal - a < 0 ? 'mi' : ''}">${rs(S.bal - a)}</b>` : ''}</span></div>` : ''}
+    ${head}
+    <label>What · ఏమిటి</label><div class="seg two2" style="margin:0"><button data-act="bgwhat" data-v="bpcl" class="${w === 'bpcl' ? 'on' : ''}">BPCL load payment<small>బీపీసీఎల్ లోడ్ – from ICICI</small></button><button data-act="bgwhat" data-v="cash" class="${w === 'cash' ? 'on' : ''}">Cash given to PVBG<small>PVBG కి నగదు</small></button></div>
+    <label for="fd">Date · తేదీ</label><input id="fd" type="date" min="${startDay()}" max="${today()}" value="${esc(f.day)}">
+    <label for="fa">Amount (₹) · మొత్తం</label><input id="fa" type="number" inputmode="decimal" min="1" step="0.01" placeholder="e.g. 300000" value="${esc(f.amt || '')}">
+    ${w === 'bpcl' ? `<label for="fref">Bank reference / UTR <span class="te">(optional)</span></label><input id="fref" maxlength="60" placeholder="from the bank message" value="${esc(f.ref || '')}">`
+      : `<label>Given at · ఎక్కడ</label><div class="seg" style="margin:0">${Object.entries(BGP).map(([k, n]) => `<button data-act="bgwhere" data-v="${k}" class="${(f.bgp || 'HO') === k ? 'on' : ''}">${n}</button>`).join('')}</div>`}
+    <label for="fnote">Note <span class="te">(optional)</span></label><input id="fnote" maxlength="200" placeholder="e.g. Load of 12 Dec" value="${esc(f.note || '')}">
+    <div class="hint">${w === 'bpcl' ? 'It goes into PVBG’s BPCL SOA now and shows here as “To PVBG – Paid to BPCL”. When Agastian enters the same payment from the SOA, it joins this one – it is never counted twice.'
+      : 'It goes into PVBG as “Money from Sir” at that place – the cash there goes up, and it shows here as “To PVBG – Money from Sir”.'}</div>
+    <div id="ferr" class="err"></div>
+    <button class="btn outb" data-act="bgsave">Save · సేవ్</button></div></div>`;
+}
 V.add = () => {
   const f = S.f, L = S.L, inn = f.kind === 'in', X = f.sec && S.sec && S.sec.key === f.sec ? S.sec : null;
+  if (f.head === '__bg' && !f.fix) return bgForm(f);
   const inList = X ? (L.in_heads || []).filter(h => X.in_heads.includes(h.name)) : (L.in_heads || []), headList = X ? outHeads().filter(h => X.heads.includes(h)) : outHeads();
   const subs = (L.out_heads || []).filter(h => h.head === f.head);
   const lender = f.nameId && (L.names || []).find(n => n.id === f.nameId && n.lender), subO = subs.find(h => String(h.id) === String(f.sub)) || {}, subName = subO.sub || '';
@@ -357,9 +386,9 @@ V.add = () => {
     ${f.fix ? `<div class="hint" style="margin:0 0 12px">Change what is wrong and save. The entry is corrected in the statement; what it was before stays in its history.</div>` : ''}<div class="card">
     ${S.bal != null ? `<div id="balbox" class="kv" style="border:0;padding:0 0 10px;font-size:15px">${balBox()}</div>` : ''}
     <label for="fd" style="margin-top:0">Date · తేదీ</label><input id="fd" type="date" min="${f.old ? '2000-01-01' : startDay()}" max="${today()}" value="${esc(f.day)}">
-    ${inn ? `<label for="fh">Income head · ఆదాయ రకం</label><select id="fh"><option value="">Choose</option>${inList.map(h => `<option value="${h.id}" ${f.head === h.id ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}<option value="+">+ New income head…</option></select>
+    ${inn ? `<label for="fh">Income head · ఆదాయ రకం</label><select id="fh"><option value="">Choose</option>${f.fix ? '' : bgHeadOpt(f)}${inList.map(h => `<option value="${h.id}" ${f.head === h.id ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}<option value="+">+ New income head…</option></select>
         ${f.head === '+' ? `<div class="row2" style="margin-top:8px"><input id="fnh" placeholder="e.g. Rent received" maxlength="60" value="${esc(f.newHead || '')}"><button data-act="addinhead">Add</button></div>` : ''}`
-      : `<label for="fh">Head · హెడ్</label><select id="fh"><option value="">Choose</option>${headList.map(h => `<option ${f.head === h ? 'selected' : ''}>${esc(h)}</option>`).join('')}<option value="+">+ New head…</option></select>
+      : `<label for="fh">Head · హెడ్</label><select id="fh"><option value="">Choose</option>${f.fix ? '' : bgHeadOpt(f)}${headList.map(h => `<option ${f.head === h ? 'selected' : ''}>${esc(h)}</option>`).join('')}<option value="+">+ New head…</option></select>
         ${f.head === '+' ? `<div class="card" style="margin:8px 0 0;background:#fff!important"><label for="fnh" style="margin-top:0">New head</label><input id="fnh" maxlength="60" placeholder="e.g. Church" value="${esc(f.newHead || '')}"><label for="fns">Its first purpose</label><input id="fns" maxlength="60" placeholder="e.g. Building work" value="${esc(f.newSub || '')}"><button class="btn" data-act="addouthead">Add head</button></div>` : ''}
         ${f.head && f.head !== '+' ? `<label for="fs">Purpose · ఉద్దేశం</label><select id="fs"><option value="">Choose</option>${subs.map(h => `<option value="${h.id}" ${String(f.sub) === String(h.id) ? 'selected' : ''}>${esc(h.sub)}</option>`).join('')}<option value="+">+ New purpose…</option></select>
           ${f.sub === '+' ? `<div class="row2" style="margin-top:8px"><input id="fns" maxlength="60" placeholder="New purpose under ${esc(f.head)}" value="${esc(f.newSub || '')}"><button data-act="addsub">Add</button></div>` : ''}` : ''}`}
@@ -380,7 +409,7 @@ V.add = () => {
     ${f.fix ? `<label for="fwhy">Why the correction? · ఎందుకు సరిచేస్తున్నారు?</label><input id="fwhy" maxlength="200" placeholder="e.g. Wrong amount – it was ₹1,00,000" value="${esc(f.why || '')}">` : ''}
     <div id="ferr" class="err"></div>
     <button class="btn ${inn ? 'inb' : 'outb'}" data-act="save">${f.fix ? 'Save the correction · సరిచేయండి' : `Save ${inn ? 'income' : f.old ? 'old entry' : 'payment'} · సేవ్`}</button>
-    ${f.fix ? '' : inn ? '' : '<div class="hint">Giving money to PVBG? Enter it in PVBG › Money from Sir. It comes here by itself, so it is not counted twice.</div>'}
+    ${f.fix ? '' : inn ? '' : '<div class="hint">Paid BPCL for a load, or gave cash to PVBG? Choose Head › <b>Bharatgas (PVBG)</b> – it goes into PVBG too, and is never counted twice.</div>'}
     ${!f.fix && inn ? '<div class="hint">Money from PVBG (PhonePe, cash into ICICI, For Sir) comes here by itself – no need to enter it.</div>' : ''}</div></div>`;
 };
 
@@ -632,7 +661,7 @@ function keepHist() { const f = S.hf; if (!f || S.view !== 'hist') return f; con
 function keepLoan() { const f = S.lf; if (!f || S.view !== 'loanedit') return f; const g = id => { const e = $('#' + id); return e ? e.value : undefined; };
   [['ln_n', 'name'], ['ln_p', 'principal'], ['ln_i', 'interest_open'], ['ln_v', 'value'], ['ln_d', 'due'], ['ln_a', 'aliases'], ['ln_note', 'note']].forEach(([i, k]) => { const v = g(i); if (v !== undefined) f[k] = v; }); return f; }
 function keepForm() { const f = S.f; if (!f || (S.view !== 'add' && S.view !== 'hadd')) return f; if (S.view === 'hadd') { const h = $('#hn'); if (h) f.nameQ = h.value; } const g = id => { const e = $('#' + id); return e ? e.value : undefined; };
-  if (g('fd') !== undefined) f.day = g('fd'); if (g('fa') !== undefined) f.amt = g('fa'); if (g('fnote') !== undefined) f.note = g('fnote'); if (g('fwhy') !== undefined) f.why = g('fwhy');
+  if (g('fd') !== undefined) f.day = g('fd'); if (g('fa') !== undefined) f.amt = g('fa'); if (g('fnote') !== undefined) f.note = g('fnote'); if (g('fwhy') !== undefined) f.why = g('fwhy'); if (g('fref') !== undefined) f.ref = g('fref');
   if (g('fn') !== undefined) f.nameQ = g('fn'); if (g('fnh') !== undefined) f.newHead = g('fnh'); if (g('fns') !== undefined) f.newSub = g('fns'); if (g('fcut') !== undefined) f.cut = g('fcut');
   if (f.padd) { S.pa = S.pa || {}; ['n', 'm', 'p', 's'].forEach(k => { const v = g('pa_' + k); if (v !== undefined) S.pa[{n: 'name', m: 'mobile', p: 'place', s: 'salary'}[k]] = v; }); } return f; }
 function wire() {
@@ -782,6 +811,14 @@ document.addEventListener('click', async ev => {
       t.disabled = true; try { await rpc('prs_cancel', {p_id: S.det.id, p_reason: r}); toast('Cancelled ✓'); await backToList(); }
       catch (e) { err(e.message); t.disabled = false; } return; }
     case 'fhow': keepForm(); S.f.how = S.f.how === d.v ? null : d.v; return render(true);
+    case 'bgwhat': keepForm(); S.f.bgw = d.v; return render(true);
+    case 'bgwhere': keepForm(); S.f.bgp = d.v; return render(true);
+    case 'bgsave': { const f = keepForm(), amt = +f.amt, w = f.bgw || 'bpcl';
+      if (!f.day) return err('Choose the date.'); if (!(amt > 0)) return err('Write the amount in rupees.');
+      t.disabled = true;
+      try { await rpc('prs_bg_pay', {p_what: w === 'bpcl' ? 'bpcl' : 'funds', p_day: f.day, p_amount: amt, p_ref: (f.ref || '').trim() || null, p_note: (f.note || '').trim() || null, p_branch: f.bgp || 'HO', p_mode: 'cash'});
+        toast((w === 'bpcl' ? 'BPCL load payment' : 'Cash to PVBG') + ' saved ✓ ' + rs(amt) + ' · PVBG has it too'); S.f = null; S.st = null; await home(true); }
+      catch (e) { err(e.message); t.disabled = false; } return; }
     case 'namepick': { keepForm(); const n = S.L.names.find(x => x.id === d.id); S.f.nameId = n.id; S.f.nameTxt = n.name; S.f.nameQ = ''; return render(true); }
     case 'nameclr': keepForm(); S.f.nameId = null; S.f.nameTxt = ''; render(true); { const n = $('#fn'); if (n) n.focus(); } return;
     case 'nameadd': { keepForm(); const nm = (S.f.nameQ || '').trim(); if (!nm) return; t.disabled = true;
