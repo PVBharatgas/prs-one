@@ -246,7 +246,7 @@ V.home = () => {
 const secIcon = x => String(x.icon || '').startsWith('img:') ? `<i class="pic"><img src="../${esc(x.icon.slice(4))}" alt=""></i>` : `<i>${IC(x.icon)}</i>`;
 const balStrip = () => S.bal == null ? '' : `Main account ${rs(S.bal)}`;
 const secLine = x => {
-  const isBg = x.src === 'bg', isApp = x.src === 'app', what = (x.sub || x.in_head || '') + (x.who ? ' – ' + x.who : '');
+  const isBg = x.src === 'bg', isApp = x.src === 'app', what = (x.sub || x.in_head || '') + (x.purpose ? ' › ' + x.purpose : '') + (x.who ? ' – ' + x.who : '');
   const sub = [x.old && x.day < startDay() ? dmy(x.day) : '', isBg ? 'Paid by PVBG' + (x.branch ? ' – ' + x.branch : '') : isApp ? 'Paid in the ' + x.branch + ' app' : '', x.how ? HOW[x.how] : '', x.note, x.part === 'principal' ? 'loan repaid' : '',
     num(x.adv_cut) ? `advance cut ${rs(x.adv_cut)} · salary ${rs(num(x.amount) + num(x.adv_cut))}` : '', x.by ? 'entered by ' + x.by : ''].filter(Boolean).join(' · ');
   const amt = x.old ? `<span class="zero">${rs(x.amount)}</span><small>record only</small>`
@@ -336,23 +336,36 @@ V.bg = () => {
 
 /* the entry form */
 const outHeads = () => [...new Set((S.L.out_heads || []).map(h => h.head))];
+/* Prem 13 Dec 8:16 am: Family → which family → what it was for → remarks. A head can have its own "what for" list (prs_purposes).
+   Names in the form are kept to their department: School shows only school staff and names used in School, and so on. */
+const SUBL = {Family: ['Family', 'కుటుంబం']}, NOWHO = ['Family'];
+const purpOf = head => (S.L.purposes || []).filter(p => p.head === head);
+const secOfHead = (head, inn) => (S.L.sections || []).find(x => (inn ? x.in_heads || [] : x.heads || []).includes(head)) || null;
+const formSec = () => { const f = S.f || {}, inn = f.kind === 'in';
+  if (f.sec) return (S.L.sections || []).find(x => x.key === f.sec) || null;
+  if (!f.head || f.head === '+') return null;
+  return secOfHead(inn ? ((S.L.in_heads || []).find(h => h.id === f.head) || {}).name : f.head, inn); };
+const secPeople = sec => sec ? (S.L.people || []).filter(p => p.section === sec.key) : [];
 const balBox = () => { const f = S.f || {}, a = +f.amt > 0 ? +f.amt : 0, was = f.fix && !f.fixOld ? (f.kind === 'in' ? -num(f.fixAmt) : num(f.fixAmt)) : 0, after = S.bal + was + (f.kind === 'in' ? a : -a);
   if (f.old) return `<span>Main account now <b>${rs(S.bal)}</b></span><span class="zero">not changed – old entry</span>`;
   return `<span>Main account now <b>${rs(S.bal)}</b></span><span>${a ? `after this <b class="${after < 0 ? 'mi' : ''}">${rs(after)}</b>` : ''}</span>`; };
-const nameList = () => { const f = S.f, q = (f.nameQ || '').trim(), X = f.sec && S.sec && S.sec.key === f.sec ? S.sec : null, own = X && X.has_people, w = pWord(X && X.key);
+const nameList = () => { const f = S.f, q = (f.nameQ || '').trim(), X0 = f.sec && S.sec && S.sec.key === f.sec ? S.sec : null, X = X0 || formSec(), own = X && X.has_people, w = pWord(X && X.key);
   if (f.padd) return paddForm('form', q);
-  if (!q) { const ppl = X ? (X.people || []) : [];
+  if (!q) { const ppl = X0 ? (X0.people || []) : secPeople(X).map(p => p.name);
     return (ppl.length ? `<p class="note" style="margin:8px 0 0">${esc(X.name)}${own ? '' : ' staff'} – tap a name:</p><div class="chips">${ppl.map(n => `<button class="chipb" data-act="namenew" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : '')
       + (own ? `<button class="lnkb" data-act="paddform">+ Add a ${w[0]} · ${w[1]}</button>` : ''); }
-  const hit = nameHits(q), exact = hit.find(n => n.name.toLowerCase() === q.toLowerCase()), inList = own && (X.people || []).some(n => n.toLowerCase() === q.toLowerCase());
+  const hit = nameHits(q), exact = hit.find(n => n.name.toLowerCase() === q.toLowerCase()), inList = own && (X0 ? X0.people || [] : secPeople(X).map(p => p.name)).some(n => n.toLowerCase() === q.toLowerCase());
   return `<div class="lst">${hit.map(n => n.id ? `<button data-act="namepick" data-id="${n.id}">${esc(n.name)}${n.lender ? ' <small class="note">· lender</small>' : ''}${num(n.adv) > 0 ? ` <small class="note">· advance ${rs(n.adv)}</small>` : ''}</button>`
       : `<button data-act="namenew" data-n="${esc(n.name)}">${esc(n.name)} <small class="note">· ${esc(n.tag)}</small></button>`).join('')}
     ${own && !inList ? `<button data-act="paddform" style="color:var(--hd);font-weight:700">+ Add “${esc(q)}” to the ${esc(X.name)} list</button>` : ''}
     ${exact ? '' : `<button data-act="nameadd" style="color:var(--hd);font-weight:${own ? 500 : 700}">+ ${own ? 'Just a name (not in the list):' : 'Add'} “${esc(q)}”${own ? '' : ' as a new name'}</button>`}</div>`; };
 const nameHits = q => { const s = q.trim().toLowerCase(); if (!s) return [];
+  const f = S.f || {}, inn = f.kind === 'in', sec = formSec(), H = sec ? sec.heads || [] : null, ppl = sec ? secPeople(sec) : (S.L.people || []), pset = new Set(ppl.map(p => p.name.toLowerCase()));
+  // a name belongs to the department where it was used, or to its people list; lenders belong to Loans; money received – the names you received from
+  const mine = n => !sec ? true : inn ? n.inn || n.lender : (n.heads || []).some(h => H.includes(h)) || pset.has(n.name.toLowerCase()) || (sec.key === 'loans' && n.lender);
   const have = new Set((S.L.names || []).map(n => n.name.toLowerCase()));
-  const a = (S.L.names || []).filter(n => n.name.toLowerCase().includes(s));
-  const b = (S.L.people || []).filter(p => !have.has(p.name.toLowerCase()) && p.name.toLowerCase().includes(s)).map(p => ({name: p.name, tag: p.sname + ' staff'}));
+  const a = (S.L.names || []).filter(n => n.name.toLowerCase().includes(s) && mine(n));
+  const b = ppl.filter(p => !have.has(p.name.toLowerCase()) && p.name.toLowerCase().includes(s)).map(p => ({name: p.name, tag: p.sname + (sec && sec.has_people ? '' : ' staff')}));
   return [...a, ...b].slice(0, 10); };
 /* Bharatgas (PVBG) in the head lists (Prem 12 Dec 11:06 am). A payment is written into PVBG – one entry, both apps agree:
    BPCL load payment → PVBG's BPCL SOA (Agastian's SOA line of the same payment joins it); cash given to PVBG → PVBG "Money from Sir".
@@ -639,7 +652,7 @@ V.add = () => {
   const f = S.f, L = S.L, inn = f.kind === 'in', X = f.sec && S.sec && S.sec.key === f.sec ? S.sec : null;
   if (f.head === '__bg' && !f.fix) return bgForm(f);
   const inList = X ? (L.in_heads || []).filter(h => X.in_heads.includes(h.name)) : (L.in_heads || []), headList = X ? outHeads().filter(h => X.heads.includes(h)) : outHeads();
-  const subs = (L.out_heads || []).filter(h => h.head === f.head);
+  const subs = (L.out_heads || []).filter(h => h.head === f.head), purps = inn ? [] : purpOf(f.head), noWho = !inn && NOWHO.includes(f.head) && !f.nameId;
   const lender = f.nameId && (L.names || []).find(n => n.id === f.nameId && n.lender), subO = subs.find(h => String(h.id) === String(f.sub)) || {}, subName = subO.sub || '';
   const isAdv = !inn && !!subO.adv, isSal = !inn && !!subO.salary, nm = f.nameId && (L.names || []).find(n => n.id === f.nameId), due = nm ? num(nm.adv) + (f.fix && f.fixName === f.nameId ? num(f.fixCut) : 0) : 0, canOld = !inn && f.head !== 'Loans';
   if (!canOld) f.old = false;
@@ -652,12 +665,14 @@ V.add = () => {
         ${f.head === '+' ? `<div class="row2" style="margin-top:8px"><input id="fnh" placeholder="e.g. Rent received" maxlength="60" value="${esc(f.newHead || '')}"><button data-act="addinhead">Add</button></div>` : ''}`
       : `<label for="fh">Head · హెడ్</label><select id="fh"><option value="">Choose</option>${f.fix ? '' : bgHeadOpt(f)}${headList.map(h => `<option ${f.head === h ? 'selected' : ''}>${esc(h)}</option>`).join('')}<option value="+">+ New head…</option></select>
         ${f.head === '+' ? `<div class="card" style="margin:8px 0 0;background:#fff!important"><label for="fnh" style="margin-top:0">New head</label><input id="fnh" maxlength="60" placeholder="e.g. Church" value="${esc(f.newHead || '')}"><label for="fns">Its first purpose</label><input id="fns" maxlength="60" placeholder="e.g. Building work" value="${esc(f.newSub || '')}"><button class="btn" data-act="addouthead">Add head</button></div>` : ''}
-        ${f.head && f.head !== '+' ? `<label for="fs">Purpose · ఉద్దేశం</label><select id="fs"><option value="">Choose</option>${subs.map(h => `<option value="${h.id}" ${String(f.sub) === String(h.id) ? 'selected' : ''}>${esc(h.sub)}</option>`).join('')}<option value="+">+ New purpose…</option></select>
-          ${f.sub === '+' ? `<div class="row2" style="margin-top:8px"><input id="fns" maxlength="60" placeholder="New purpose under ${esc(f.head)}" value="${esc(f.newSub || '')}"><button data-act="addsub">Add</button></div>` : ''}` : ''}`}
-    <label for="fn">${inn ? 'From whom · ఎవరి నుండి' : 'To whom · ఎవరికి'} <span class="te">(optional)</span></label>
+        ${f.head && f.head !== '+' ? `<label for="fs">${SUBL[f.head] ? SUBL[f.head].join(' · ') : 'Purpose · ఉద్దేశం'}</label><select id="fs"><option value="">Choose</option>${subs.map(h => `<option value="${h.id}" ${String(f.sub) === String(h.id) ? 'selected' : ''}>${esc(h.sub)}</option>`).join('')}<option value="+">+ New ${SUBL[f.head] ? SUBL[f.head][0].toLowerCase() : 'purpose'}…</option></select>
+          ${f.sub === '+' ? `<div class="row2" style="margin-top:8px"><input id="fns" maxlength="60" placeholder="New ${SUBL[f.head] ? SUBL[f.head][0].toLowerCase() : 'purpose'} under ${esc(f.head)}" value="${esc(f.newSub || '')}"><button data-act="addsub">Add</button></div>` : ''}
+          ${purps.length ? `<label for="fp">${SUBL[f.head] ? 'Purpose · ఉద్దేశం' : 'For what · దేనికి'}</label><select id="fp"><option value="">Choose</option>${purps.map(p => `<option value="${p.id}" ${f.purp === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}<option value="+" ${f.purp === '+' ? 'selected' : ''}>+ New…</option></select>
+            ${f.purp === '+' ? `<div class="row2" style="margin-top:8px"><input id="fnp" maxlength="60" placeholder="e.g. Medical bills" value="${esc(f.newPurp || '')}"><button data-act="addpurp">Add</button></div>` : ''}` : ''}` : ''}`}
+    ${noWho ? '' : `<label for="fn">${inn ? 'From whom · ఎవరి నుండి' : 'To whom · ఎవరికి'} <span class="te">(optional)</span></label>
     ${f.nameId ? `<div class="chip">${esc(f.nameTxt)} <button data-act="nameclr" aria-label="Change the name">✕</button></div>`
-      : `<input id="fn" autocomplete="off" placeholder="Type a name" maxlength="80" value="${esc(f.nameQ || '')}">
-        <div id="nl">${nameList()}</div>`}
+      : `<input id="fn" autocomplete="off" placeholder="${formSec() ? 'Type a name – ' + esc(formSec().name) + ' names' : 'Type a name'}" maxlength="80" value="${esc(f.nameQ || '')}">
+        <div id="nl">${nameList()}</div>`}`}
     ${!inn && f.head === 'Loans' && lender ? `<label>This payment is · ఇది</label><div class="seg" style="margin:0"><button data-act="fpart" data-v="interest" class="${(f.part || 'interest') === 'interest' ? 'on' : ''}">Interest · వడ్డీ</button><button data-act="fpart" data-v="principal" class="${f.part === 'principal' ? 'on' : ''}">Loan amount (repaid) · అసలు</button></div>` : ''}
     ${appHint ? `<div class="hint">Salaries, advances and help paid in the ${esc(X.name)} app (Salary &amp; advances) come here by themselves. Enter here only what was paid outside that app.<a class="btn ghost" style="margin-top:8px" href="../${esc(X.app_place)}/" data-out="1">Open the ${esc(X.name)} app</a></div>` : ''}
     ${canOld ? `<label>Entry · నమోదు</label><div class="seg two2" style="margin:0"><button data-act="fold" data-v="0" class="${!f.old ? 'on' : ''}">${isAdv ? 'New advance' : 'New entry'}<small>from main account</small></button><button data-act="fold" data-v="1" class="${f.old ? 'on' : ''}">${isAdv ? 'Old advance' : 'Old entry'}<small>record only</small></button></div>
@@ -667,7 +682,7 @@ V.add = () => {
       <small>Write here only what you pay him now. His salary = paid now + advance cut. Write 0 to cut nothing this month.</small></div>` : ''}
     <label for="fa">${isSal && due > 0 ? 'Paid now (₹) · ఇప్పుడు ఇచ్చినది' : 'Amount (₹) · మొత్తం'}</label><input id="fa" type="number" inputmode="decimal" min="1" step="0.01" placeholder="e.g. 5000" value="${esc(f.amt || '')}">
     <label>How · ఎలా</label><div class="seg" style="margin:0">${Object.entries(HOW).map(([k, t]) => `<button data-act="fhow" data-v="${k}" class="${f.how === k ? 'on' : ''}">${t}</button>`).join('')}</div>
-    <label for="fnote">Note <span class="te">(optional)</span></label><input id="fnote" maxlength="300" placeholder="Details" value="${esc(f.note || '')}">
+    <label for="fnote">Remarks · వివరాలు <span class="te">(optional)</span></label><input id="fnote" maxlength="300" placeholder="${f.head === 'Family' ? 'e.g. Rice, dal and oil for the month' : 'Details'}" value="${esc(f.note || '')}">
     <label>${f.fix ? 'Add a receipt' : 'Receipt'} <span class="te">(optional)</span> · రసీదు</label>${rcThumbs(f.rc || [], true)}<div style="margin-top:6px">${rcPick()}</div>
     ${!f.fix && !f.old && f.nameId ? `<p class="note" style="margin:6px 0 0">After saving you can send ${esc(f.nameTxt)} the message – with this receipt or without it.</p>` : ''}
     ${wApp ? (wlNeed() ? `<label for="fwsec">Ask for proof · రుజువు అడగండి <span class="te">(optional)</span></label><select id="fwsec"><option value="">No – don't ask</option>${S.WL.sec.filter(x => x.place === wApp).map(x => `<option value="${x.id}" ${f.wsec === x.id ? 'selected' : ''}>${esc(x.name)}${x.title ? ' – ' + esc(x.title) : ''}</option>`).join('')}</select>
@@ -686,7 +701,8 @@ V.det = () => {
     <h2>${esc(x.particulars)}</h2>
     <div class="kv"><span>Amount</span><b class="${x.kind === 'in' ? 'pl' : 'mi'}">${rs(x.amount)}</b></div>
     <div class="kv"><span>Date</span><b>${esc(dayTxt(x.day, 1))}</b></div>
-    ${x.how ? `<div class="kv"><span>How</span><b>${esc(HOW[x.how])}</b></div>` : ''}${x.note ? `<div class="kv"><span>Note</span><b>${esc(x.note)}</b></div>` : ''}
+    ${S.detH && S.detH.id === x.id && S.detH.purpose_name ? `<div class="kv"><span>${SUBL[S.detH.head] ? SUBL[S.detH.head][0] : 'Purpose'}</span><b>${esc(S.detH.sub || '')}</b></div><div class="kv"><span>${SUBL[S.detH.head] ? 'Purpose' : 'For what'}</span><b>${esc(S.detH.purpose_name)}</b></div>` : ''}
+    ${x.how ? `<div class="kv"><span>How</span><b>${esc(HOW[x.how])}</b></div>` : ''}${x.note ? `<div class="kv"><span>Remarks</span><b>${esc(x.note)}</b></div>` : ''}
     ${x.cancelled ? `<p class="note" style="color:var(--red)">Cancelled – ${esc(x.reason || '')}</p>` : `
       ${S.detX ? `<label for="cx">Why cancel it? · ఎందుకు?</label><input id="cx" maxlength="200" placeholder="e.g. Entered twice / not paid"><div id="ferr" class="err"></div>
         <div class="two"><button class="btn red" data-act="cxgo">Cancel this entry</button><button class="btn ghost" data-act="cxno">Keep it</button></div>`
@@ -703,8 +719,8 @@ async function detLoad(id) { const r = await rpc('prs_entry', {p_id: id}), u = a
 async function detAddRc(list) { const H = S.detH; if (!H) return; const got = await rcMake(list, 0); if (!got.length) return; toast('Saving the receipt…');
   try { const files = await rcUpload(H.day || today(), got, 'e'); await rpc('prs_entry_rc_add', {p_id: H.id, p_files: files}); await detLoad(H.id); toast('Receipt added ✓'); } catch (e) { toast(e.message); } }
 // what the entry was before each correction
-const FIXK = [['amount', 'Amount', v => rs(v)], ['day', 'Date', v => dayTxt(v, 1)], ['head', 'Head', v => v], ['sub', 'Purpose', v => v], ['in_head_name', 'Income head', v => v], ['name', 'Name', v => v || '–'],
-  ['how', 'How', v => HOW[v] || '–'], ['note', 'Note', v => v || '–'], ['part', 'Loan part', v => v || '–'], ['old', 'Entry', v => v ? 'Old (record only)' : 'New'], ['adv_cut', 'Advance cut', v => rs(v)]];
+const FIXK = [['amount', 'Amount', v => rs(v)], ['day', 'Date', v => dayTxt(v, 1)], ['head', 'Head', v => v], ['sub', 'Sub-head', v => v], ['purpose_name', 'Purpose', v => v || '–'], ['in_head_name', 'Income head', v => v], ['name', 'Name', v => v || '–'],
+  ['how', 'How', v => HOW[v] || '–'], ['note', 'Remarks', v => v || '–'], ['part', 'Loan part', v => v || '–'], ['old', 'Entry', v => v ? 'Old (record only)' : 'New'], ['adv_cut', 'Advance cut', v => rs(v)]];
 const detHist = () => { const H = S.detH; if (!H || !H.hist || !H.hist.length) return '';
   return `<div class="card"><h2>Corrections · సవరణలు</h2>${H.hist.map(h => { const ch = FIXK.filter(([k]) => JSON.stringify((h.old || {})[k] ?? null) !== JSON.stringify((h.new || {})[k] ?? null));
     return `<div class="grp"><b>${esc(new Date(h.at).toLocaleString('en-IN', {timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit'}))}${h.by ? ' · ' + esc(h.by) : ''}</b>
@@ -908,14 +924,14 @@ function report(which, fmt) {
       sections: [{heading: 'Month by month', cols: [{h: 'Month', w: 24}, {h: 'Brought forward', w: 30, a: 'r'}, {h: 'Interest', w: 28, a: 'r'}, {h: 'Total due', w: 30, a: 'r'}, {h: 'Paid', w: 28, a: 'r'}, {h: 'Balance', w: 30, a: 'r'}], rows},
         {heading: 'Payments', cols: [{h: 'Date', w: 24}, {h: 'What', w: 90}, {h: 'Amount', w: 30, a: 'r'}], rows: l.lines.filter(x => !x.cancelled).map(x => [dmy(x.day), (x.part === 'taken' ? 'Loan taken' : x.part === 'principal' ? 'Loan repaid' : 'Interest') + (x.src === 'bg' ? ' (paid by PVBG)' : ''), money(x.amount)])},
         ...(hist.length ? [{heading: 'History before ' + dmy(startDay()) + ' (record only)', cols: [{h: 'Date', w: 24}, {h: 'What', w: 40}, {h: 'Amount', w: 30, a: 'r'}, {h: 'Note', w: 70}], rows: hist}] : [])]}; }
-  if (which === 'person') { const P = S.per, what = x => [x.head, x.sub || x.in_head].filter(Boolean).join(' › ') + (x.src === 'bg' ? ' (paid by PVBG)' : x.src === 'app' ? ' (' + x.branch + ' app)' : '') + (x.adv ? ' – advance' : '') + (num(x.adv_cut) ? ' – advance cut ' + plain(x.adv_cut) : '');
+  if (which === 'person') { const P = S.per, what = x => [x.head, x.sub || x.in_head, x.purpose].filter(Boolean).join(' › ') + (x.src === 'bg' ? ' (paid by PVBG)' : x.src === 'app' ? ' (' + x.branch + ' app)' : '') + (x.adv ? ' – advance' : '') + (num(x.adv_cut) ? ' – advance cut ' + plain(x.adv_cut) : '');
     const rows = [...P.lines].reverse().filter(x => !x.cancelled).map(x => [dmy(x.day), what(x), money(x.kind === 'in' ? x.in : 0), money(x.out)]);
     const olds = (P.old || []).filter(x => !x.cancelled).reverse().map(x => [dmy(x.day), what(x), '', money(x.amount)]);
     return {title: P.name + ' – all payments', sub: `${dmy(P.from)} to ${dmy(P.to)} · paid ${rs(P.paid)} · received ${rs(P.received)}${num(P.adv_given) ? ` · advance still to cut ${rs(P.adv)}` : ''}`, file: P.name + ' ' + P.from + ' to ' + P.to, sheet: 'Payments',
       sections: [{cols: [{h: 'Date', w: 24}, {h: 'Head › purpose', w: 100}, {h: 'Received', w: 30, a: 'r'}, {h: 'Paid', w: 30, a: 'r'}], rows, foot: ['', 'Total', money(P.received), money(P.paid)]},
         ...(olds.length ? [{heading: 'Old entries (record only – not from the main account)', cols: [{h: 'Date', w: 24}, {h: 'Head › purpose', w: 100}, {h: '', w: 30}, {h: 'Amount', w: 30, a: 'r'}], rows: olds, foot: ['', 'Total', '', money(P.old_total)]}] : [])],
       notes: num(P.adv_given) ? [`Salary advance: given ${plain(P.adv_given)} (new and old), cut from salary ${plain(P.adv_cut)}, still to cut ${plain(P.adv)}.`] : undefined}; }
-  if (which === 'olds') { const O = S.olds, rows = O.lines.filter(x => !x.cancelled).map(x => [dmy(x.day), x.sname || '', [x.sub, x.who].filter(Boolean).join(' – ') + (x.adv ? ' (advance)' : ''), x.note || '', money(x.amount)]);
+  if (which === 'olds') { const O = S.olds, rows = O.lines.filter(x => !x.cancelled).map(x => [dmy(x.day), x.sname || '', [[x.sub, x.purpose].filter(Boolean).join(' › '), x.who].filter(Boolean).join(' – ') + (x.adv ? ' (advance)' : ''), x.note || '', money(x.amount)]);
     return {title: 'PRs Account – Old entries (record only)', sub: `${rows.length} entries · total ${rs(O.total)} · advances ${rs(O.adv_total)} · the main account did not change`, file: 'PRs Account old entries ' + today(), sheet: 'Old entries',
       sections: [{cols: [{h: 'Date', w: 24}, {h: 'Account', w: 32}, {h: 'Purpose – person', w: 70}, {h: 'Note', w: 40}, {h: 'Amount', w: 26, a: 'r'}], rows, foot: ['', '', 'Total', '', money(O.total)]}]}; }
   const B = S.bg, rb = v => { const n = pv(v); return fmt === 'pdf' ? {v: (n < 0 ? '−' : '') + plain(Math.abs(n)), c: n < 0 ? 'red' : undefined} : {v: Math.round(n * 100) / 100, c: n < 0 ? 'red' : undefined}; };
@@ -938,11 +954,12 @@ function keepLoan() { const f = S.lf; if (!f || S.view !== 'loanedit') return f;
   [['ln_n', 'name'], ['ln_p', 'principal'], ['ln_i', 'interest_open'], ['ln_v', 'value'], ['ln_d', 'due'], ['ln_a', 'aliases'], ['ln_note', 'note']].forEach(([i, k]) => { const v = g(i); if (v !== undefined) f[k] = v; }); return f; }
 function keepForm() { const f = S.f; if (!f || (S.view !== 'add' && S.view !== 'hadd' && S.view !== 'bgfix')) return f; if (S.view === 'hadd') { const h = $('#hn'); if (h) f.nameQ = h.value; } const g = id => { const e = $('#' + id); return e ? e.value : undefined; };
   if (g('fd') !== undefined) f.day = g('fd'); if (g('fa') !== undefined) f.amt = g('fa'); if (g('fnote') !== undefined) f.note = g('fnote'); if (g('fwhy') !== undefined) f.why = g('fwhy'); if (g('fref') !== undefined) f.ref = g('fref');
-  if (g('fn') !== undefined) f.nameQ = g('fn'); if (g('fnh') !== undefined) f.newHead = g('fnh'); if (g('fns') !== undefined) f.newSub = g('fns'); if (g('fcut') !== undefined) f.cut = g('fcut'); if (g('fwk') !== undefined) f.wk = g('fwk'); if (g('fwp') !== undefined) f.wp = g('fwp'); if (g('fwsec') !== undefined) f.wsec = g('fwsec');
+  if (g('fn') !== undefined) f.nameQ = g('fn'); if (g('fnh') !== undefined) f.newHead = g('fnh'); if (g('fns') !== undefined) f.newSub = g('fns'); if (g('fcut') !== undefined) f.cut = g('fcut'); if (g('fp') !== undefined) f.purp = g('fp'); if (g('fnp') !== undefined) f.newPurp = g('fnp'); if (g('fwk') !== undefined) f.wk = g('fwk'); if (g('fwp') !== undefined) f.wp = g('fwp'); if (g('fwsec') !== undefined) f.wsec = g('fwsec');
   if (f.padd) { S.pa = S.pa || {}; ['n', 'm', 'p', 's'].forEach(k => { const v = g('pa_' + k); if (v !== undefined) S.pa[{n: 'name', m: 'mobile', p: 'place', s: 'salary'}[k]] = v; }); } return f; }
 function wire() {
   document.querySelectorAll('input.rcin').forEach(ri => { ri.onchange = () => { const l = [...(ri.files || [])]; ri.value = ''; if (!l.length) return; if (S.view === 'bgdet') return bgAddRc(l); if (S.view === 'bgdone' || S.view === 'etell' || S.view === 'wtell') return sndAddRc(l); if (S.view === 'det') return detAddRc(l); keepForm(); rcAdd(l); }; });
-  const fh = $('#fh'); if (fh) fh.onchange = () => { keepForm(); S.f.head = fh.value; S.f.sub = ''; S.f.wproof = null; render(true); };
+  const fh = $('#fh'); if (fh) fh.onchange = () => { keepForm(); S.f.head = fh.value; S.f.sub = ''; S.f.purp = ''; S.f.wproof = null; S.f.nameQ = ''; render(true); };
+  const fp = $('#fp'); if (fp) fp.onchange = () => { keepForm(); render(true); if (fp.value === '+') { const n = $('#fnp'); if (n) n.focus(); } };
   const fwk = $('#fwk'); if (fwk) fwk.onchange = () => { keepForm(); S.f.wp = ''; S.f.wproof = null; render(true); };
   const fwp = $('#fwp'); if (fwp) fwp.onchange = () => { keepForm(); S.f.wproof = null; render(true); };
   const fws = $('#fwsec'); if (fws) fws.onchange = () => { keepForm(); render(true); };
@@ -1103,14 +1120,14 @@ document.addEventListener('click', async ev => {
       catch (e) { err(e.message); t.disabled = false; } return; }
     case 'det': { const pool = S.view === 'sec' ? [...S.sec.lines, ...(S.sec.old || [])] : S.view === 'olds' ? (S.olds ? S.olds.lines : []) : S.view === 'person' ? (S.per ? [...S.per.lines, ...(S.per.old || [])] : []) : null;
       let x = pool ? pool.find(l => l.id === d.id) : S.st && S.st.lines.find(l => l.id === d.id) || S.H && S.H.lines.find(l => l.id === d.id); if (!x) return;
-      if (pool) x = {...x, particulars: (x.sub || x.in_head || '') + (x.who ? ' – ' + x.who : '') + (x.old ? ' (old entry – record only)' : '')};
+      if (pool) x = {...x, particulars: (x.sub || x.in_head || '') + (x.purpose ? ' › ' + x.purpose : '') + (x.who ? ' – ' + x.who : '') + (x.old ? ' (old entry – record only)' : '')};
       S.det = x; S.detX = false; S.detH = null; S.detBack = ['home', 'sec', 'olds', 'person'].includes(S.view) ? S.view : 'stmt'; go('det');
       S.detU = []; detLoad(x.id).catch(() => {}); return; }
     case 'fix': { t.disabled = true; let e;
       try { e = S.detH && S.detH.id === S.det.id ? S.detH : await rpc('prs_entry', {p_id: S.det.id}); await loadLists(); } catch (er) { t.disabled = false; return toast(er.message); }
       const inn = e.kind === 'in';
       S.f = {kind: e.kind, day: e.day, head: inn ? e.in_head : e.head, sub: inn ? '' : String(e.out_head), nameId: e.name_id || null, nameTxt: e.name || '', nameQ: '', amt: String(+e.amount), how: e.how || null,
-        note: e.note || '', part: e.part || null, old: !!e.old, cut: num(e.adv_cut) ? String(+e.adv_cut) : null, fix: e.id, fixAmt: +e.amount, fixOld: !!e.old, fixName: e.name_id, fixCut: num(e.adv_cut), why: ''};
+        note: e.note || '', purp: e.purpose || '', part: e.part || null, old: !!e.old, cut: num(e.adv_cut) ? String(+e.adv_cut) : null, fix: e.id, fixAmt: +e.amount, fixOld: !!e.old, fixName: e.name_id, fixCut: num(e.adv_cut), why: ''};
       S.pa = null; return go('add'); }
     case 'cx': S.detX = true; render(true); { const c = $('#cx'); if (c) c.focus(); } return;
     case 'cxno': S.detX = false; return render(true);
@@ -1165,6 +1182,8 @@ document.addEventListener('click', async ev => {
     case 'detsend': { const H = S.detH; if (!H) return; t.disabled = true; const rc = await blobsOf(H.files); S.et = {e: H, rc, lang: 'te', fromDet: true}; S.sndAsk = null; return go('etell'); }
     case 'namepick': { keepForm(); const n = S.L.names.find(x => x.id === d.id); S.f.nameId = n.id; S.f.nameTxt = n.name; S.f.nameQ = ''; return render(true); }
     case 'nameclr': keepForm(); S.f.nameId = null; S.f.nameTxt = ''; render(true); { const n = $('#fn'); if (n) n.focus(); } return;
+    case 'addpurp': { keepForm(); const nm = (S.f.newPurp || '').trim(); if (nm.length < 2) return err('Write the purpose.'); t.disabled = true;
+      try { const id = await rpc('prs_purpose_add', {p_head: S.f.head, p_name: nm}); await loadLists(); S.f.purp = id; S.f.newPurp = ''; render(true); toast('Purpose added ✓'); } catch (e) { err(e.message); t.disabled = false; } return; }
     case 'nameadd': { keepForm(); const nm = (S.f.nameQ || '').trim(); if (!nm) return; t.disabled = true;
       try { const id = await rpc('prs_name_add', {p_name: nm}); await loadLists(); const n = S.L.names.find(x => x.id === id) || {id, name: nm}; S.f.nameId = n.id; S.f.nameTxt = n.name; S.f.nameQ = ''; render(true); toast('Name added ✓'); }
       catch (e) { err(e.message); t.disabled = false; } return; }
@@ -1181,6 +1200,7 @@ document.addEventListener('click', async ev => {
       if (!head || head === '+') return err(inn ? 'Choose the income head.' : 'Choose the head and the purpose.');
       if (!(amt > 0)) return err('Write the amount in rupees.');
       if (!f.nameId && (f.nameQ || '').trim()) return err('Tap the name in the list, or “+ Add” it as a new name.');
+      const pl = inn ? [] : purpOf(f.head); if (pl.length && (!f.purp || f.purp === '+')) return err(f.purp === '+' ? 'Tap “Add” for the new purpose first.' : 'Choose the purpose (what it was for).');
       const so = !inn && (S.L.out_heads || []).find(h => String(h.id) === String(f.sub)) || {}, nmo = f.nameId && (S.L.names || []).find(n => n.id === f.nameId), due = nmo ? num(nmo.adv) : 0;
       if (so.adv && !f.nameId) return err('Choose the person – the advance is kept against his name.');
       const cut = so.salary && due > 0 ? (f.cut == null || f.cut === '' ? due : +f.cut) : 0;
@@ -1189,11 +1209,11 @@ document.addEventListener('click', async ev => {
       t.disabled = true;
       const rcs = f.rc || [], rcKeep = async id => { if (!rcs.length || !id) return true; try { const files = await rcUpload(f.day, rcs, 'e'); await rpc('prs_entry_rc_add', {p_id: id, p_files: files}); return true; }
         catch (e) { toast('Saved – but the receipt did not upload. Open the entry and add it again.'); return false; } };
-      if (f.fix) { try { await rpc('prs_correct', {p_id: f.fix, p_reason: f.why.trim(), p_day: f.day, p_kind: f.kind, p_head: String(head), p_name: f.nameId || null, p_amount: amt, p_how: f.how || null,
+      if (f.fix) { try { await rpc('prs_correct2', {p_purpose: pl.length ? f.purp : null, p_id: f.fix, p_reason: f.why.trim(), p_day: f.day, p_kind: f.kind, p_head: String(head), p_name: f.nameId || null, p_amount: amt, p_how: f.how || null,
           p_note: (f.note || '').trim() || null, p_part: f.part || null, p_old: !!f.old && !inn, p_adv_cut: cut});
         if (!(await rcKeep(f.fix))) { S.f = null; return await backToList(); }
         toast('Corrected ✓ ' + rs(f.fixAmt) + ' → ' + rs(amt)); S.f = null; return await backToList(); } catch (e) { err(e.message); t.disabled = false; return; } }
-      try { const id = await rpc('prs_add3', {p_day: f.day, p_kind: f.kind, p_head: String(head), p_name: f.nameId || null, p_amount: amt, p_how: f.how || null, p_note: (f.note || '').trim() || null, p_part: f.part || null, p_old: !!f.old && !inn, p_adv_cut: cut});
+      try { const id = await rpc('prs_add4', {p_purpose: pl.length ? f.purp : null, p_day: f.day, p_kind: f.kind, p_head: String(head), p_name: f.nameId || null, p_amount: amt, p_how: f.how || null, p_note: (f.note || '').trim() || null, p_part: f.part || null, p_old: !!f.old && !inn, p_adv_cut: cut});
         toast((inn ? 'Income' : f.old ? 'Old entry' : 'Payment') + ' saved ✓ ' + rs(amt) + (cut ? ' · advance cut ' + rs(cut) : '')); const after = {back: f.back, sec: f.sec}; S.f = null; S.st = null;
         const kept = await rcKeep(id);
         // School / Girls Home: ask the staff member for proof → the message about the work
