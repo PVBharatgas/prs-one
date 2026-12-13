@@ -83,7 +83,7 @@ input:focus,select:focus,button:focus-visible,a:focus-visible,textarea:focus{out
 .offline{background:#fff3cd;color:#7a5a00;text-align:center;padding:8px;font-weight:600;font-size:14px}
 .empty{text-align:center;color:var(--mute);padding:18px 6px}
 .tag.app{background:#e8f0fe;color:#1e3a8a}
-.seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 1 30%;min-width:96px}[data-act="wkto"] small,[data-act="wkproof"] small{display:block;font-weight:400;font-size:12px;opacity:.85}.wkhot{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:2px solid var(--gold);background:#fffaf0;border-radius:14px;padding:12px 14px;margin:12px 0 0;font:inherit}.wkhot b{display:block;font-size:17px}.wkhot small{color:var(--muted)}.wkhot .em{font-size:28px}
+.seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 1 30%;min-width:96px}[data-act="wkto"] small,[data-act="wkproof"] small,[data-act="wkpby"] small{display:block;font-weight:400;font-size:12px;opacity:.85}.wkhot{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:2px solid var(--gold);background:#fffaf0;border-radius:14px;padding:12px 14px;margin:12px 0 0;font:inherit}.wkhot b{display:block;font-size:17px}.wkhot small{color:var(--muted)}.wkhot .em{font-size:28px}
 .mh,.mr{display:grid;grid-template-columns:1.05fr 1fr .95fr 1fr .95fr 1fr;gap:3px;font-size:12px;padding:7px 0;border-bottom:1px solid var(--rowl);text-align:right;font-variant-numeric:tabular-nums}
 .mh{font-weight:700;color:var(--mute);font-size:11.5px}.mh span:first-child,.mr span:first-child{text-align:left;font-weight:700;color:var(--ink)}
 .mr.sub{font-size:11.5px;color:var(--mute);border-bottom:1px solid var(--rowl);padding-top:0;text-align:left;display:block}
@@ -408,7 +408,7 @@ const rcThumbs = (list, rm) => list.length ? `<div style="display:flex;flex-wrap
   ${x.ext === 'pdf' ? '<b style="color:var(--red)">PDF</b>' : `<img src="${x.url}" alt="" style="width:100%;height:100%;object-fit:cover">`}${rm ? `<button data-act="rcrm" data-i="${i}" aria-label="Take it out" style="position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:26px;height:26px;background:#fff;color:var(--red);font-weight:700">✕</button>` : ''}</div>`).join('')}</div>` : '';
 // the WhatsApp message to the people (Management style: "Dear <name>," … signed Management – P.V. Bharatgas), in each person's language
 const T3 = (L, en, te, ta) => L === 'ta' ? ta : L === 'en' ? en : te;
-function bgMsg(D, p) { if (D.work && D.what !== 'bpcl') return wkMsg(D.work, p); const L = p ? p.lang : 'te', amt = rs(D.amt), day = D.day.split('-').reverse().join('-'), name = p ? p.name : 'all', pl = BGP3[D.place] || BGP3.HO;
+function bgMsg(D, p) { if (D.what === 'direct') return D.work && (!p || p.work) ? wkMsg(D.work, p) : dirMsg(D, p); if (D.work && D.what !== 'bpcl') return wkMsg(D.work, p); const L = p ? p.lang : 'te', amt = rs(D.amt), day = D.day.split('-').reverse().join('-'), name = p ? p.name : 'all', pl = BGP3[D.place] || BGP3.HO;
   const lines = D.what === 'bpcl'
     ? [T3(L, 'BPCL load payment made:', 'BPCL లోడ్ చెల్లింపు చేశాము:', 'BPCL லோடு கட்டணம் செலுத்தப்பட்டது:'), T3(L, 'Amount', 'మొత్తం', 'தொகை') + ': ' + amt, T3(L, 'Date', 'తేదీ', 'தேதி') + ': ' + day,
        D.ref ? 'UTR: ' + D.ref : '', D.note ? T3(L, 'Note', 'గమనిక', 'குறிப்பு') + ': ' + D.note : '', '',
@@ -447,11 +447,13 @@ async function sndAddRc(list) { if (S.view === 'wtell') { const got = await rcMa
     if (S.sndAsk) { const r = document.getElementById('snd-' + S.sndAsk); if (r) r.scrollIntoView({block: 'center', behavior: 'smooth'}); } }
   catch (e) { toast(e.message); } }
 V.bgdone = () => { const D = S.bgDone; if (!D) return V.home();
-  return bar(D.again ? 'Tell the people · తెలియజేయండి' : 'Saved ✓ · సేవ్ అయింది', D.what === 'bpcl' ? 'BPCL load payment' : 'Cash given to PVBG', D.again ? 'bgdet' : 'home') + `<div class="pad"><div class="card">
-    <h2>${D.what === 'bpcl' ? 'BPCL load payment' : 'Cash given to ' + esc((BGP3[D.place] || BGP3.HO)[0])} · ${rs(D.amt)}</h2>
+  return bar(D.again ? 'Tell the people · తెలియజేయండి' : 'Saved ✓ · సేవ్ అయింది', D.what === 'bpcl' ? 'BPCL load payment' : D.what === 'direct' ? 'Paid by me directly' : 'Cash given to PVBG', D.again ? 'bgdet' : 'home') + `<div class="pad"><div class="card">
+    <h2>${D.what === 'bpcl' ? 'BPCL load payment' : D.what === 'direct' ? '🙋 Paid by me directly' : 'Cash given to ' + esc((BGP3[D.place] || BGP3.HO)[0])} · ${rs(D.amt)}</h2>
+    ${D.what === 'direct' ? `<div class="kv"><span>For</span><b>${esc([D.head, D.sub].filter(Boolean).join(' › '))}</b></div><div class="kv"><span>Paid to</span><b>${esc(D.paid || '')}</b></div><div class="kv"><span>Expense of</span><b>${esc((BGP3[D.place] || BGP3.HO)[0])}</b></div>` : ''}
     ${D.work ? `<div class="kv"><span>💰 Work for</span><b>${esc(D.work.person)} · ${esc(D.work.sub_head || D.work.head || '')}</b></div><div class="kv"><span>Proof</span><b>${PROOF[D.work.proof][0]}</b></div>` : ''}
     <div class="kv"><span>Date</span><b>${esc(dayTxt(D.day, 1))}</b></div>${D.ref ? `<div class="kv"><span>UTR</span><b>${esc(D.ref)}</b></div>` : ''}
-    ${D.again ? '' : D.work ? `<p class="note" style="margin:8px 0 0">${esc(D.work.person)} sees “💰 Work from Sir” in his PVBG app and sends the proof; the expense is entered by itself. You check it in <b>Works</b>.</p>` : `<p class="note" style="margin:8px 0 0">${D.what === 'bpcl' ? 'It is in PVBG’s BPCL SOA and in your statement as “To PVBG – Paid to BPCL”.' : 'It is in PVBG as “Money from Sir” and in your statement.'}</p>`}</div>
+    ${D.again ? '' : D.what === 'direct' ? `<p class="note" style="margin:8px 0 0">It is in PVBG as ${esc((BGP3[D.place] || BGP3.HO)[0])}’s expense, paid from your account – no one has to enter it.${D.work ? ` ${esc(D.work.person)} only sends the proof (“💰 Work from Sir”). You check it in <b>Works</b>.` : ''}</p>`
+      : D.work ? `<p class="note" style="margin:8px 0 0">${esc(D.work.person)} sees “💰 Work from Sir” in his PVBG app and sends the proof; the expense is entered by itself. You check it in <b>Works</b>.</p>` : `<p class="note" style="margin:8px 0 0">${D.what === 'bpcl' ? 'It is in PVBG’s BPCL SOA and in your statement as “To PVBG – Paid to BPCL”.' : 'It is in PVBG as “Money from Sir” and in your statement.'}</p>`}</div>
     ${sndRcCard(D.rc)}
     <div class="card"><h2>Tell the people · తెలియజేయండి</h2>
       ${D.people.length ? D.people.map((p, i) => sendRow('p' + i, p, bgMsg(D, p))).join('') : '<p class="note" style="margin:0">No one with a mobile number for this.</p>'}
@@ -507,6 +509,13 @@ V.bgdet = () => { const B = S.bgE || {}, x = B.line || {}, e = B.e, so = e && e.
         <div class="two"><button class="btn red" data-act="bgcxgo">Cancel this payment</button><button class="btn ghost" data-act="bgcxno">Keep it</button></div>`
       : `<div class="two"><button class="btn" data-act="bgfix">✏️ Correct · సరిచేయండి</button><button class="btn red" data-act="bgcx">Cancel…</button></div>
         <p class="note">Correct: the date, amount, UTR or note. The statement and PVBG’s SOA change together; what it was before is kept below.</p>`)
+      : e.direct ? (e.direct.cancelled ? '<p class="note" style="margin-top:10px"><span class="tag old">Cancelled</span> It is cancelled in PVBG too.</p>'
+        : `<div class="kv"><span>Paid to</span><b>${esc(e.direct.paid_to || '')}</b></div><div class="kv"><span>Expense of</span><b>${esc(e.direct.branch_name || '')}</b></div>${e.direct.how ? `<div class="kv"><span>Paid by</span><b>${e.direct.how === 'upi' ? 'PhonePe' : 'Cash'}</b></div>` : ''}${e.direct.note ? `<div class="kv"><span>Note</span><b>${esc(e.direct.note)}</b></div>` : ''}
+        <p class="note" style="margin:8px 0 0"><span class="tag pr">🙋 Paid by me directly</span> In PVBG as ${esc(e.direct.branch_name || '')}’s expense, from your account.</p>
+        ${S.bgCx ? `<label for="bgcx">Why cancel it? · ఎందుకు?</label><input id="bgcx" maxlength="200" placeholder="e.g. Entered twice"><div id="ferr" class="err"></div>
+          <div class="two"><button class="btn red" data-act="dircxgo">Cancel this payment</button><button class="btn ghost" data-act="bgcxno">Keep it</button></div>`
+        : `<div class="two"><button class="btn" data-act="dirfix">✏️ Correct · సరిచేయండి</button><button class="btn red" data-act="bgcx">Cancel…</button></div>
+          <button class="btn ghost" data-act="dirtell">💬 Tell the people · తెలియజేయండి</button>`}`)
       : '<p class="note" style="margin-top:10px">This line comes from the PVBG app. To change it, change it in PVBG.</p>'}</div>
     <div class="card"><h2>Receipt · రసీదు</h2>${(B.urls || []).map(u => u.pdf ? `<a class="btn ghost" style="margin-top:6px" href="${esc(u.url)}" target="_blank" rel="noopener" data-out="1">📄 Open the PDF receipt</a>`
         : `<a href="${esc(u.url)}" target="_blank" rel="noopener" data-out="1"><img src="${esc(u.url)}" alt="Receipt" style="width:100%;border-radius:10px;margin-top:8px;border:1px solid var(--rowl)"></a>`).join('') || '<p class="note" style="margin:0 0 8px">No receipt yet.</p>'}
@@ -546,21 +555,25 @@ const wkOf = k => { if (!k || !S.WL) return null; const i = k.indexOf('||'), hea
   return {head, sub, paids: S.WL.heads.filter(h => h.head === head && (h.sub || null) === sub && h.paid_to).map(h => h.paid_to)}; };
 const wkPeople = place => ((S.WL && S.WL.pvbg) || []).filter(x => (x.branches || []).includes(place));
 const wkDefault = place => { const l = wkPeople(place); return (l.find(x => x.incharge) || l[0] || {}).id; };
+const wkTo = f => f.wto === '__me' ? '__me' : f.wto && wkPeople(f.bgp || 'HO').some(x => x.id === f.wto) ? f.wto : wkDefault(f.bgp || 'HO');
 const wkPaidFixed = W => W && W.paids.length === 1 && W.paids[0] !== 'Staff list' ? W.paids[0] : null;
 const wkApp = head => Object.keys(SECH).find(k => ((S.WL && S.WL.secheads && S.WL.secheads[k]) || SECH[k]).includes(head)) || null;
 // the Bharatgas "Cash given to PVBG" form: For / Paid to / Given to / Proof / Sent by
 function wkForm(f) { const place = f.bgp || 'HO';
   if (!wlNeed()) return `<label>For · దేనికి</label><p class="note" style="margin:0">Loading the PVBG expense list…</p>`;
-  const W = wkOf(f.wk), groups = {}, ppl = wkPeople(place), to = f.wto && ppl.some(x => x.id === f.wto) ? f.wto : wkDefault(place);
+  const W = wkOf(f.wk), groups = {}, ppl = wkPeople(place), to = wkTo(f);
   wkKeys().forEach(o => (groups[o.head] = groups[o.head] || []).push(o));
-  const staffSel = W && W.paids.includes('Staff list'), pr = f.wproof || (W ? proofOf(W.head, W.sub, f.wp || W.paids[0]) : '');
-  return `<label for="fwk">For · దేనికి <span class="te">(a PVBG expense – he sends the proof from his app)</span></label>
+  const staffSel = W && W.paids.includes('Staff list'), pr = f.wproof || (W ? proofOf(W.head, W.sub, f.wp || W.paids[0]) : ''), me = to === '__me';
+  return `<label for="fwk">For · దేనికి <span class="te">(a PVBG expense${to === '__me' ? '' : ' – he sends the proof from his app'})</span></label>
     <select id="fwk"><option value="">Only cash for ${esc(BGP[place] || place)} – no work</option>${Object.entries(groups).map(([h, l]) => `<optgroup label="${esc(h)}">${l.map(o => `<option value="${esc(o.k)}" ${f.wk === o.k ? 'selected' : ''}>${esc(o.sub || o.head)}</option>`).join('')}</optgroup>`).join('')}</select>
     ${W ? `${staffSel || W.paids.length > 1 ? `<label for="fwp">Paid to · ఎవరికి చెల్లింపు</label><select id="fwp"><option value="">Choose</option>${(staffSel ? S.WL.pvbg.map(x => x.name).concat(W.paids.filter(p => p !== 'Staff list')) : W.paids).map(p => `<option ${f.wp === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>`
-        : W.paids.length === 1 ? `<div class="kv"><span>Paid to</span><b>${esc(W.paids[0])}</b></div>` : '<p class="note" style="margin:6px 0 0">He writes who was paid when he sends the proof.</p>'}
-      <label>Given to · ఎవరికి ఇచ్చారు</label>${ppl.length ? `<div class="seg wrap" style="margin:0">${ppl.map(x => `<button data-act="wkto" data-v="${x.id}" class="${to === x.id ? 'on' : ''}">${esc(x.name)}${x.incharge ? '<small>in-charge</small>' : ''}</button>`).join('')}</div>` : '<p class="err">No one at this place has the PVBG app.</p>'}
-      <label>Proof needed · రుజువు</label><div class="seg wrap" style="margin:0">${Object.entries(PROOF).map(([k, t]) => `<button data-act="wkproof" data-v="${k}" class="${pr === k ? 'on' : ''}">${t[0]}<small>${t[1]}</small></button>`).join('')}</div>
-      <label>Sent by · ఎలా పంపారు <span class="te">(optional)</span></label><div class="seg" style="margin:0"><button data-act="wkhow" data-v="cash" class="${f.whow === 'cash' ? 'on' : ''}">💵 Cash in hand</button><button data-act="wkhow" data-v="upi" class="${f.whow === 'upi' ? 'on' : ''}">📱 PhonePe / UPI</button></div>` : ''}`; }
+        : W.paids.length === 1 ? `<div class="kv"><span>Paid to</span><b>${esc(W.paids[0])}</b></div>`
+        : me ? `<label for="fwpt">Paid to · ఎవరికి చెల్లించారు</label><input id="fwpt" maxlength="80" autocomplete="off" placeholder="Name" value="${esc(f.wpt || '')}">` : '<p class="note" style="margin:6px 0 0">He writes who was paid when he sends the proof.</p>'}
+      <label>Given to · ఎవరికి ఇచ్చారు</label><div class="seg wrap" style="margin:0">${ppl.map(x => `<button data-act="wkto" data-v="${x.id}" class="${to === x.id ? 'on' : ''}">${esc(x.name)}${x.incharge ? '<small>in-charge</small>' : ''}</button>`).join('')}<button data-act="wkto" data-v="__me" class="${me ? 'on' : ''}">🙋 By me<small>నేనే నేరుగా చెల్లించాను</small></button></div>
+      ${me ? `<p class="note" style="margin:6px 0 0">You paid it yourself – no in-charge, no cash at the godown.</p>
+        <label>Proof from · రుజువు ఎవరి నుండి <span class="te">(optional)</span></label><div class="seg wrap" style="margin:0"><button data-act="wkpby" data-v="" class="${!f.wpby ? 'on' : ''}">No one<small>ఎవరూ వద్దు</small></button>${ppl.map(x => `<button data-act="wkpby" data-v="${x.id}" class="${f.wpby === x.id ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</div>` : ''}
+      ${me && !f.wpby ? '' : `<label>Proof needed · రుజువు</label>`}${me && !f.wpby ? '' : `<div class="seg wrap" style="margin:0">${Object.entries(PROOF).map(([k, t]) => `<button data-act="wkproof" data-v="${k}" class="${pr === k ? 'on' : ''}">${t[0]}<small>${t[1]}</small></button>`).join('')}</div>`}
+      <label>${me ? 'Paid by · ఎలా చెల్లించారు' : 'Sent by · ఎలా పంపారు'} <span class="te">(optional)</span></label><div class="seg" style="margin:0"><button data-act="wkhow" data-v="cash" class="${f.whow === 'cash' ? 'on' : ''}">💵 ${me ? 'Cash' : 'Cash in hand'}</button><button data-act="wkhow" data-v="upi" class="${f.whow === 'upi' ? 'on' : ''}">📱 PhonePe / UPI</button></div>` : ''}`; }
 // the message to the person (or for information to the in-charge)
 function wkMsg(w, p) { const L = (p && p.lang) || w.lang || 'te', me = !p || p.work, amt = rs(w.amount), pl = BGP3[w.branch] || BGP3.HO, isP = w.app === 'pvbg', appN = WAPP[w.app] || 'PVBG';
   const forTxt = [w.head, w.sub_head].filter(Boolean).join(' › ') + (w.paid_to ? ' – ' + w.paid_to : '');
@@ -571,6 +584,12 @@ function wkMsg(w, p) { const L = (p && p.lang) || w.lang || 'te', me = !p || p.w
   const open = T3(L, `Please open the ${appN} app – on the home screen tap "💰 Work from Sir"`, `${appN} యాప్ తెరిచి హోమ్‌లో "💰 Work from Sir" నొక్కండి`, `${appN} செயலியைத் திறந்து முகப்பில் "💰 Work from Sir" அழுத்தவும்`);
   const lines = !me ? [T3(L, `${amt} has been given to ${w.person} for a work${isP ? ' at ' + pl[0] : ''} (Money from Sir).`, `${isP ? pl[1] + 'లో ' : ''}పని కోసం ${w.person} కి ${amt} ఇచ్చాము (Money from Sir).`, `${isP ? pl[2] + '-இல் ' : ''}ஒரு வேலைக்காக ${w.person}-க்கு ${amt} கொடுக்கப்பட்டது (Money from Sir).`),
         T3(L, 'For', 'దేనికి', 'எதற்கு') + ': ' + forTxt, '', T3(L, 'For your information.', 'మీ సమాచారం కోసం.', 'உங்கள் தகவலுக்காக.')]
+    : w.by_sir && w.status !== 'again' ? [T3(L, w.paid_to === w.person ? `${amt} has been paid to you directly${how} for ${forTxt} (${pl[0]}).` : `${amt} was paid directly${how} to ${w.paid_to} for ${forTxt} (${pl[0]}).`,
+          w.paid_to === w.person ? `${forTxt} (${pl[1]}) కోసం మీకు నేరుగా ${amt}${how} చెల్లించాము.` : `${forTxt} (${pl[1]}) కోసం ${w.paid_to} కి నేరుగా ${amt}${how} చెల్లించాము.`,
+          w.paid_to === w.person ? `${forTxt} (${pl[2]})-க்காக உங்களுக்கு நேரடியாக ${amt}${how} செலுத்தப்பட்டது.` : `${forTxt} (${pl[2]})-க்காக ${w.paid_to}-க்கு நேரடியாக ${amt}${how} செலுத்தப்பட்டது.`),
+        w.what ? T3(L, 'Note', 'గమనిక', 'குறிப்பு') + ': ' + w.what : '', '',
+        T3(L, 'Please send the proof', 'దయచేసి రుజువు పంపండి', 'தயவுசெய்து சான்றை அனுப்பவும்') + ': ' + open + ' – ' + T3(L, pr[0] + '.', pr[1] + '.', pr[2] + '.'),
+        T3(L, 'The expense is already entered.', 'ఖర్చు ఇప్పటికే నమోదు అయింది.', 'செலவு ஏற்கனவே பதிவாகியுள்ளது.')]
     : w.status === 'again' ? [T3(L, `About the work: ${forTxt} – ${amt}`, `పని గురించి: ${forTxt} – ${amt}`, `வேலை பற்றி: ${forTxt} – ${amt}`), T3(L, 'Please send again', 'దయచేసి మళ్ళీ పంపండి', 'தயவுசெய்து மீண்டும் அனுப்பவும்') + ': ' + (w.again_note || ''), '', open + '.']
     : [isP ? T3(L, `${amt} has been sent to you${how} for a work at ${pl[0]}.`, `${pl[1]}లో పని కోసం మీకు ${amt}${how} పంపాము.`, `${pl[2]}-இல் ஒரு வேலைக்காக உங்களுக்கு ${amt}${how} அனுப்பப்பட்டது.`)
           : T3(L, `${amt} has been given to you${how} for a work.`, `ఒక పని కోసం మీకు ${amt}${how} ఇచ్చాము.`, `ஒரு வேலைக்காக உங்களுக்கு ${amt}${how} கொடுக்கப்பட்டது.`),
@@ -588,7 +607,7 @@ const workCard = (w, U) => { const st = w.cancelled ? ['Cancelled', 'రద్�
     ${w.what ? `<div class="kv"><span>Note</span><b>${esc(w.what)}</b></div>` : ''}
     ${w.spent != null ? `<div class="kv"><span>Spent</span><b>${rs(w.spent)}${num(w.amount) !== num(w.spent) ? ` <small>(${num(w.amount) > num(w.spent) ? rs(num(w.amount) - num(w.spent)) + ' left' : rs(num(w.spent) - num(w.amount)) + ' more'})</small>` : ''}</b></div>` : ''}
     ${w.done_note ? `<div class="kv"><span>${esc(w.person)} wrote</span><b>${esc(w.done_note)}</b></div>` : ''}
-    ${w.expense_group ? `<p class="note" style="margin:6px 0 0">✓ The expense is in PVBG – ${esc(w.branch_name || '')} expenses.</p>` : ''}
+    ${w.expense_group ? `<p class="note" style="margin:6px 0 0">✓ The expense is in PVBG – ${esc(w.branch_name || '')} expenses${w.by_sir ? ' (🙋 paid by you directly)' : ''}.</p>` : ''}
     ${w.again_note && w.status === 'again' ? `<p class="note" style="margin:6px 0 0"><b>You asked again:</b> ${esc(w.again_note)}</p>` : ''}
     ${U2.length ? `<div class="rcg">${U2.map(u => `<a href="${esc(u.url)}" target="_blank" rel="noopener" data-out="1">${u.pdf ? '<b style="color:var(--red)">PDF</b>' : `<img src="${esc(u.url)}" alt="${u.k === 'bill' ? 'Bill' : 'Photo'}">`}</a>`).join('')}</div><p class="note" style="margin:4px 0 0">${np} photo${np === 1 ? '' : 's'} · ${nb} bill${nb === 1 ? '' : 's'} – tap to see big</p>`
       : w.status === 'sent' && !w.cancelled ? `<p class="note" style="margin:8px 0 0">Waiting for ${esc(w.person)} to send the proof from the ${WAPP[w.app]} app.</p>` : ''}
@@ -599,7 +618,7 @@ const workCard = (w, U) => { const st = w.cancelled ? ['Cancelled', 'రద్�
         <div class="two"><button class="btn red" data-act="wkcxgo" data-id="${w.id}">Cancel the work</button><button class="btn ghost" data-act="wkno">Keep it</button></div>`
       : w.status === 'done' ? `<div class="two"><button class="btn inb" data-act="wkok" data-id="${w.id}">✓ OK · సరే</button><button class="btn ghost" data-act="wkagain" data-id="${w.id}">Ask again…</button></div>`
       : w.status === 'checked' ? `<button class="btn ghost" data-act="wkagain" data-id="${w.id}">Ask again…</button>`
-      : !w.expense_group ? `<button class="btn ghost" data-act="wkcx" data-id="${w.id}">Cancel the work…</button><p class="note" style="margin:6px 0 0">The money stays where it is; only the work is taken back.</p>` : ''}
+      : !w.expense_group || w.by_sir ? `<button class="btn ghost" data-act="wkcx" data-id="${w.id}">${w.by_sir ? 'No proof needed…' : 'Cancel the work…'}</button><p class="note" style="margin:6px 0 0">${w.by_sir ? 'The payment stays; only the proof request is taken back.' : 'The money stays where it is; only the work is taken back.'}</p>` : ''}
     ${w.cancelled ? '' : `<button class="btn wa" data-act="wktell" data-id="${w.id}">💬 Tell ${esc(w.person)} · తెలియజేయండి<small>${w.status === 'again' ? 'what is needed' : 'with your receipt or without it'}</small></button>`}</div>`; };
 const wkRow = w => { const st = WSTAT[w.status] || WSTAT.sent;
   return `<button class="ln" data-act="wkopen" data-id="${w.id}"><div class="d"><b>${esc(D(w.day).getUTCDate())}</b>${esc(D(w.day).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short'}))}</div>
@@ -619,6 +638,32 @@ V.wtell = () => { const T = S.wt, w = T && T.w; if (!w) return V.home(); const L
       ${sendRow('p', p, msg)}${sendRow('g', null, msg)}${sndHow(w.person)}
       <details style="margin-top:8px"><summary class="note">See the message</summary><pre style="white-space:pre-wrap;font:inherit;font-size:14px;margin:6px 0 0">${esc(msg)}</pre></details></div>
     <button class="btn" data-act="wtok">Done · సరే</button></div>`; };
+// "By me": Sir paid a PVBG expense himself – it goes into PVBG as that place's expense, paid from his account (Prem 13 Dec 12:54 pm)
+async function bgDirectSave(f, WK, amt, t) { const place = f.bgp || 'HO', staffSel = WK.paids.includes('Staff list'), paid = f.wp || wkPaidFixed(WK) || (!WK.paids.length ? (f.wpt || '').trim() : '');
+  if (!f.day) return err('Choose the date.'); if (!(amt > 0)) return err('Write the amount in rupees.');
+  if (!paid) return err(WK.paids.length ? 'Choose “Paid to”.' : 'Write who was paid.'); if (f.dfix && (f.why || '').trim().length < 3) return err('Write why it is corrected.');
+  t.disabled = true; t.textContent = (f.rc || []).length ? 'Saving the receipt…' : 'Saving…';
+  try { const rc = f.rc || [], files = rc.length ? await rcUpload(f.day, rc) : null, pby = f.wpby || null;
+    const res = await rpc('prs_bg_direct', {p_day: f.day, p_amount: amt, p_branch: place, p_head: WK.head, p_sub: WK.sub, p_paid_to: paid, p_note: (f.note || '').trim() || null, p_how: f.whow || null,
+      p_files: files, p_proof_staff: pby, p_proof: pby ? f.wproof || proofOf(WK.head, WK.sub, paid) : null, p_fix: f.dfix || null, p_reason: f.dfix ? f.why.trim() : null});
+    S.f = null; S.st = null; S.WK = null; loadHome().catch(() => {});
+    if (f.dfix) { toast('Corrected ✓ – in PVBG too'); const ln = res.line; S.bgE = {id: res.id, line: {id: res.id, day: ln.day, out: num(ln.amount), particulars: 'To PVBG – ' + [ln.head, ln.sub_head].filter(Boolean).join(' › ') + ' – ' + ln.paid_to, sub: ''}, back: (S.bgE && S.bgE.back) || 'stmt'};
+      go('bgdet', true); await bgLoad().catch(() => {}); return render(true); }
+    toast('Saved ✓ ' + rs(amt) + ' – in PVBG as ' + (BGP[place] || place) + '’s expense');
+    const L = S.WL.pvbg || [], pd = L.find(x => x.name === paid), wk = res.work, people = [];
+    if (wk) people.push({name: wk.person, mobile: wk.mobile, lang: wk.lang, why: 'Send the proof', work: true});
+    if (pd && pd.mobile && (!wk || wk.person !== pd.name)) people.push({name: pd.name, mobile: pd.mobile, lang: pd.lang, why: 'Paid to'});
+    if (wk && pd && wk.person === pd.name) people[0].why = 'Paid to · send the proof';
+    S.bgDone = {id: res.group, what: 'direct', amt, day: f.day, place, rc, people, work: wk || null, ref: '', note: (f.note || '').trim(), head: WK.head, sub: WK.sub, paid, how: f.whow || null};
+    S.sndAsk = null; return go('bgdone', true); }
+  catch (e) { err(e.message); t.disabled = false; t.textContent = f.dfix ? 'Save the correction · సరిచేయండి' : 'Save · సేవ్'; } }
+// the message to the person paid (or anyone) when Sir paid directly
+function dirMsg(D, p) { const L = p ? p.lang || 'te' : 'te', amt = rs(D.amt), day = String(D.day).split('-').reverse().join('-'), pl = BGP3[D.place] || BGP3.HO, forTxt = [D.head, D.sub].filter(Boolean).join(' › ');
+  const how = D.how === 'upi' ? T3(L, ' by PhonePe', ' PhonePe ద్వారా', ' PhonePe மூலம்') : D.how === 'cash' ? T3(L, ' in cash', ' నగదుగా', ' பணமாக') : '';
+  const lines = p && p.name === D.paid ? [T3(L, `${amt} has been paid to you${how} on ${day} for ${D.sub || D.head} (${pl[0]}).`, `${day} న ${D.sub || D.head} (${pl[1]}) కోసం మీకు ${amt}${how} చెల్లించాము.`, `${day} அன்று ${D.sub || D.head} (${pl[2]})-க்காக உங்களுக்கு ${amt}${how} செலுத்தப்பட்டது.`)]
+    : [T3(L, `${amt} was paid directly${how} to ${D.paid} on ${day} for ${forTxt} (${pl[0]}).`, `${day} న ${forTxt} (${pl[1]}) కోసం ${D.paid} కి నేరుగా ${amt}${how} చెల్లించాము.`, `${day} அன்று ${forTxt} (${pl[2]})-க்காக ${D.paid}-க்கு நேரடியாக ${amt}${how} செலுத்தப்பட்டது.`),
+       T3(L, 'It is entered in the PVBG app – no need to enter it again.', 'ఇది PVBG యాప్‌లో నమోదు అయింది – మళ్ళీ రాయవలసిన అవసరం లేదు.', 'இது PVBG செயலியில் பதிவாகியுள்ளது – மீண்டும் எழுத வேண்டாம்.')];
+  return [`Dear ${p ? p.name : 'all'},`, '', ...lines, D.note ? T3(L, 'Note', 'గమనిక', 'குறிப்பு') + ': ' + D.note : '', '', T3(L, 'Thank you,', 'ధన్యవాదాలు,', 'நன்றி,'), T3(L, 'Management', 'యాజమాన్యం', 'நிர்வாகம்'), 'P.V. Bharatgas'].join('\n').replace(/\n{3,}/g, '\n\n'); }
 async function wkReload(w) { if (S.view === 'bgdet' && S.bgE) { S.bgE.work = w; S.bgE.wurls = await wkUrls(w); } if (S.wk && S.wk.id === w.id) { S.wk = w; S.wkU = await wkUrls(w); }
   if (S.WK) S.WK = S.WK.map(x => x.id === w.id ? w : x); S.wkAsk = S.wkCx = null; rpc('works_list').then(l => { S.WK = l; }).catch(() => {}); render(true); }
 const bgHeadOpt = f => !(f.sec) ? `<option value="__bg" ${f.head === '__bg' ? 'selected' : ''}>Bharatgas (PVBG) · భారత్‌గ్యాస్</option>` : '';
@@ -631,22 +676,24 @@ function bgForm(f) {
       <div class="hint"><b>Money from PVBG comes here by itself</b> – no need to enter it:<br>• PhonePe / bank money that goes into ICICI<br>• cash a godown sends you (tap <b>Received</b> in PVBG)<br>• bills PVBG pays for you (shown in and out)</div>
       <h2 style="margin:14px 0 4px">From PVBG this month · ${rs(tot)}</h2>${ls.length ? ls.slice(-8).reverse().map(x => `<div class="kv"><span>${esc(dayTxt(x.day))} · ${esc(x.particulars.replace(/^From PVBG – /, ''))}</span><b class="pl">${rs(x.in)}</b></div>`).join('') : '<p class="note" style="margin:0">Nothing yet this month.</p>'}
       <button class="btn ghost" data-go="bg">Open the Bharatgas Account · PR ↔ BG</button></div></div>`; }
-  return bar('Payment · చెల్లింపు – Bharatgas', balStrip(), 'home') + `<div class="pad"><div class="card">
+  return bar(f.dfix ? 'Correct · సరిచేయండి' : 'Payment · చెల్లింపు – Bharatgas', balStrip(), f.dfix ? 'bgdet' : 'home') + `<div class="pad"><div class="card">
     ${S.bal != null ? `<div class="kv" style="border:0;padding:0 0 10px;font-size:15px"><span>Main account now <b>${rs(S.bal)}</b></span><span>${a ? `after this <b class="${S.bal - a < 0 ? 'mi' : ''}">${rs(S.bal - a)}</b>` : ''}</span></div>` : ''}
     ${head}
     <label>What · ఏమిటి</label><div class="seg two2" style="margin:0"><button data-act="bgwhat" data-v="bpcl" class="${w === 'bpcl' ? 'on' : ''}">BPCL load payment<small>బీపీసీఎల్ లోడ్ – from ICICI</small></button><button data-act="bgwhat" data-v="cash" class="${w === 'cash' ? 'on' : ''}">Cash given to PVBG<small>PVBG కి నగదు</small></button></div>
     <label for="fd">Date · తేదీ</label><input id="fd" type="date" min="${startDay()}" max="${today()}" value="${esc(f.day)}">
     <label for="fa">Amount (₹) · మొత్తం</label><input id="fa" type="number" inputmode="decimal" min="1" step="0.01" placeholder="e.g. 300000" value="${esc(f.amt || '')}">
     ${w === 'bpcl' ? `<label for="fref">Bank reference / UTR <span class="te">(optional)</span></label><input id="fref" maxlength="60" placeholder="from the bank message" value="${esc(f.ref || '')}">`
-      : `<label>Given at · ఎక్కడ</label><div class="seg" style="margin:0">${Object.entries(BGP).map(([k, n]) => `<button data-act="bgwhere" data-v="${k}" class="${(f.bgp || 'HO') === k ? 'on' : ''}">${n}</button>`).join('')}</div>${wkForm(f)}`}
+      : `<label>${f.wto === '__me' ? 'Expense of · ఏ చోటి ఖర్చు' : 'Given at · ఎక్కడ'}</label><div class="seg" style="margin:0">${Object.entries(BGP).map(([k, n]) => `<button data-act="bgwhere" data-v="${k}" class="${(f.bgp || 'HO') === k ? 'on' : ''}">${n}</button>`).join('')}</div>${wkForm(f)}`}
     <label for="fnote">Note <span class="te">(optional)</span></label><input id="fnote" maxlength="200" placeholder="e.g. Load of 12 Dec" value="${esc(f.note || '')}">
     <label>Receipt · రసీదు <span class="te">(optional – photo, screenshot or PDF)</span></label>
     ${rcPick()}${rcThumbs(f.rc || [], true)}
     <div class="hint">${w === 'bpcl' ? 'It goes into PVBG’s BPCL SOA now and shows here as “To PVBG – Paid to BPCL”. When Agastian enters the same payment from the SOA, it joins this one – it is never counted twice.'
+      : f.wk && f.wto === '__me' ? `<b>Paid by you directly:</b> it goes into PVBG as an expense of ${esc(BGP[f.bgp || 'HO'] || '')} (${esc(f.wk.replace('||', ' › ').replace(/ › $/, ''))}) paid from your account – the cash there does not change, and no one has to enter it. It shows here as “To PVBG – …”.${f.wpby ? ` ${esc((wkPeople(f.bgp || 'HO').find(x => x.id === f.wpby) || {}).name || '')} gets “💰 Work from Sir” only to send the proof.` : ''}`
       : f.wk ? `It goes into PVBG as “Money from Sir” at ${esc(BGP[f.bgp || 'HO'] || '')}. ${esc(((S.WL.pvbg || []).find(x => x.id === (f.wto || wkDefault(f.bgp || 'HO'))) || {}).name || 'He')} gets “💰 Work from Sir” in his PVBG app: he writes the amount spent and sends the proof, and the expense is entered by itself. You check it in <b>Works</b>.`
       : 'It goes into PVBG as “Money from Sir” at that place – the cash there goes up, and it shows here as “To PVBG – Money from Sir”.'}</div>
+    ${f.dfix ? `<label for="fwhy">Why the correction? · ఎందుకు సరిచేస్తున్నారు?</label><input id="fwhy" maxlength="200" placeholder="e.g. The amount was 600" value="${esc(f.why || '')}">` : ''}
     <div id="ferr" class="err"></div>
-    <button class="btn outb" data-act="bgsave">Save · సేవ్</button></div></div>`;
+    <button class="btn outb" data-act="bgsave">${f.dfix ? 'Save the correction · సరిచేయండి' : 'Save · సేవ్'}</button></div></div>`;
 }
 V.add = () => {
   const f = S.f, L = S.L, inn = f.kind === 'in', X = f.sec && S.sec && S.sec.key === f.sec ? S.sec : null;
@@ -954,7 +1001,7 @@ function keepLoan() { const f = S.lf; if (!f || S.view !== 'loanedit') return f;
   [['ln_n', 'name'], ['ln_p', 'principal'], ['ln_i', 'interest_open'], ['ln_v', 'value'], ['ln_d', 'due'], ['ln_a', 'aliases'], ['ln_note', 'note']].forEach(([i, k]) => { const v = g(i); if (v !== undefined) f[k] = v; }); return f; }
 function keepForm() { const f = S.f; if (!f || (S.view !== 'add' && S.view !== 'hadd' && S.view !== 'bgfix')) return f; if (S.view === 'hadd') { const h = $('#hn'); if (h) f.nameQ = h.value; } const g = id => { const e = $('#' + id); return e ? e.value : undefined; };
   if (g('fd') !== undefined) f.day = g('fd'); if (g('fa') !== undefined) f.amt = g('fa'); if (g('fnote') !== undefined) f.note = g('fnote'); if (g('fwhy') !== undefined) f.why = g('fwhy'); if (g('fref') !== undefined) f.ref = g('fref');
-  if (g('fn') !== undefined) f.nameQ = g('fn'); if (g('fnh') !== undefined) f.newHead = g('fnh'); if (g('fns') !== undefined) f.newSub = g('fns'); if (g('fcut') !== undefined) f.cut = g('fcut'); if (g('fp') !== undefined) f.purp = g('fp'); if (g('fnp') !== undefined) f.newPurp = g('fnp'); if (g('fwk') !== undefined) f.wk = g('fwk'); if (g('fwp') !== undefined) f.wp = g('fwp'); if (g('fwsec') !== undefined) f.wsec = g('fwsec');
+  if (g('fn') !== undefined) f.nameQ = g('fn'); if (g('fnh') !== undefined) f.newHead = g('fnh'); if (g('fns') !== undefined) f.newSub = g('fns'); if (g('fcut') !== undefined) f.cut = g('fcut'); if (g('fwpt') !== undefined) f.wpt = g('fwpt'); if (g('fp') !== undefined) f.purp = g('fp'); if (g('fnp') !== undefined) f.newPurp = g('fnp'); if (g('fwk') !== undefined) f.wk = g('fwk'); if (g('fwp') !== undefined) f.wp = g('fwp'); if (g('fwsec') !== undefined) f.wsec = g('fwsec');
   if (f.padd) { S.pa = S.pa || {}; ['n', 'm', 'p', 's'].forEach(k => { const v = g('pa_' + k); if (v !== undefined) S.pa[{n: 'name', m: 'mobile', p: 'place', s: 'salary'}[k]] = v; }); } return f; }
 function wire() {
   document.querySelectorAll('input.rcin').forEach(ri => { ri.onchange = () => { const l = [...(ri.files || [])]; ri.value = ''; if (!l.length) return; if (S.view === 'bgdet') return bgAddRc(l); if (S.view === 'bgdone' || S.view === 'etell' || S.view === 'wtell') return sndAddRc(l); if (S.view === 'det') return detAddRc(l); keepForm(); rcAdd(l); }; });
@@ -1047,6 +1094,18 @@ document.addEventListener('click', async ev => {
       try { await bgLoad(); } catch (e) { toast(e.message); } return render(true); }
     case 'bgcx': S.bgCx = true; render(true); { const c = $('#bgcx'); if (c) c.focus(); } return;
     case 'bgcxno': S.bgCx = false; return render(true);
+    case 'dircxgo': { const r = ($('#bgcx').value || '').trim(); if (r.length < 3) return err('Write why it is cancelled.'); t.disabled = true;
+      try { await rpc('prs_bg_direct_cancel', {p_ref: S.bgE.id, p_reason: r}); toast('Cancelled ✓ – in PVBG too'); S.bgCx = false; S.WK = null; S.detBack = S.bgE.back; await backToList(); } catch (e) { err(e.message); t.disabled = false; } return; }
+    case 'dirfix': { const x = S.bgE.e.direct, wk = S.bgE.work && !S.bgE.work.cancelled ? S.bgE.work : null; await wlLoad().catch(() => {});
+      const W = wkOf(x.head + '||' + (x.sub_head || '')), fixed = W && W.paids.length && !(W.paids.length === 1 && W.paids[0] !== 'Staff list');
+      S.f = {kind: 'out', head: '__bg', bgw: 'cash', bgp: x.branch, wk: x.head + '||' + (x.sub_head || ''), wp: fixed ? x.paid_to : '', wpt: W && !W.paids.length ? x.paid_to : '', wto: '__me', whow: x.how || null,
+        wpby: wk ? wk.staff_id : null, wproof: wk ? wk.proof : null, day: x.day, amt: String(+x.amount), note: x.note || '', dfix: x.id, why: '', rc: []}; return go('add'); }
+    case 'dirtell': { const x = S.bgE.e.direct, wk = S.bgE.work && !S.bgE.work.cancelled ? S.bgE.work : null; t.disabled = true; await wlLoad().catch(() => {});
+      const pd = (S.WL.pvbg || []).find(z => z.name === x.paid_to), people = [];
+      if (wk) people.push({name: wk.person, mobile: wk.mobile, lang: wk.lang, why: wk.person === x.paid_to ? 'Paid to · send the proof' : 'Send the proof', work: true});
+      if (pd && pd.mobile && (!wk || wk.person !== pd.name)) people.push({name: pd.name, mobile: pd.mobile, lang: pd.lang, why: 'Paid to'});
+      S.bgDone = {id: S.bgE.id, again: true, what: 'direct', amt: num(x.amount), day: x.day, place: x.branch, rc: await blobsOf(S.bgE.e.files), people, work: wk, note: x.note || '', head: x.head, sub: x.sub_head, paid: x.paid_to, how: x.how};
+      S.sndAsk = null; return go('bgdone'); }
     case 'bgcxgo': { const r = ($('#bgcx').value || '').trim(); if (r.length < 3) return err('Write why it is cancelled.'); t.disabled = true;
       try { await rpc('prs_bg_cancel', {p_ref: S.bgE.id, p_reason: r}); toast('Cancelled ✓ – PVBG’s SOA too'); S.bgCx = false; S.detBack = S.bgE.back; await backToList(); } catch (e) { err(e.message); t.disabled = false; } return; }
     case 'bgfix': { const so = S.bgE.e.soa; S.f = {bgfix: 1, day: so.day, amt: String(+so.amount), was: +so.amount, ref: so.utr || '', note: so.note || '', why: '', rc: []}; return go('bgfix'); }
@@ -1136,8 +1195,9 @@ document.addEventListener('click', async ev => {
       catch (e) { err(e.message); t.disabled = false; } return; }
     case 'fhow': keepForm(); S.f.how = S.f.how === d.v ? null : d.v; return render(true);
     case 'bgwhat': keepForm(); S.f.bgw = d.v; return render(true);
-    case 'bgwhere': keepForm(); S.f.bgp = d.v; S.f.wto = null; return render(true);
+    case 'bgwhere': keepForm(); S.f.bgp = d.v; S.f.wto = S.f.wto === '__me' ? '__me' : null; S.f.wpby = null; return render(true);
     case 'wkto': keepForm(); S.f.wto = d.v; return render(true);
+    case 'wkpby': keepForm(); S.f.wpby = d.v || null; return render(true);
     case 'wkproof': keepForm(); S.f.wproof = d.v; return render(true);
     case 'wkhow': keepForm(); S.f.whow = S.f.whow === d.v ? null : d.v; return render(true);
     case 'wkopen': { const w = (S.WK || []).find(x => x.id === d.id); if (!w) return; S.wk = w; S.wkU = []; S.wkAsk = S.wkCx = null; go('work'); S.wkU = await wkUrls(w); return render(true); }
@@ -1157,7 +1217,8 @@ document.addEventListener('click', async ev => {
       if (T && T.back === 'work') return go('work', true); S.WK = null; go('works', true); S.WK = await rpc('works_list').catch(() => []); return render(true); }
     case 'rcpick': { keepForm(); const i = $('#' + (d.w || 'rcgal')); if (i) i.click(); return; }
     case 'rcrm': { keepForm(); S.f.rc.splice(+d.i, 1); return render(true); }
-    case 'bgsave': { const f = keepForm(), amt = +f.amt, w = f.bgw || 'bpcl', WK = w === 'cash' ? wkOf(f.wk) : null, wto = WK ? (f.wto || wkDefault(f.bgp || 'HO')) : null;
+    case 'bgsave': { const f = keepForm(), amt = +f.amt, w = f.bgw || 'bpcl', WK = w === 'cash' ? wkOf(f.wk) : null, wto = WK ? wkTo(f) : null;
+      if (wto === '__me') return bgDirectSave(f, WK, amt, t);
       if (!f.day) return err('Choose the date.'); if (!(amt > 0)) return err('Write the amount in rupees.');
       if (WK && !wto) return err('Choose who the money is given to.'); if (WK && (WK.paids.length > 1 || WK.paids.includes('Staff list')) && !f.wp) return err('Choose “Paid to”.');
       t.disabled = true; t.textContent = (f.rc || []).length ? 'Saving the receipt…' : 'Saving…';
