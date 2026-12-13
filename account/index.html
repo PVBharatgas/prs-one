@@ -283,7 +283,7 @@ V.sec = () => {
   return bar(esc(X.name) + ' <span style="font-weight:400;font-size:14px;opacity:.85">· ' + esc(X.te || '') + '</span>', balStrip(), 'home') + `<div class="pad">
     <div class="seg">${X.months.map(z => `<button data-act="secm" data-v="${z.month}" class="${z.month === X.month ? 'on' : ''}">${esc(D(z.month).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short', year: 'numeric'}))}${num(z.paid) ? ' · ' + rs(z.paid) : ''}</button>`).join('')}</div>
     <div class="tot" style="grid-template-columns:${inc ? '1fr 1fr 1fr' : '1fr 1fr'}"><div><small>Paid in ${esc(monTxt(X.month).split(' ')[0])}</small><b class="mi">${rs(m.paid)}</b></div>${inc ? `<div><small>Received</small><b class="pl">${rs(m.received)}</b></div>` : ''}<div><small>Main account now</small><b>${rs(X.balance)}</b></div></div>
-    ${X.key === 'loans' ? loansCard() : ''}
+    ${X.key === 'loans' ? loansCard() : ''}${X.key === 'gifts' ? giftsCard() : ''}
     <div class="${inc ? 'two' : ''}"><button class="btn outb" data-act="secpay" style="margin-top:0">${IC('minus', 20)} Pay / transfer · చెల్లించు</button>${inc ? `<button class="btn inb" data-act="secin" style="margin-top:0">${IC('plus', 20)} Received · వచ్చింది</button>` : ''}</div>
     <div class="sec" style="margin-top:14px"><h3>Pay for · దేనికి <span class="te">tap to pay</span></h3><div class="pgrid">
       ${X.purposes.map(h => `<button class="pc" data-act="secpay" data-h="${h.id}"><b>${esc(h.sub)}</b>${X.heads.filter(z => X.purposes.some(q => q.head === z)).length > 1 ? `<small>${esc(h.head)}</small>` : ''}${num(h.paid) ? `<em>${rs(h.paid)}</em>` : '<small>–</small>'}</button>`).join('')}
@@ -346,6 +346,50 @@ const formSec = () => { const f = S.f || {}, inn = f.kind === 'in';
   if (!f.head || f.head === '+') return null;
   return secOfHead(inn ? ((S.L.in_heads || []).find(h => h.id === f.head) || {}).name : f.head, inn); };
 const secPeople = sec => sec ? (S.L.people || []).filter(p => p.section === sec.key) : [];
+/* Gifts to staff (Prem 13 Dec 1:12 pm): paid from the main account – not from PVBG or a department – and kept under the staff member.
+   The staff member sees it in his app (🎁 From Sir) unless you hide it; "Show all" makes every hidden gift visible to him. */
+const GDEPT = {pvbg: ['Bharatgas (PVBG)', 'భారత్‌గ్యాస్'], school: ['PV Schools', 'పాఠశాల'], home: ['PV Girls Home', 'బాలికల గృహం']};
+const GAPP = dept => dept === 'pvbg' ? ['My money', 'నా డబ్బు', 'என் பணம்'] : ['Salary & advances', 'జీతం & అడ్వాన్స్', 'சம்பளம் & முன்பணம்'];
+const isGiftForm = f => !!f && f.kind !== 'in' && f.head === 'Gifts';
+const gMode = f => f.gmode || (f.nameId && !f.gst ? 'other' : 'staff');
+const gPerson = v => v ? (S.GP || []).find(p => p.kind + ':' + p.id === v) || null : null;
+async function gpLoad(force) { if (S.GP && !force) return S.GP; S.GP = await rpc('prs_gift_people').catch(e => { toast(e.message); return S.GP || []; }); return S.GP; }
+const gpNeed = view => { if (S.GP || S.gpL) return; S.gpL = 1; gpLoad().then(() => { S.gpL = 0; if (S.view === view) render(true); }); };
+const giftWho = (f, namePick) => { const gm = gMode(f), p = gPerson(f.gst), nm = p ? esc(p.name) : '';
+  return `<label>To whom · ఎవరికి</label><div class="seg two2" style="margin:0"><button data-act="gmode" data-v="staff" class="${gm === 'staff' ? 'on' : ''}">👤 Our staff<small>మా సిబ్బంది – PVBG, School, Girls Home</small></button><button data-act="gmode" data-v="other" class="${gm === 'other' ? 'on' : ''}">Someone else<small>ఇతరులు</small></button></div>
+    ${gm === 'other' ? namePick : !S.GP ? '<p class="note">Loading the staff list…</p>' : `<select id="fgst" style="margin-top:8px" aria-label="Staff member"><option value="">Choose the staff member · ఎంచుకోండి</option>${Object.keys(GDEPT).map(k => { const l = S.GP.filter(x => x.dept === k);
+        return l.length ? `<optgroup label="${GDEPT[k][0]}">${l.map(x => `<option value="${x.kind}:${x.id}" ${f.gst === x.kind + ':' + x.id ? 'selected' : ''}>${esc(x.name)}${num(x.total) ? ' · got ' + rs(x.total) : ''}</option>`).join('')}</optgroup>` : ''; }).join('')}</select>
+      ${p ? `<label>In ${nm}’s app · యాప్‌లో</label><div class="seg two2" style="margin:0"><button data-act="ghide" data-v="0" class="${!f.ghide ? 'on' : ''}">👁 Show to ${nm}<small>sees it in the app</small></button><button data-act="ghide" data-v="1" class="${f.ghide ? 'on' : ''}">🙈 Hide from ${nm}<small>only you see it</small></button></div>
+        <p class="note" style="margin:6px 0 0">${f.ghide ? `Kept under ${nm}, paid from your main account – but ${nm} does not see it. You can show it any time: Gifts › ${nm} › 👁 Show all.`
+          : `${nm} sees it in the ${esc((GDEPT[p.dept] || [''])[0])} app – ${GAPP(p.dept)[0]} › 🎁 From Sir.`}${p.app ? '' : ` ${nm} has no app login yet – it shows once there is one.`}</p>` : ''}`}`; };
+// the Gifts section: who got what from you
+const giftsCard = () => { gpNeed('sec'); const l = (S.GP || []).filter(p => +p.n > 0);
+  return `<div class="card" style="padding:4px 12px"><h2 style="margin:10px 0 2px">🎁 Gifts to staff <span class="te">సిబ్బందికి బహుమతులు</span></h2>
+    ${!S.GP ? loading() : l.map(p => `<button class="ln" data-act="sgopen" data-k="${p.kind}" data-id="${p.id}"><div class="p"><b>${esc(p.name)}</b><small>${esc((GDEPT[p.dept] || [''])[0])} · ${p.n} gift${+p.n > 1 ? 's' : ''}${+p.hidden_n ? ` · 🙈 ${p.hidden_n} hidden` : ''}</small></div><div class="a">${rs(p.total)}</div></button>`).join('')
+      || '<div class="empty">No gifts to staff yet. Tap Pay › Gifts given › 👤 Our staff.</div>'}</div>`; };
+async function sgLoad() { const k = S.sgk; if (!k) return; const G = await rpc('prs_staff_gifts', {p_kind: k.kind, p_id: k.id}); if (S.sgk === k) S.SG = G; return G; }
+const sgTell = G => { const L = G.lang === 'ta' ? 'ta' : G.lang === 'en' ? 'en' : 'te', A = GAPP(G.dept), nm = G.name;
+  const msg = [`Dear ${nm},`, '', T3(L, `All the gifts I gave you are now shown in your app (${A[0]} › 🎁 From Sir).`, `నేను మీకు ఇచ్చిన బహుమతులన్నీ ఇప్పుడు మీ యాప్‌లో (${A[1]} › 🎁 సార్ నుండి) కనిపిస్తాయి.`, `நான் உங்களுக்கு கொடுத்த பரிசுகள் அனைத்தும் இப்போது உங்கள் ஆப்பில் (${A[2]} › 🎁 சாரிடமிருந்து) தெரியும்.`),
+    T3(L, `Total: ${rs(G.total)}`, `మొత్తం: ${rs(G.total)}`, `மொத்தம்: ${rs(G.total)}`), '', T3(L, 'Thank you 🙏', 'ధన్యవాదాలు 🙏', 'நன்றி 🙏')].join('\n');
+  return `<div class="card" style="border:2px solid #1faa59!important"><h2>✓ ${esc(nm)} now sees all the gifts</h2><a class="btn wa" href="${esc(waTo(G.mobile, msg))}" target="_blank" rel="noopener" data-out="1">💬 Tell ${esc(nm)} on WhatsApp</a>
+    <details style="margin-top:8px"><summary class="note">See the message</summary><pre style="white-space:pre-wrap;font:inherit;font-size:14px;margin:6px 0 0">${esc(msg)}</pre></details></div>`; };
+V.sgift = () => { const G = S.SG; if (!G) return bar('🎁 Gifts', '', S.sgBack || 'home') + `<div class="pad">${loading()}</div>`;
+  const nm = esc(G.name), hn = +G.hidden_n || 0;
+  return bar('🎁 ' + nm, esc((GDEPT[G.dept] || [''])[0]) + ' · gifts from you', S.sgBack || 'home') + `<div class="pad">
+    <div class="tot" style="grid-template-columns:1fr 1fr"><div><small>Given · ఇచ్చినవి</small><b>${rs(G.total)}</b></div><div><small>Hidden from ${nm}</small><b>${hn ? rs(G.hidden_total) : '–'}</b></div></div>
+    ${S.sgShown ? sgTell(G) : ''}
+    ${hn ? `<div class="hint"><b>🙈 ${hn} gift${hn > 1 ? 's' : ''} (${rs(G.hidden_total)}) hidden from ${nm}.</b> Tap below and ${nm} sees every gift in the app.<button class="btn" data-act="sgshow" style="margin-top:8px">👁 Show all to ${nm} · అన్నీ చూపించు</button></div>`
+      : G.lines.length && !S.sgShown ? `<p class="note">👁 ${nm} sees all these gifts in the app${G.app ? '' : ' (once there is a login)'}.</p>` : ''}
+    <div class="card" style="padding:4px 12px"><h2 style="margin:10px 0 2px">Gifts · బహుమతులు</h2>${G.lines.map(x => `<div class="ln"><div class="d"><b>${esc(D(x.day).getUTCDate())}</b>${esc(D(x.day).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short'}))}<small style="display:block">${esc(String(x.day).slice(0, 4))}</small></div>
+        <div class="p"><b>${esc(x.purpose || x.sub || 'Gift')}</b>${x.note || x.how || x.old ? `<small>${[x.note, HOW[x.how], x.old ? 'old entry' : ''].filter(Boolean).map(esc).join(' · ')}</small>` : ''}<small style="color:${x.hidden ? 'var(--red)' : 'var(--ok, #1faa59)'}">${x.hidden ? '🙈 Hidden from ' + nm : '👁 ' + nm + ' sees it'}</small></div>
+        <div class="a"><span>${rs(x.amount)}</span><button class="lnkb" style="display:block;margin:6px 0 0 auto;white-space:nowrap" data-act="sgh" data-id="${x.id}" data-v="${x.hidden ? 0 : 1}">${x.hidden ? '👁 Show' : '🙈 Hide'}</button></div></div>`).join('') || '<div class="empty">No gifts yet.</div>'}</div>
+    <button class="btn outb" data-act="sgpay">🎁 Give a gift to ${nm}</button>
+    <p class="note">Paid from your main account (Gifts) – not from PVBG or a department’s money. To correct or cancel one, open it in the statement.</p></div>`; };
+// the entry page of a gift to staff
+const detGift = H => { const g = H && H.gift; if (!g) return ''; const nm = esc(g.name || '');
+  return `<div class="card"><h2>🎁 Gift to ${nm} <span class="te">${esc((GDEPT[g.dept] || [''])[0])}</span></h2>
+    <div class="kv"><span>In ${nm}’s app</span><b style="color:${g.hidden ? 'var(--red)' : 'inherit'}">${g.hidden ? '🙈 Hidden' : '👁 Shown'}</b></div>
+    <div class="two"><button class="btn ${g.hidden ? '' : 'ghost'}" data-act="dgh" data-v="${g.hidden ? 0 : 1}">${g.hidden ? '👁 Show to ' + nm : '🙈 Hide from ' + nm}</button><button class="btn ghost" data-act="sgopen" data-k="${g.kind}" data-id="${g.id}">All gifts to ${nm}</button></div></div>`; };
 const balBox = () => { const f = S.f || {}, a = +f.amt > 0 ? +f.amt : 0, was = f.fix && !f.fixOld ? (f.kind === 'in' ? -num(f.fixAmt) : num(f.fixAmt)) : 0, after = S.bal + was + (f.kind === 'in' ? a : -a);
   if (f.old) return `<span>Main account now <b>${rs(S.bal)}</b></span><span class="zero">not changed – old entry</span>`;
   return `<span>Main account now <b>${rs(S.bal)}</b></span><span>${a ? `after this <b class="${after < 0 ? 'mi' : ''}">${rs(after)}</b>` : ''}</span>`; };
@@ -472,6 +516,8 @@ function eMsg(e, L) { const amt = rs(e.amount), day = String(e.day || '').split(
     : /salar/i.test(sub) ? [T3(L, 'Your salary is paid ✓', 'మీ జీతం చెల్లించాము ✓', 'உங்கள் சம்பளம் செலுத்தப்பட்டது ✓'),
         cut ? T3(L, `Salary ${rs(num(e.amount) + cut)} − advance cut ${rs(cut)} = paid ${amt}`, `జీతం ${rs(num(e.amount) + cut)} − అడ్వాన్స్ తగ్గింపు ${rs(cut)} = చెల్లించినది ${amt}`, `சம்பளம் ${rs(num(e.amount) + cut)} − முன்பணம் பிடித்தம் ${rs(cut)} = செலுத்தியது ${amt}`)
           : T3(L, `Salary: ${amt}`, `జీతం: ${amt}`, `சம்பளம்: ${amt}`), T3(L, `Paid on ${day}`, `చెల్లించిన తేదీ: ${day}`, `செலுத்திய தேதி: ${day}`)]
+    : e.gift ? [T3(L, `A gift of ${amt} for you on ${day} 🎁`, `${day} న మీకు ${amt} బహుమతి 🎁`, `${day} அன்று உங்களுக்கு ${amt} பரிசு 🎁`), e.note || '',
+        e.gift.hidden ? '' : T3(L, `You can see it in your app (${GAPP(e.gift.dept)[0]} › 🎁 From Sir).`, `మీ యాప్‌లో (${GAPP(e.gift.dept)[1]} › 🎁 సార్ నుండి) చూడవచ్చు.`, `உங்கள் ஆப்பில் (${GAPP(e.gift.dept)[2]} › 🎁 சாரிடமிருந்து) பார்க்கலாம்.`)].filter(Boolean)
     : e.part ? [T3(L, `${amt} paid to you on ${day} towards the loan ${e.part === 'principal' ? 'amount' : 'interest'}.`, `${day} న అప్పు ${e.part === 'principal' ? 'అసలు' : 'వడ్డీ'} కింద మీకు ${amt} చెల్లించాము.`, `${day} அன்று கடன் ${e.part === 'principal' ? 'அசல்' : 'வட்டி'} வகையில் உங்களுக்கு ${amt} செலுத்தப்பட்டது.`)]
     : [T3(L, `${amt} paid to you on ${day} for ${sub}.`, `${day} న ${sub} కోసం మీకు ${amt} చెల్లించాము.`, `${day} அன்று ${sub}-க்காக உங்களுக்கு ${amt} செலுத்தப்பட்டது.`)];
   if (how && !inn) lines.push(T3(L, `Paid by: ${how}`, `చెల్లింపు విధానం: ${how}`, `செலுத்திய முறை: ${how}`));
@@ -704,6 +750,10 @@ V.add = () => {
   const isAdv = !inn && !!subO.adv, isSal = !inn && !!subO.salary, nm = f.nameId && (L.names || []).find(n => n.id === f.nameId), due = nm ? num(nm.adv) + (f.fix && f.fixName === f.nameId ? num(f.fixCut) : 0) : 0, canOld = !inn && f.head !== 'Loans';
   if (!canOld) f.old = false;
   const appHint = !inn && X && X.app_place && /^(Salaries|Staff advances|Staff help)/.test(subName), wApp = !inn && !f.old && !f.fix && f.head && f.head !== '+' ? wkApp(f.head) : null;
+  const gift = isGiftForm(f), gp = gift && gMode(f) === 'staff' ? gPerson(f.gst) : null; if (gift) gpNeed('add');
+  const namePick = f.nameId ? `<div class="chip" style="${gift ? 'margin-top:8px' : ''}">${esc(f.nameTxt)} <button data-act="nameclr" aria-label="Change the name">✕</button></div>`
+    : `<input id="fn" autocomplete="off" style="${gift ? 'margin-top:8px' : ''}" placeholder="${formSec() ? 'Type a name – ' + esc(formSec().name) + ' names' : 'Type a name'}" maxlength="80" value="${esc(f.nameQ || '')}">
+        <div id="nl">${nameList()}</div>`;
   return bar(f.fix ? 'Correct · సరిచేయండి' : (inn ? 'Income · ఆదాయం' : f.old ? 'Old entry · పాత నమోదు' : 'Payment · చెల్లింపు') + (X ? ' – ' + esc(X.name) : ''), f.fix ? (inn ? 'Income' : 'Payment') + ' · was ' + rs(f.fixAmt) : balStrip(), f.fix ? 'det' : f.back === 'loan' ? 'loan' : f.back === 'olds' ? 'olds' : X ? 'sec' : 'home') + `<div class="pad">
     ${f.fix ? `<div class="hint" style="margin:0 0 12px">Change what is wrong and save. The entry is corrected in the statement; what it was before stays in its history.</div>` : ''}<div class="card">
     ${S.bal != null ? `<div id="balbox" class="kv" style="border:0;padding:0 0 10px;font-size:15px">${balBox()}</div>` : ''}
@@ -716,10 +766,7 @@ V.add = () => {
           ${f.sub === '+' ? `<div class="row2" style="margin-top:8px"><input id="fns" maxlength="60" placeholder="New ${SUBL[f.head] ? SUBL[f.head][0].toLowerCase() : 'purpose'} under ${esc(f.head)}" value="${esc(f.newSub || '')}"><button data-act="addsub">Add</button></div>` : ''}
           ${purps.length ? `<label for="fp">${SUBL[f.head] ? 'Purpose · ఉద్దేశం' : 'For what · దేనికి'}</label><select id="fp"><option value="">Choose</option>${purps.map(p => `<option value="${p.id}" ${f.purp === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}<option value="+" ${f.purp === '+' ? 'selected' : ''}>+ New…</option></select>
             ${f.purp === '+' ? `<div class="row2" style="margin-top:8px"><input id="fnp" maxlength="60" placeholder="e.g. Medical bills" value="${esc(f.newPurp || '')}"><button data-act="addpurp">Add</button></div>` : ''}` : ''}` : ''}`}
-    ${noWho ? '' : `<label for="fn">${inn ? 'From whom · ఎవరి నుండి' : 'To whom · ఎవరికి'} <span class="te">(optional)</span></label>
-    ${f.nameId ? `<div class="chip">${esc(f.nameTxt)} <button data-act="nameclr" aria-label="Change the name">✕</button></div>`
-      : `<input id="fn" autocomplete="off" placeholder="${formSec() ? 'Type a name – ' + esc(formSec().name) + ' names' : 'Type a name'}" maxlength="80" value="${esc(f.nameQ || '')}">
-        <div id="nl">${nameList()}</div>`}`}
+    ${noWho ? '' : gift ? giftWho(f, namePick) : `<label for="fn">${inn ? 'From whom · ఎవరి నుండి' : 'To whom · ఎవరికి'} <span class="te">(optional)</span></label>${namePick}`}
     ${!inn && f.head === 'Loans' && lender ? `<label>This payment is · ఇది</label><div class="seg" style="margin:0"><button data-act="fpart" data-v="interest" class="${(f.part || 'interest') === 'interest' ? 'on' : ''}">Interest · వడ్డీ</button><button data-act="fpart" data-v="principal" class="${f.part === 'principal' ? 'on' : ''}">Loan amount (repaid) · అసలు</button></div>` : ''}
     ${appHint ? `<div class="hint">Salaries, advances and help paid in the ${esc(X.name)} app (Salary &amp; advances) come here by themselves. Enter here only what was paid outside that app.<a class="btn ghost" style="margin-top:8px" href="../${esc(X.app_place)}/" data-out="1">Open the ${esc(X.name)} app</a></div>` : ''}
     ${canOld ? `<label>Entry · నమోదు</label><div class="seg two2" style="margin:0"><button data-act="fold" data-v="0" class="${!f.old ? 'on' : ''}">${isAdv ? 'New advance' : 'New entry'}<small>from main account</small></button><button data-act="fold" data-v="1" class="${f.old ? 'on' : ''}">${isAdv ? 'Old advance' : 'Old entry'}<small>record only</small></button></div>
@@ -731,7 +778,7 @@ V.add = () => {
     <label>How · ఎలా</label><div class="seg" style="margin:0">${Object.entries(HOW).map(([k, t]) => `<button data-act="fhow" data-v="${k}" class="${f.how === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     <label for="fnote">Remarks · వివరాలు <span class="te">(optional)</span></label><input id="fnote" maxlength="300" placeholder="${f.head === 'Family' ? 'e.g. Rice, dal and oil for the month' : 'Details'}" value="${esc(f.note || '')}">
     <label>${f.fix ? 'Add a receipt' : 'Receipt'} <span class="te">(optional)</span> · రసీదు</label>${rcThumbs(f.rc || [], true)}<div style="margin-top:6px">${rcPick()}</div>
-    ${!f.fix && !f.old && f.nameId ? `<p class="note" style="margin:6px 0 0">After saving you can send ${esc(f.nameTxt)} the message – with this receipt or without it.</p>` : ''}
+    ${!f.fix && !f.old && (gift && gMode(f) === 'staff' ? gp && !f.ghide : f.nameId) ? `<p class="note" style="margin:6px 0 0">After saving you can send ${esc(gp ? gp.name : f.nameTxt)} the message – with this receipt or without it.</p>` : ''}
     ${wApp ? (wlNeed() ? `<label for="fwsec">Ask for proof · రుజువు అడగండి <span class="te">(optional)</span></label><select id="fwsec"><option value="">No – don't ask</option>${S.WL.sec.filter(x => x.place === wApp).map(x => `<option value="${x.id}" ${f.wsec === x.id ? 'selected' : ''}>${esc(x.name)}${x.title ? ' – ' + esc(x.title) : ''}</option>`).join('')}</select>
       ${f.wsec ? `<div class="seg" style="margin:8px 0 0">${Object.entries(PROOF).map(([k, t]) => `<button data-act="wkproof" data-v="${k}" class="${(f.wproof || proofOf(f.head, subName)) === k ? 'on' : ''}">${t[0]}<small>${t[1]}</small></button>`).join('')}</div>
         <p class="note" style="margin:6px 0 0">${esc((S.WL.sec.find(x => x.id === f.wsec) || {}).name || '')} gets “💰 Work from Sir” in the ${WAPP[wApp]} app and sends the proof. You check it in <b>Works</b>.</p>` : ''}` : '<p class="note">Loading the staff list…</p>') : ''}
@@ -755,7 +802,7 @@ V.det = () => {
         <div class="two"><button class="btn red" data-act="cxgo">Cancel this entry</button><button class="btn ghost" data-act="cxno">Keep it</button></div>`
         : `<div class="two"><button class="btn" data-act="fix">✏️ Correct · సరిచేయండి</button><button class="btn red" data-act="cx">Cancel…</button></div>
           <p class="note"><b>Correct</b>: change the amount, date, head, name or note – the statement shows the right entry and its history keeps what it was. <b>Cancel</b>: only when it should not be there at all; it stays crossed out with the reason.</p>`}`}</div>
-    ${!x.cancelled && S.detH && S.detH.id === x.id ? detRc(S.detH) : ''}${detHist()}</div>`;
+    ${!x.cancelled && S.detH && S.detH.id === x.id ? detGift(S.detH) + detRc(S.detH) : ''}${detHist()}</div>`;
 };
 // receipts of an entry (add more any time) and the message to its person, with the receipt or without it
 const detRc = H => `<div class="card"><h2>Receipt · రసీదు</h2>${(S.detU || []).length ? `<div class="rcg">${S.detU.map(u => `<a href="${esc(u.url)}" target="_blank" rel="noopener" data-out="1">${u.pdf ? '<b style="color:var(--red)">PDF</b>' : `<img src="${esc(u.url)}" alt="Receipt">`}</a>`).join('')}</div>` : '<p class="note" style="margin:0">No receipt yet.</p>'}
@@ -1001,7 +1048,7 @@ function keepLoan() { const f = S.lf; if (!f || S.view !== 'loanedit') return f;
   [['ln_n', 'name'], ['ln_p', 'principal'], ['ln_i', 'interest_open'], ['ln_v', 'value'], ['ln_d', 'due'], ['ln_a', 'aliases'], ['ln_note', 'note']].forEach(([i, k]) => { const v = g(i); if (v !== undefined) f[k] = v; }); return f; }
 function keepForm() { const f = S.f; if (!f || (S.view !== 'add' && S.view !== 'hadd' && S.view !== 'bgfix')) return f; if (S.view === 'hadd') { const h = $('#hn'); if (h) f.nameQ = h.value; } const g = id => { const e = $('#' + id); return e ? e.value : undefined; };
   if (g('fd') !== undefined) f.day = g('fd'); if (g('fa') !== undefined) f.amt = g('fa'); if (g('fnote') !== undefined) f.note = g('fnote'); if (g('fwhy') !== undefined) f.why = g('fwhy'); if (g('fref') !== undefined) f.ref = g('fref');
-  if (g('fn') !== undefined) f.nameQ = g('fn'); if (g('fnh') !== undefined) f.newHead = g('fnh'); if (g('fns') !== undefined) f.newSub = g('fns'); if (g('fcut') !== undefined) f.cut = g('fcut'); if (g('fwpt') !== undefined) f.wpt = g('fwpt'); if (g('fp') !== undefined) f.purp = g('fp'); if (g('fnp') !== undefined) f.newPurp = g('fnp'); if (g('fwk') !== undefined) f.wk = g('fwk'); if (g('fwp') !== undefined) f.wp = g('fwp'); if (g('fwsec') !== undefined) f.wsec = g('fwsec');
+  if (g('fn') !== undefined) f.nameQ = g('fn'); if (g('fnh') !== undefined) f.newHead = g('fnh'); if (g('fns') !== undefined) f.newSub = g('fns'); if (g('fcut') !== undefined) f.cut = g('fcut'); if (g('fwpt') !== undefined) f.wpt = g('fwpt'); if (g('fp') !== undefined) f.purp = g('fp'); if (g('fnp') !== undefined) f.newPurp = g('fnp'); if (g('fwk') !== undefined) f.wk = g('fwk'); if (g('fwp') !== undefined) f.wp = g('fwp'); if (g('fwsec') !== undefined) f.wsec = g('fwsec'); if (g('fgst') !== undefined) f.gst = g('fgst');
   if (f.padd) { S.pa = S.pa || {}; ['n', 'm', 'p', 's'].forEach(k => { const v = g('pa_' + k); if (v !== undefined) S.pa[{n: 'name', m: 'mobile', p: 'place', s: 'salary'}[k]] = v; }); } return f; }
 function wire() {
   document.querySelectorAll('input.rcin').forEach(ri => { ri.onchange = () => { const l = [...(ri.files || [])]; ri.value = ''; if (!l.length) return; if (S.view === 'bgdet') return bgAddRc(l); if (S.view === 'bgdone' || S.view === 'etell' || S.view === 'wtell') return sndAddRc(l); if (S.view === 'det') return detAddRc(l); keepForm(); rcAdd(l); }; });
@@ -1010,6 +1057,7 @@ function wire() {
   const fwk = $('#fwk'); if (fwk) fwk.onchange = () => { keepForm(); S.f.wp = ''; S.f.wproof = null; render(true); };
   const fwp = $('#fwp'); if (fwp) fwp.onchange = () => { keepForm(); S.f.wproof = null; render(true); };
   const fws = $('#fwsec'); if (fws) fws.onchange = () => { keepForm(); render(true); };
+  const fgs = $('#fgst'); if (fgs) fgs.onchange = () => { keepForm(); render(true); };
   const fs = $('#fs'); if (fs) fs.onchange = () => { keepForm(); S.f.sub = fs.value; render(true); };
   const fa = $('#fa'); if (fa) fa.oninput = () => { S.f.amt = fa.value; const b = $('#balbox'); if (b) b.innerHTML = balBox(); };
   const hs = $('#hsec'); if (hs) hs.onchange = () => { keepForm(); S.f.secKey = hs.value; S.f.sub = ''; render(true); };
@@ -1058,6 +1106,17 @@ document.addEventListener('click', async ev => {
     case 'secm': S.secSub = false; try { await loadSec(d.v); } catch (e) { toast(e.message); } return render(true);
     case 'secpay': { const X = S.sec, h = d.h ? X.purposes.find(z => String(z.id) === d.h) : null, heads = [...new Set(X.purposes.map(z => z.head))];
       S.f = {kind: 'out', sec: X.key, day: d.old ? '' : today(), head: h ? h.head : heads.length === 1 ? heads[0] : '', sub: h ? String(h.id) : '', how: null, old: !!d.old}; S.pa = null; return go('add'); }
+    case 'gmode': keepForm(); S.f.gmode = d.v; if (d.v === 'staff') { S.f.nameId = null; S.f.nameTxt = ''; S.f.nameQ = ''; } else { S.f.gst = ''; S.f.ghide = false; } return render(true);
+    case 'ghide': keepForm(); S.f.ghide = d.v === '1'; return render(true);
+    case 'dgh': { const H = S.detH; if (!H || !H.gift) return; t.disabled = true;
+      try { const r = await rpc('prs_gift_hide', {p_entry: H.id, p_hide: d.v === '1'}); H.gift = r.gift || H.gift; S.GP = null; render(true); toast(d.v === '1' ? '🙈 Hidden from ' + H.gift.name : '👁 ' + H.gift.name + ' sees it now'); } catch (e) { toast(e.message); t.disabled = false; } return; }
+    case 'sgopen': S.sgk = {kind: d.k, id: d.id}; S.SG = null; S.sgShown = false; S.sgBack = S.view === 'det' ? 'det' : S.view === 'sec' ? 'sec' : 'home'; go('sgift');
+      try { await sgLoad(); } catch (e) { toast(e.message); } return render(true);
+    case 'sgshow': { const G = S.SG; if (!G) return; t.disabled = true;
+      try { const n = await rpc('prs_gift_show_all', {p_kind: G.kind, p_id: G.id}); S.GP = null; await sgLoad(); S.sgShown = true; render(true); toast(`👁 ${G.name} now sees ${n} more gift${n === 1 ? '' : 's'} ✓`); } catch (e) { toast(e.message); t.disabled = false; } return; }
+    case 'sgh': { t.disabled = true; try { await rpc('prs_gift_hide', {p_entry: d.id, p_hide: d.v === '1'}); S.GP = null; S.sgShown = false; await sgLoad(); render(true); toast(d.v === '1' ? '🙈 Hidden' : '👁 Shown'); } catch (e) { toast(e.message); t.disabled = false; } return; }
+    case 'sgpay': { const G = S.SG; if (!G) return; if (!S.L) await loadLists(); const gh = (S.L.out_heads || []).filter(h => h.head === 'Gifts'), sub = gh.find(h => /given/i.test(h.sub)) || gh[0];
+      await gpLoad(); S.f = {kind: 'out', day: today(), head: 'Gifts', sub: sub ? String(sub.id) : '', how: null, old: false, gmode: 'staff', gst: G.kind + ':' + G.id, ghide: false}; S.pa = null; return go('add'); }
     case 'fold': keepForm(); S.f.old = d.v === '1'; if (S.f.old && S.f.day === today()) S.f.day = ''; if (!S.f.old && !S.f.day) S.f.day = (S.HH && S.HH.today) || today(); return render(true);
     case 'oldnew': S.f = {kind: 'out', day: '', head: '', sub: '', how: null, old: true, back: 'olds'}; S.pa = null; return go('add');
     case 'paddform': keepForm(); S.f.padd = true; S.pa = {sec: S.f.sec, name: (S.f.nameQ || '').trim()}; render(true); { const i = $(S.pa.name ? '#pa_m' : '#pa_n'); if (i) i.focus(); } return;
@@ -1186,7 +1245,9 @@ document.addEventListener('click', async ev => {
       try { e = S.detH && S.detH.id === S.det.id ? S.detH : await rpc('prs_entry', {p_id: S.det.id}); await loadLists(); } catch (er) { t.disabled = false; return toast(er.message); }
       const inn = e.kind === 'in';
       S.f = {kind: e.kind, day: e.day, head: inn ? e.in_head : e.head, sub: inn ? '' : String(e.out_head), nameId: e.name_id || null, nameTxt: e.name || '', nameQ: '', amt: String(+e.amount), how: e.how || null,
-        note: e.note || '', purp: e.purpose || '', part: e.part || null, old: !!e.old, cut: num(e.adv_cut) ? String(+e.adv_cut) : null, fix: e.id, fixAmt: +e.amount, fixOld: !!e.old, fixName: e.name_id, fixCut: num(e.adv_cut), why: ''};
+        note: e.note || '', purp: e.purpose || '', part: e.part || null, old: !!e.old, cut: num(e.adv_cut) ? String(+e.adv_cut) : null, fix: e.id, fixAmt: +e.amount, fixOld: !!e.old, fixName: e.name_id, fixCut: num(e.adv_cut), why: '',
+        gst: e.gift ? e.gift.kind + ':' + e.gift.id : '', ghide: !!(e.gift && e.gift.hidden), gmode: e.gift ? 'staff' : e.head === 'Gifts' && e.name_id ? 'other' : undefined, fixGift: !!e.gift};
+      if (e.gift) { await gpLoad(); if (!gPerson(S.f.gst)) S.GP = [...(S.GP || []), {kind: e.gift.kind, id: e.gift.id, name: e.gift.name, dept: e.gift.dept, app: e.gift.app, mobile: e.gift.mobile, lang: e.gift.lang}]; }
       S.pa = null; return go('add'); }
     case 'cx': S.detX = true; render(true); { const c = $('#cx'); if (c) c.focus(); } return;
     case 'cxno': S.detX = false; return render(true);
@@ -1240,7 +1301,8 @@ document.addEventListener('click', async ev => {
     case 'bgok': { const a = S.bgDone && S.bgDone.again; S.bgDone = null; S.sndAsk = null; if (a && S.bgE) { go('bgdet', true); await bgLoad().catch(() => {}); return render(true); } return home(true); }
     case 'etlang': S.et.lang = d.v; return render(true);
     case 'etok': { const T = S.et; S.et = null; S.sndAsk = null; if (T && T.fromDet && S.det) { go('det', true); return detLoad(S.det.id).catch(() => {}); } return afterSave(T ? T.after : {}); }
-    case 'detsend': { const H = S.detH; if (!H) return; t.disabled = true; const rc = await blobsOf(H.files); S.et = {e: H, rc, lang: 'te', fromDet: true}; S.sndAsk = null; return go('etell'); }
+    case 'detsend': { const H = S.detH; if (!H) return; t.disabled = true; const rc = await blobsOf(H.files), g = H.gift; if (g) H.mobile = H.mobile || g.mobile || '';
+      S.et = {e: H, rc, lang: g && ['te', 'ta', 'en'].includes(g.lang) ? g.lang : 'te', fromDet: true}; S.sndAsk = null; return go('etell'); }
     case 'namepick': { keepForm(); const n = S.L.names.find(x => x.id === d.id); S.f.nameId = n.id; S.f.nameTxt = n.name; S.f.nameQ = ''; return render(true); }
     case 'nameclr': keepForm(); S.f.nameId = null; S.f.nameTxt = ''; render(true); { const n = $('#fn'); if (n) n.focus(); } return;
     case 'addpurp': { keepForm(); const nm = (S.f.newPurp || '').trim(); if (nm.length < 2) return err('Write the purpose.'); t.disabled = true;
@@ -1260,28 +1322,35 @@ document.addEventListener('click', async ev => {
       const head = inn ? f.head : f.sub;
       if (!head || head === '+') return err(inn ? 'Choose the income head.' : 'Choose the head and the purpose.');
       if (!(amt > 0)) return err('Write the amount in rupees.');
-      if (!f.nameId && (f.nameQ || '').trim()) return err('Tap the name in the list, or “+ Add” it as a new name.');
+      const gsel = isGiftForm(f) && gMode(f) === 'staff', gp = gsel ? gPerson(f.gst) : null;
+      if (gsel && !gp) return err('Choose the staff member – or tap “Someone else”.');
+      if (!gsel && !f.nameId && (f.nameQ || '').trim()) return err('Tap the name in the list, or “+ Add” it as a new name.');
       const pl = inn ? [] : purpOf(f.head); if (pl.length && (!f.purp || f.purp === '+')) return err(f.purp === '+' ? 'Tap “Add” for the new purpose first.' : 'Choose the purpose (what it was for).');
       const so = !inn && (S.L.out_heads || []).find(h => String(h.id) === String(f.sub)) || {}, nmo = f.nameId && (S.L.names || []).find(n => n.id === f.nameId), due = nmo ? num(nmo.adv) : 0;
-      if (so.adv && !f.nameId) return err('Choose the person – the advance is kept against his name.');
+      if (so.adv && !f.nameId && !gsel) return err('Choose the person – the advance is kept against his name.');
       const cut = so.salary && due > 0 ? (f.cut == null || f.cut === '' ? due : +f.cut) : 0;
       if (cut < 0 || cut > due) return err('Advance to cut: from 0 to ' + rs(due) + '.');
       if (f.fix && (f.why || '').trim().length < 3) return err('Write why it is corrected.');
       t.disabled = true;
       const rcs = f.rc || [], rcKeep = async id => { if (!rcs.length || !id) return true; try { const files = await rcUpload(f.day, rcs, 'e'); await rpc('prs_entry_rc_add', {p_id: id, p_files: files}); return true; }
         catch (e) { toast('Saved – but the receipt did not upload. Open the entry and add it again.'); return false; } };
-      if (f.fix) { try { await rpc('prs_correct2', {p_purpose: pl.length ? f.purp : null, p_id: f.fix, p_reason: f.why.trim(), p_day: f.day, p_kind: f.kind, p_head: String(head), p_name: f.nameId || null, p_amount: amt, p_how: f.how || null,
-          p_note: (f.note || '').trim() || null, p_part: f.part || null, p_old: !!f.old && !inn, p_adv_cut: cut});
+      const gx = gp ? {p_staff_kind: gp.kind, p_staff_id: gp.id, p_hide: !!f.ghide} : {p_staff_kind: null, p_staff_id: null, p_hide: null};
+      if (f.fix) { try { const ca = {p_purpose: pl.length ? f.purp : null, p_id: f.fix, p_reason: f.why.trim(), p_day: f.day, p_kind: f.kind, p_head: String(head), p_name: gsel ? null : f.nameId || null, p_amount: amt, p_how: f.how || null,
+          p_note: (f.note || '').trim() || null, p_part: f.part || null, p_old: !!f.old && !inn, p_adv_cut: cut};
+        if (gsel || f.fixGift) { await rpc('prs_correct3', Object.assign(ca, gx)); S.GP = null; } else await rpc('prs_correct2', ca);
         if (!(await rcKeep(f.fix))) { S.f = null; return await backToList(); }
         toast('Corrected ✓ ' + rs(f.fixAmt) + ' → ' + rs(amt)); S.f = null; return await backToList(); } catch (e) { err(e.message); t.disabled = false; return; } }
-      try { const id = await rpc('prs_add4', {p_purpose: pl.length ? f.purp : null, p_day: f.day, p_kind: f.kind, p_head: String(head), p_name: f.nameId || null, p_amount: amt, p_how: f.how || null, p_note: (f.note || '').trim() || null, p_part: f.part || null, p_old: !!f.old && !inn, p_adv_cut: cut});
-        toast((inn ? 'Income' : f.old ? 'Old entry' : 'Payment') + ' saved ✓ ' + rs(amt) + (cut ? ' · advance cut ' + rs(cut) : '')); const after = {back: f.back, sec: f.sec}; S.f = null; S.st = null;
+      try { const aa = {p_purpose: pl.length ? f.purp : null, p_day: f.day, p_kind: f.kind, p_head: String(head), p_name: gsel ? null : f.nameId || null, p_amount: amt, p_how: f.how || null, p_note: (f.note || '').trim() || null, p_part: f.part || null, p_old: !!f.old && !inn, p_adv_cut: cut};
+        const id = gsel ? await rpc('prs_add5', Object.assign(aa, gx)) : await rpc('prs_add4', aa);
+        toast(gsel ? `🎁 Gift saved ✓ ${rs(amt)}${f.ghide ? ' · hidden from ' + gp.name : ''}` : (inn ? 'Income' : f.old ? 'Old entry' : 'Payment') + ' saved ✓ ' + rs(amt) + (cut ? ' · advance cut ' + rs(cut) : '')); const after = {back: f.back, sec: f.sec}; S.f = null; S.st = null; if (gsel) S.GP = null;
         const kept = await rcKeep(id);
         // School / Girls Home: ask the staff member for proof → the message about the work
         if (f.wsec && id && !f.old && wkApp(f.head)) { try { const w = await rpc('prs_work_ask', {p_entry: id, p_sec_staff: f.wsec, p_proof: f.wproof || proofOf(f.head, ((S.L.out_heads || []).find(h => String(h.id) === String(f.sub)) || {}).sub || ''), p_how: ['cash', 'upi'].includes(f.how) ? f.how : null});
             S.wt = {w, rc: kept ? rcs : [], lang: w.lang || 'te', saved: 1, after}; S.sndAsk = null; S.WK = null; loadHome().catch(() => {}); return go('wtell', true); } catch (e) { toast('Saved – but asking for proof did not work: ' + e.message); } }
         // a payment or income to a person → "Tell <name>": with the receipt or without it (Prem 12 Dec 12:06 pm)
-        if (f.nameId && !f.old && id) { try { const e = await rpc('prs_entry', {p_id: id}); S.et = {e, rc: kept ? rcs : [], lang: 'te', after}; S.sndAsk = null; loadHome().catch(() => {}); return go('etell', true); } catch (e) {} }
+        // a gift hidden from the staff member: no message
+        if ((gsel ? !f.ghide : f.nameId) && !f.old && id) { try { const e = await rpc('prs_entry', {p_id: id}), g = e.gift; if (g) e.mobile = e.mobile || g.mobile || '';
+            S.et = {e, rc: kept ? rcs : [], lang: g && ['te', 'ta', 'en'].includes(g.lang) ? g.lang : 'te', after}; S.sndAsk = null; loadHome().catch(() => {}); return go('etell', true); } catch (e) {} }
         return await afterSave(after); }
       catch (e) { err(e.message); t.disabled = false; } return; }
     case 'hadd': S.hAdd = d.h; render(true); { const i = $('#hsub'); if (i) i.focus(); } return;
