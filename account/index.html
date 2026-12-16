@@ -1119,14 +1119,17 @@ document.addEventListener('click', async ev => {
       await gpLoad(); S.f = {kind: 'out', day: today(), head: 'Gifts', sub: sub ? String(sub.id) : '', how: null, old: false, gmode: 'staff', gst: G.kind + ':' + G.id, ghide: false}; S.pa = null; return go('add'); }
     case 'fold': keepForm(); S.f.old = d.v === '1'; if (S.f.old && S.f.day === today()) S.f.day = ''; if (!S.f.old && !S.f.day) S.f.day = (S.HH && S.HH.today) || today(); return render(true);
     case 'oldnew': S.f = {kind: 'out', day: '', head: '', sub: '', how: null, old: true, back: 'olds'}; S.pa = null; return go('add');
-    case 'paddform': keepForm(); S.f.padd = true; S.pa = {sec: S.f.sec, name: (S.f.nameQ || '').trim()}; render(true); { const i = $(S.pa.name ? '#pa_m' : '#pa_n'); if (i) i.focus(); } return;
+    case 'paddform': keepForm(); S.f.padd = true; S.pa = {sec: S.f.sec || (formSec() || {}).key, name: (S.f.nameQ || '').trim()}; render(true); { const i = $(S.pa.name ? '#pa_m' : '#pa_n'); if (i) i.focus(); } return;
     case 'paddpage': S.pa = {sec: S.sec.key}; go('padd'); { const i = $('#pa_n'); if (i) i.focus(); } return;
     case 'paddx': if (d.w === 'page') { S.pa = null; return go('sec', true); } keepForm(); S.f.padd = false; S.pa = null; return render(true);
-    case 'paddsave': { const g = id => (($('#' + id) || {}).value || '').trim(), sec = (S.pa && S.pa.sec) || (S.f && S.f.sec), nm = g('pa_n');
+    case 'paddsave': { const g = id => (($('#' + id) || {}).value || '').trim(), sec = (S.pa && S.pa.sec) || (S.f && S.f.sec) || (S.f && formSec() || {}).key, nm = g('pa_n');
       if (!nm) return err('Write the name.', '#paerr');
+      if (!sec) return err('Choose the head first (Social Workers, Medical Team…).', '#paerr');
       t.disabled = true;
       try { const id = await rpc('prs_people_add', {p_section: sec, p_name: nm, p_mobile: g('pa_m') || null, p_place: g('pa_p') || null, p_salary: g('pa_s') === '' ? null : +g('pa_s'), p_note: null});
-        await loadLists(); await loadSec(S.sec && S.sec.month); S.pa = null; toast('Added to the ' + S.sec.name + ' list ✓');
+        // opened from Home there is no section page open – only refresh it when it is this section (Prem 16 Dec 8:24 pm)
+        await loadLists(); if (S.sec && S.sec.key === sec) await loadSec(S.sec.month); S.pa = null;
+        toast('Added to the ' + (((S.L.sections || []).find(x => x.key === sec) || {}).name || 'department') + ' list ✓');
         if (d.w === 'page') return go('sec', true);
         const n = S.L.names.find(x => x.id === id) || {id, name: nm}; S.f.padd = false; S.f.nameId = n.id; S.f.nameTxt = n.name; S.f.nameQ = ''; return render(true); }
       catch (e) { err(e.message, '#paerr'); t.disabled = false; } return; }
