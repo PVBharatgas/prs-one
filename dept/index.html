@@ -374,7 +374,17 @@ const bar = (t, sub, back) => `<div class="bar">${back === 'out' ? `<a href="${H
 const ln = (attrs, main, subs, right, dim) => `<button class="ln${dim ? ' dim' : ''}" ${attrs}><span class="p"><b>${esc(main)}</b>${(subs || []).filter(Boolean).length ? `<small>${(subs || []).filter(Boolean).map(esc).join(' · ')}</small>` : ''}</span>${right ? `<span class="a">${right}</span>` : ''}</button>`;
 const dlRow = (w, label) => `<div class="dl"><span>${esc(label || 'Download')}</span><button data-act="dl" data-w="${w}" data-f="pdf">PDF</button><button data-act="dl" data-w="${w}" data-f="xlsx">Excel</button></div>`;
 
-V.no = () => bar('PRs One', '', 'out') + `<div class="pad"><div class="card"><h2>Only for Sir</h2><p class="note">The departments are only for Sir.</p><a class="btn" href="${HOME}" data-out="1">Back to PRs One</a></div></div>`;
+/* Prem 18 Dec 6:31 pm: a staff member who works for this project (Suresh, Jawahar, Arul, Agastian, Lokesh…) sees only their own part.
+   Sir sets each person's work later; until then: the welcome, and the works Sir gives them by name. */
+V.mine = () => { const M = S.mine, W = M.works || [], open = W.filter(x => !CLOSED.includes(x.status)), first = String(M.name || '').split(/\s+/)[0];
+  return bar(DEP.name, DEP.te || ' ', 'out') + `<div class="pad">
+    <div class="dh"><img src="../icons/${DEP.icon}-512.png" alt=""><div><b>${esc(DEP.name)}</b>${DEP.te ? `<span>${esc(DEP.te)}</span>` : ''}${DEP.tag ? `<span>${esc(DEP.tag)}</span>` : ''}</div></div>
+    <div class="card"><h2>Welcome, ${esc(first)} · స్వాగతం</h2>${M.role ? `<p style="margin:0"><b>Your work here:</b> ${esc(M.role)}</p>` : `<p class="note" style="margin:0">Sir will set your work in ${esc(DEP.name)} soon. · ఇక్కడ మీ పనిని సార్ త్వరలో నిర్ణయిస్తారు.</p>`}</div>
+    <div class="card"><h2>My works · నా పనులు${open.length ? ` <span class="bd a">${open.length} open</span>` : ''}</h2>
+      ${W.length ? W.map(x => `<div class="ln dim" style="cursor:default"><span class="p"><b>${esc(x.title || '')}</b><small>${[x.due ? 'by ' + dmy(x.due) : '', x.note || ''].filter(Boolean).map(esc).join(' · ')}</small></span><span class="a">${badge(x.status || 'To do')}</span></div>`).join('')
+        : '<p class="note" style="margin:0">No works given to you yet. · ఇంకా పనులు ఇవ్వలేదు.</p>'}</div>
+    <a class="btn" href="${HOME}" data-out="1">‹ My Projects · నా ప్రాజెక్టులు</a></div>`; };
+V.no = () => bar('PRs One', '', 'out') + `<div class="pad"><div class="card"><h2>Only for Sir</h2><p class="note">This project is not given to you. Please ask Sir. · ఈ ప్రాజెక్ట్ మీకు ఇవ్వలేదు.</p><a class="btn" href="${HOME}" data-out="1">Back to PRs One</a></div></div>`;
 V.bad = () => bar('PRs One', '', 'out') + `<div class="pad"><div class="card"><h2>Department not found</h2><a class="btn" href="${HOME}" data-out="1">Back to PRs One</a></div></div>`;
 
 V.home = () => {
@@ -585,7 +595,10 @@ async function start() {
   try { await token(); }
   catch (e) { return lockOut(); }
   try { await reload(); touch(); S.back = []; S.view = 'home'; render(); try { history.replaceState({n: 0}, ''); } catch (e) {} }
-  catch (e) { if (/main office|owner|Only/i.test(e.message)) { S.view = 'no'; return render(); } if (/log in/i.test(e.message)) return lockOut(); toast(e.message); }
+  catch (e) { if (/main office|owner|Only/i.test(e.message)) {
+      // not Sir: is this project given to this staff member?
+      try { S.mine = await rpc('dept_my', {p_dept: DK}); touch(); S.back = []; S.view = 'mine'; return render(); } catch (e2) { S.view = 'no'; return render(); } }
+    if (/log in/i.test(e.message)) return lockOut(); toast(e.message); }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - store.get('pvbg_active', 0) > LOCK_MIN * 60000) lockOut(); });
 window.addEventListener('online', () => S.G && render(true));

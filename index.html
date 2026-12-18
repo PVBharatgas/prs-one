@@ -137,7 +137,10 @@ async function loadMe() {
   // Prem's helper (e.g. Sridhar) enters only the expenses Prem sends him in the PRs Account
   S.helper = false;
   if (!isOwner()) { const w = await fetch(`${SB}/rest/v1/rpc/prs_whoami`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json'}, body: '{}'}).then(r => r.ok ? r.json() : null).catch(() => null);
-    S.helper = !!(w && w.role === 'helper'); }
+    S.helper = !!(w && w.role === 'helper');
+    // Prem 18 Dec 6:31 pm: staff who also work for Sir's projects (Medical Camps, Social Workers, Head Office, NYSS) see "My Projects"
+    const pj = await fetch(`${SB}/rest/v1/rpc/my_projects`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json'}, body: '{}'}).then(r => r.ok ? r.json() : []).catch(() => []);
+    S.prj = Array.isArray(pj) ? pj : []; }
   const all = store.get('pvbg_people', []), old = all.find(p => p.mobile === S.me.mobile) || {}, people = all.filter(p => p.mobile !== S.me.mobile);
   people.unshift({mobile: S.me.mobile, name: S.me.name, len: S.pinTyped ? S.pinTyped.length : old.len, lang: S.me.lang || old.lang || 'te'});
   store.set('pvbg_people', people.slice(0, 8));
@@ -205,7 +208,9 @@ const deptSub = k => { const c = S.dc && S.dc[k]; if (!c) return '';
 V.home = () => {
   const first = String(S.me.name || '').trim().split(/\s+/)[0] || 'there', nf = first.length > 12 ? '18px' : first.length > 8 ? '22px' : '26px';
   const tile = (cls, act, icon, name, te, sub, later) => `<${act.startsWith('http') || act.startsWith('.') ? `a href="${act}" data-pvbg="1"` : `button data-go="${act}"`} class="sb ${cls} ${later ? 'later' : ''}">${icon.endsWith('.png') ? `<i class="pic"><img src="${icon}" alt=""></i>` : `<i>${/^[a-z]+$/.test(icon) ? IC(icon) : icon}</i>`}<span>${name}</span>${te ? `<small>${te}</small>` : ''}${sub ? (sub.startsWith('<') ? sub : `<small>${sub}</small>`) : ''}</${act.startsWith('http') || act.startsWith('.') ? 'a' : 'button'}>`;
-  const mine = [tile('t-pvbg', PVBG_URL, 'icon-pvbg-gold.png', 'PVBG', 'పీవీ భారత్‌గ్యాస్', '')];
+  const proj = !isOwner() && (S.prj || []).length;
+  const mine = [proj ? tile('t-pvbg', PVBG_URL + '?p=1', 'icon-pvbg-gold.png', 'Bharatgas', 'భారత్‌గ్యాస్', '<small>My work · నా పని</small>') : tile('t-pvbg', PVBG_URL, 'icon-pvbg-gold.png', 'PVBG', 'పీవీ భారత్‌గ్యాస్', '')];
+  if (proj) S.prj.map(p => DEPTS.find(x => x.k === p.k)).filter(Boolean).forEach(x => mine.push(tile('t-dept t-' + x.k, DEPT_URL + x.k, 'icon-' + x.icon + '.png', x.k === 'medical' ? 'Medical Camps' : x.name, x.te, '')));
   if (S.helper) mine.push(tile('t-acc', ACCOUNT_URL, 'icon-prs-account.png', 'Sir’s expenses', 'సార్ ఖర్చులు', 'Enter only · నమోదు'));
   if (isOwner()) mine.push(tile('t-home', HOME_URL, 'icon-joyful-home.png', 'PV Girls Home', 'బాలికల గృహం', 'Staff · సిబ్బంది'), tile('t-school', SCHOOL_URL, 'icon-pv-schools.png', 'PV Schools', 'పీవీ పాఠశాలలు', 'Attendance · హాజరు'), tile('t-acc', ACCOUNT_URL, 'icon-prs-account.png', 'PRs Account', 'PRs ఖాతా', 'Income · Payments'),
     ...DEPTS.map(x => tile('t-dept t-' + x.k, DEPT_URL + x.k, 'icon-' + x.icon + '.png', x.name, x.te, deptSub(x.k))));
@@ -214,7 +219,7 @@ V.home = () => {
       <div class="hn"><b>PRs <em>One</em></b><span class="tag">One Life – Many Ways</span></div>
       <div class="hg"><span>Welcome,</span><b style="--nf:${nf}">${esc(first)}!</b></div></div>
     <div class="hfoot"><small>${esc(todayText())}</small><button data-act="switch">Switch user</button></div></div>${offline()}
-    <div class="pad"><div class="sec sec-green"><h3>My Departments <span class="te">నా విభాగాలు</span></h3><div class="sgrid ${mine.length > 3 ? 'four' : ''}">${mine.join('')}</div></div>${later}
+    <div class="pad"><div class="sec sec-green"><h3>${proj ? 'My Projects <span class="te">నా ప్రాజెక్టులు</span>' : 'My Departments <span class="te">నా విభాగాలు</span>'}</h3><div class="sgrid ${mine.length > 3 ? 'four' : ''}">${mine.join('')}</div></div>${later}
     <p class="note" style="text-align:center">Tap a tile to open it · తెరవడానికి నొక్కండి</p></div>`;
 };
 const SOON = {
@@ -267,7 +272,7 @@ async function start() {
 
 /* ---------- taps ---------- */
 document.addEventListener('click', async ev => {
-  const a = ev.target.closest('a[data-pvbg]'); if (a) { touch(); return; }   // PVBG opens with the same login
+  const a = ev.target.closest('a[data-pvbg]'); if (a) { touch(); if (/pvbg-app/.test(a.getAttribute('href') || '')) try { sessionStorage.setItem('prs_pick', '1'); } catch (e) {} return; }   // PVBG opens with the same login (and stays there – My Projects was seen)
   const t = ev.target.closest('button'); if (!t) return; touch();
   const d = t.dataset, err = m => { const e = $('#loginerr'); if (e) e.textContent = m; else toast(m); };
   if (d.person) { S.form = {mobile: d.person}; return go('pin'); }
