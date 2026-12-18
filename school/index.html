@@ -425,6 +425,7 @@ async function loadMe() {
   S.todo = S.me.staff_id ? await rpc('sec_todo').catch(() => null) : null;            // To do – worked out from the records
   S.myWorks = S.me.staff_id ? await rpc('my_works').catch(() => []) : [];             // Work from Sir – money for a work, proof to upload (Prem 12 Dec)
   S.todoAll = S.me.owner && !S.me.staff_id ? await rpc('sec_todo_all', {p_place: PLACE}).catch(() => null) : null;
+  S.hs = shopsOk() ? await rpc('home_shops_list', {p_place: PLACE}).catch(() => null) : null;        // Shops & purchases (Girls Home, 18 Dec)
   [S.mydocs, S.docCnt] = await Promise.all([!HOME && S.me.staff_id ? rpc('sec_docs_me').catch(() => null) : null,                    // My certificates
     !HOME && ((S.me.owner && !S.me.viewer) || S.me.hm) ? rpc('sec_docs_count', {p_place: PLACE}).catch(() => null) : null]);         // certificates waiting for the check
   S.schCnt = !HOME && ((S.me.owner && !S.me.viewer) || S.me.hm) ? await rpc('sec_sch_counts').catch(() => null) : null;               // school registers & certificates
@@ -540,7 +541,7 @@ V.home = () => {
     <div class="sec"><h3>My day <span class="te">నా రోజు – step by step</span></h3><div class="sgrid">${attTile}${ct ? stuTiles + outTile + leaveTile : S.me.duty === 'live_in' ? leaveTile : leaveTile + outTile}</div></div>
     ${S.me.gate && S.me.gate.role !== 'boss' ? gateBox() : ''}${S.me.marks_others ? othersBox() : ''}
     ${S.me.health === 'nurse' ? `<div class="sec"><h3>Girls’ health <span class="te">అమ్మాయిల ఆరోగ్యం</span></h3><div class="sgrid four">${st(0, 'clinic', 'Clinic visit', 'క్లినిక్', 'Came to the nurse', {on: 1, attrs: 'data-act="cnnew" data-back="home"'})}${st(0, 'reg', 'Clinic register', 'క్లినిక్ రిజిస్టర్', S.me.clinic_today ? S.me.clinic_today + ' today' : 'None today', {attrs: 'data-go="hclinic"'})}${st(0, 'clock', 'Medicines to give', 'ఇవ్వాల్సిన మందులు', S.me.meds_due ? S.me.meds_due + ' to give' : 'None now', {badge: S.me.meds_due || 0, attrs: 'data-go="hmeds"'})}${st(0, 'leave', 'Sick girls', 'అనారోగ్యం', S.me.sick_open ? S.me.sick_open + ' sick now' : 'None sick', {on: !!S.me.sick_open, badge: S.me.sick_open || 0, attrs: 'data-go="hsick"'})}${st(0, 'people', 'Girls’ health', 'అమ్మాయిల ఆరోగ్యం', 'Class → girl', {attrs: 'data-go="hgirls"'})}${st(0, 'check', 'Check-ups', 'తనిఖీలు', 'Class-wise', {attrs: 'data-go="hcheck"'})}${st(0, 'book', 'Medicine stock', 'మందుల స్టాక్', '', {later: 1})}${st(0, 'calendar', 'Periods (private)', 'వ్యక్తిగతం', '', {later: 1})}</div></div>` : ''}
-    ${boss}
+    ${boss}${shopsOk() ? shopsBox() : ''}
     ${HOME ? `<div class="sec"><h3>Girls <span class="te">అమ్మాయిలు</span></h3><div class="sgrid four">${S.me.girls_att ? st(0, 'people', 'Roll call', 'హాజరు పట్టిక', 'Morning · Night', {on: 1, attrs: 'data-go="sday"'}) : st(0, 'people', 'Roll call', 'హాజరు పట్టిక', '', {later: 1})}${S.me.health === 'warden' ? st(0, 'leave', 'Sick in hostel', 'అనారోగ్యం', S.me.sick_open ? S.me.sick_open + ' sick now' : 'Report a sick girl', {on: !!S.me.sick_open, badge: S.me.sick_open || 0, attrs: 'data-go="hsick"'}) + st(0, 'clock', 'Medicines to give', 'ఇవ్వాల్సిన మందులు', S.me.meds_due ? S.me.meds_due + ' to give' : 'None now', {on: !!S.me.meds_due, badge: S.me.meds_due || 0, attrs: 'data-go="hmeds"'}) : st(0, 'leave', 'Sick in hostel', 'అనారోగ్యం', '', {later: 1})}${passTile()}${S.me.gate ? '' : st(0, 'family', 'Visitors', 'సందర్శకులు', '', {later: 1})}</div></div>` : S.me.health === 'nurse' && !(S.me.my_classes || []).length && !S.me.my_periods && !S.me.my_subjects ? '' : schoolBox()}
     <div class="sec"><h3>My information <span class="te">నా సమాచారం</span></h3><div class="sgrid four">
       ${docTile()}${S.mym ? st(0, 'chart', 'Salary & advances', 'జీతం & అడ్వాన్స్', Number(S.mym.owes) ? '₹' + Number(S.mym.owes).toLocaleString('en-IN') + ' to adjust' : 'Only you and Sir', {attrs: 'data-go="mymoney"'}) : ''}${S.mypd ? st(0, 'bank', 'Bank & UPI', 'బ్యాంక్ & UPI', pdFilled(S.mypd) ? 'For salary ✓' : 'Add for salary', {attrs: 'data-go="mypay"'}) : ''}${st(0, 'bell', 'Notices', 'సూచనలు', '', {later: 1})}${st(0, 'phone', 'Phone permissions', 'ఫోన్ అనుమతులు', 'Camera · alerts', {attrs: 'data-go="perm"'})}${HOME ? '' : st(0, 'calendar', 'Holidays', 'సెలవు దినాలు', '', {attrs: 'data-go="hols"'}) + st(0, 'clock', 'Timetable', 'టైమ్‌టేబుల్', '', {attrs: 'data-go="tt"'})}${st(0, 'chart', 'My month', 'నా నెల', '', {later: 1})}</div></div>
@@ -576,6 +577,168 @@ V.swork = () => { const w = (S.myWorks || []).find(x => x.id === S.wkId);
       ${first ? `<label for="wksp">Amount spent (₹) · ఖర్చు చేసిన మొత్తం</label><input id="wksp" type="number" inputmode="decimal" min="1" step="0.01" value="${esc(S.wkF.sp != null ? S.wkF.sp : String(+w.amount))}">` : ''}
       <label for="wknote">Note (optional) · గమనిక</label><input id="wknote" maxlength="300" placeholder="e.g. Notebooks for class 5" value="${esc(S.wkF.note || '')}">
       <button class="btn" data-act="wkdone" ${ok ? '' : 'disabled'}>Done – send to Sir · పూర్తయింది – సార్‌కు పంపండి</button>${ok ? '' : `<p class="note" style="margin:6px 0 0">First add: ${WPROOF[w.proof][0]} · ${WPROOF[w.proof][1]}</p>`}</div>` : ''}</div>`; };
+/* ---------- Shops & purchases (Prem 18 Dec 10:23 am / 5:15 pm) – Girls Home
+   The shops we buy from (opening balance waits for Sir's OK), each day's purchases with the bill photo, the shop's dues day by day,
+   Sir pays one day / several days / all (part payment = oldest first), and the message to the shop. Payments are main-account money,
+   so they also show in PRs Account › Girls Home › Vendors. */
+const SHOP_KIND = {provisions: ['Provisions', 'కిరాణా'], vegetables: ['Vegetables', 'కూరగాయలు'], milk: ['Milk', 'పాలు'], meat: ['Meat & eggs', 'మాంసం, గుడ్లు'], gas: ['Gas', 'గ్యాస్'],
+  medical: ['Medical', 'మందుల షాపు'], stationery: ['Stationery', 'స్టేషనరీ'], clothes: ['Clothes', 'బట్టలు'], hardware: ['Hardware & electrical', 'హార్డ్‌వేర్'], other: ['Other', 'ఇతర']};
+const DEPT = {kitchen: ['Kitchen & Dining', 'వంటగది'], hostel: ['Hostel', 'హాస్టల్'], children: ['Children', 'పిల్లలు'], cleaning: ['Housekeeping', 'శుభ్రత'], health: ['Health & First aid', 'ఆరోగ్యం'],
+  study: ['Study & Recreation', 'చదువు, ఆటలు'], maintenance: ['Maintenance', 'మరమ్మతులు'], office: ['Office & Gate', 'ఆఫీసు'], garden: ['Garden', 'తోట'], other: ['Other', 'ఇతర']};
+const HOW3 = {cash: 'Cash', upi: 'UPI / PhonePe', bank: 'Bank'};
+const shopsOk = () => HOME && !!S.me && !S.me.viewer && ((S.me.owner && !S.viewing) || !!S.me.hm || (S.me.roles || []).includes('store'));
+const hsOwner = () => isOwner() && !isViewer() && !S.viewing;
+const hsDueSub = () => { const R = S.hs; if (!R) return ''; const d = R.shops.filter(x => x.active).reduce((a, x) => a + +x.due, 0); return d > 0 ? rsm(d) + ' to pay' : R.shops.length ? 'No dues ✓' : 'Add the shops'; };
+const shopsBox = () => `<div class="sec"><h3>Shops & purchases <span class="te">దుకాణాలు, కొనుగోళ్లు</span></h3><div class="sgrid four">${st(0, 'bill', 'Add purchase', 'కొనుగోలు', 'Bill + photo', {on: 1, attrs: 'data-go="hbuy"'})}${st(0, 'shop', 'Shops & dues', 'దుకాణాలు, బాకీలు', hsDueSub(), {attrs: 'data-go="hshops"'})}${st(0, 'box', 'Stock', 'స్టాక్', 'Coming next', {later: 1})}</div></div>`;
+const dmyT = iso => iso ? String(iso).slice(0, 10).split('-').reverse().join('-') : '';
+const hsKindT = k => (SHOP_KIND[k] || [k || ''])[0];
+const hsBack = () => isStaff() ? 'home' : 'office';
+async function hsGo(v, replace) {
+  if (v === 'hbuy') {
+    if (!['hbuy', 'hsform'].includes(S.view) || !S.hb) { S.hbBack = ['hshop', 'hshops'].includes(S.view) ? S.view : hsBack(); S.hbOk = null;
+      S.hb = {day: todayISO(), dept: 'kitchen', files: [], shop: S.view === 'hshop' && S.hsp ? S.hsp.id : (S.hb && S.hb.shop) || ''}; }
+    go('hbuy', replace); if (!S.hs) { S.hs = await rpc('home_shops_list', {p_place: PLACE}).catch(e => { toast(e.message); return S.hs; }); if (S.view === 'hbuy') render(true); } return;
+  }
+  if (v === 'hshops') { S.hsBk = null; go('hshops', replace); S.hs = await rpc('home_shops_list', {p_place: PLACE}).catch(e => { toast(e.message); return S.hs; }); if (S.view === 'hshops') render(true); return; }
+  if (v === 'hshop') { S.hcx = null; go('hshop', replace); return hsLoadShop(); }
+  if (v === 'hsform') { go('hsform', replace); return; }
+  if (v === 'hpay') { go('hpay', replace); return; }
+  go(v, replace); if (v === 'home' || v === 'office') loadMe().then(() => S.view === v && render(true)).catch(() => {});
+}
+async function hsLoadShop() { const id = S.hsId; if (!id) return;
+  const R = await rpc('home_shop_page', {p_id: id}).catch(e => { toast(e.message); return null; }); if (R && S.hsId === id) S.hsp = R; if (['hshop', 'hpay'].includes(S.view)) render(true); return R; }
+const hsDueKeys = R => [...(R.opening_ok && +R.opening - +R.opening_paid > 0 ? ['opening'] : []), ...R.days.filter(d => +d.due > 0).map(d => d.day)];
+const hsKeyDue = (R, k) => k === 'opening' ? +R.opening - +R.opening_paid : +((R.days.find(d => d.day === k) || {}).due || 0);
+const hsSelTotal = R => [...(S.hsel || [])].reduce((a, k) => a + hsKeyDue(R, k), 0);
+
+V.hshops = () => { const R = S.hs, own = hsOwner();
+  if (!R) return bar('Shops & dues', 'దుకాణాలు, బాకీలు', hsBack()) + '<div class="pad"><div class="card note">Loading… · లోడ్ అవుతోంది…</div></div>';
+  const L = R.shops.filter(s => s.active), due = L.reduce((a, s) => a + +s.due, 0), wait = L.filter(s => !s.opening_ok && +s.opening > 0);
+  return bar('Shops & dues', 'దుకాణాలు, బాకీలు', hsBack()) + `<div class="pad">
+    <div class="sum" style="grid-template-columns:repeat(3,1fr)"><div><b style="color:${due > 0 ? 'var(--red)' : 'inherit'}">${rsm(due)}</b><span>To pay · బాకీ</span></div><div><b>${rsm(R.today_bills)}</b><span>Bought today · ఈరోజు</span></div><div><b>${rsm(R.month_bills)}</b><span>This month · ఈ నెల</span></div></div>
+    <div class="two"><button class="btn gold" data-go="hbuy" style="margin-top:0">🧾 Add purchase<br><small>కొనుగోలు</small></button><button class="btn ghost" data-act="hsnew" style="margin-top:0">＋ Add shop<br><small>దుకాణం చేర్చండి</small></button></div>
+    ${wait.length ? `<div class="card" style="border:2px solid #e0a800!important"><h2>⏳ Opening balance – ${own ? 'waiting for your OK' : 'waiting for Sir’s OK'}</h2>${wait.map(s => `<div style="border-top:1px solid #eee;padding:8px 0">
+        <b>${esc(s.name)}</b> · ${rsm(s.opening)} <span class="note">as on ${esc(dmyT(s.opening_day))}</span>
+        ${s.opening_note ? `<p class="err" style="margin:4px 0 0">Sent back: ${esc(s.opening_note)}${own ? '' : ' – open the shop › Edit to correct it.'}</p>` : ''}
+        ${own && !s.opening_note ? (S.hsBk === s.id ? `<input id="hs_bk" maxlength="200" placeholder="Why is it sent back?" style="margin-top:6px"><div class="two"><button class="btn red" data-act="hsbkgo" data-id="${s.id}">Send back</button><button class="btn ghost" data-act="hsbk" data-id="">Keep</button></div>`
+          : `<div class="two"><button class="btn" data-act="hsok" data-id="${s.id}">✓ OK</button><button class="btn ghost" data-act="hsbk" data-id="${s.id}">Send back</button></div>`) : ''}</div>`).join('')}</div>` : ''}
+    <h3 class="h3">Shops · దుకాణాలు (${L.length})</h3>
+    <div class="card" style="padding:4px 12px">${L.length ? L.map(s => `<button class="row" data-act="hsopen" data-id="${s.id}"><div class="nm"><b>${esc(s.name)}</b><small>${esc(hsKindT(s.kind))}${s.last_day ? ' · last bill ' + esc(shortDay(s.last_day)) : ''}${+s.unpaid_days ? ` · ${s.unpaid_days} day${+s.unpaid_days > 1 ? 's' : ''} unpaid` : ''}${!s.opening_ok && +s.opening ? ' · opening waiting' : ''}</small></div><b style="color:${+s.due > 0 ? 'var(--red)' : 'var(--ok)'}">${+s.due > 0 ? rsm(s.due) : '✓ ₹0'}</b></button>`).join('')
+      : '<p class="note">No shops yet. Tap ＋ Add shop – with the amount we owe each shop today (opening balance). · ఇంకా దుకాణాలు లేవు.</p>'}</div>
+    ${own ? '<p class="note">Payments you make here come from your main account – they show in PRs Account › Girls Home › Vendors.</p>' : '<p class="note">Only Sir pays the shops. Open a shop to send Sir the dues.</p>'}</div>`; };
+
+V.hsform = () => { const F = S.hsf || {}, back = S.hsfBack || 'hshops', own = hsOwner();
+  return bar(F.id ? 'Edit shop' : 'Add shop', F.id ? 'దుకాణం మార్చండి' : 'దుకాణం చేర్చండి', back) + `<div class="pad"><div class="card">
+    <label for="hs_n">Shop name · దుకాణం పేరు</label><input id="hs_n" maxlength="80" value="${esc(F.name || '')}" placeholder="e.g. Sri Lakshmi Kirana">
+    <label for="hs_k">Sells · ఏమి అమ్ముతారు</label><select id="hs_k">${Object.keys(SHOP_KIND).map(k => `<option value="${k}" ${(F.kind || 'provisions') === k ? 'selected' : ''}>${SHOP_KIND[k][0]} · ${SHOP_KIND[k][1]}</option>`).join('')}</select>
+    <label for="hs_m">Mobile (for the WhatsApp message) · మొబైల్</label><input id="hs_m" inputmode="numeric" maxlength="14" value="${esc(F.mobile || '')}" placeholder="10 digits">
+    <label for="hs_note">Note (optional) · గమనిక</label><input id="hs_note" maxlength="200" value="${esc(F.note || '')}" placeholder="e.g. near the bus stand, owner Ramesh">
+    <div style="border-top:1px solid #eee;margin-top:14px;padding-top:4px"><label for="hs_o">Opening balance – what we owe them (₹) · పాత బాకీ</label><input id="hs_o" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(F.opening != null ? String(+F.opening) : '')}" placeholder="0 if nothing is due">
+    <label for="hs_d">As on date · ఏ తేదీ నాటికి</label><input id="hs_d" type="date" max="${todayISO()}" value="${esc(F.opening_day || todayISO())}">
+    <p class="note" style="margin:6px 0 0">${own ? 'Your entry counts at once.' : 'The opening balance counts after Sir’s OK. · సార్ OK తర్వాత లెక్కలోకి వస్తుంది.'}</p></div>
+    <div id="formerr" class="err"></div>
+    <button class="btn big" data-act="hssave">Save · సేవ్</button></div></div>`; };
+
+V.hbuy = () => { const F = S.hb || {}, R = S.hs, L = R ? R.shops.filter(s => s.active) : [];
+  const lb = 'display:block;text-align:center;cursor:pointer;margin:0';
+  return bar('Add purchase', 'కొనుగోలు – బిల్లు', S.hbBack || 'hshops') + `<div class="pad">
+    ${S.hbOk ? `<div class="card" style="border:2px solid #1faa59!important"><b>✓ Saved · సేవ్ అయింది</b> – ${esc(S.hbOk.name)} · ${rsm(S.hbOk.amount)} · ${esc(dmyT(S.hbOk.day))}<button class="btn ghost" data-act="hsopen" data-id="${S.hbOk.shop}">Open ${esc(S.hbOk.name)}</button></div>` : ''}
+    <div class="card">
+    <label for="hb_s">Shop · దుకాణం</label>${!R ? '<p class="note">Loading the shops…</p>' : `<select id="hb_s"><option value="">Choose the shop · ఎంచుకోండి</option>${L.map(s => `<option value="${s.id}" ${F.shop === s.id ? 'selected' : ''}>${esc(s.name)} · ${esc(hsKindT(s.kind))}</option>`).join('')}</select>`}
+    <button class="lnkb" data-act="hsnew" data-from="hbuy" style="margin-top:4px">＋ New shop · కొత్త దుకాణం</button>
+    <div class="two"><div><label for="hb_d">Date · తేదీ</label><input id="hb_d" type="date" max="${todayISO()}" value="${esc(F.day || todayISO())}"></div>
+      <div><label for="hb_a">Bill amount (₹) · మొత్తం</label><input id="hb_a" type="number" inputmode="decimal" min="1" step="0.01" value="${esc(F.amount || '')}"></div></div>
+    <label for="hb_dp">For · దేనికి</label><select id="hb_dp">${Object.keys(DEPT).map(k => `<option value="${k}" ${(F.dept || 'kitchen') === k ? 'selected' : ''}>${DEPT[k][0]} · ${DEPT[k][1]}</option>`).join('')}</select>
+    <label for="hb_no">Bill no. (optional) · బిల్లు నంబర్</label><input id="hb_no" maxlength="40" value="${esc(F.bill_no || '')}">
+    <label>Bill photo · బిల్లు ఫోటో</label>
+    ${(F.files || []).length ? `<div class="srcg">${F.files.map((f, i) => `<span><img src="${f.url}" alt="Bill"><button data-act="hbrm" data-i="${i}" aria-label="Take it out">✕</button></span>`).join('')}</div>` : ''}
+    <div class="two" style="margin-top:6px"><label class="btn ghost" style="${lb}">📷 Camera<br><small>కెమెరా</small><input class="hbin" type="file" accept="image/*" capture="environment" style="display:none"></label><label class="btn ghost" style="${lb}">🖼️ Gallery<br><small>గ్యాలరీ</small><input class="hbin" type="file" accept="image/*" multiple style="display:none"></label></div>
+    <label for="hb_note">Note · గమనిక ${(F.files || []).length ? '(optional)' : '<span class="te">– write why, if there is no bill</span>'}</label><input id="hb_note" maxlength="300" value="${esc(F.note || '')}" placeholder="e.g. Rice 25 kg, dal 5 kg">
+    <div id="formerr" class="err"></div>
+    <button class="btn big" data-act="hbsave">Save purchase · సేవ్</button></div></div>`; };
+const hbKeep = () => { const F = S.hb; if (!F) return; const g = id => { const e = document.getElementById(id); return e ? e.value : undefined; };
+  [['hb_s', 'shop'], ['hb_d', 'day'], ['hb_a', 'amount'], ['hb_dp', 'dept'], ['hb_no', 'bill_no'], ['hb_note', 'note']].forEach(([id, k]) => { const v = g(id); if (v !== undefined) F[k] = v; }); };
+
+const hsBillLine = (R, b) => `<div style="display:flex;gap:8px;align-items:flex-start;padding:6px 0 0">
+    <div style="flex:1"><b>${rsm(b.amount)}</b>${b.bill_no ? ' · bill ' + esc(b.bill_no) : ''} · ${esc((DEPT[b.dept] || [b.dept || ''])[0])}${+b.paid > 0 && +b.paid < +b.amount ? ` · <span class="note">paid ${rsm(b.paid)}</span>` : ''}
+      <small style="display:block;color:var(--mute,#777)">${b.note ? esc(b.note) + ' · ' : ''}by ${esc(b.by || '')}</small>
+      ${(b.photos || []).length ? `<div style="display:flex;gap:6px;margin-top:4px">${b.photos.map(p => `<button class="hbph" data-act="hbview" data-p="${esc(p)}" style="padding:0;border:1px solid #ddd;border-radius:8px;width:56px;height:56px;overflow:hidden;background:#f4f4f4"><img data-hbimg="${esc(p)}" alt="Bill" style="width:100%;height:100%;object-fit:cover"></button>`).join('')}</div>` : ''}</div>
+    ${+b.paid === 0 && (R.owner || b.mine_today) ? `<button class="lnkb" data-act="hcx" data-k="bill" data-id="${b.id}">Cancel</button>` : ''}</div>`;
+const hsPayLine = (R, p) => `<div style="border-top:1px solid #eee;padding:8px 0;${p.cancelled ? 'opacity:.55' : ''}">
+    <div style="display:flex;justify-content:space-between;gap:8px"><b>${p.cancelled ? '<s>' : ''}${rsm(p.amount)}${p.cancelled ? '</s>' : ''} · ${esc(HOW3[p.how] || p.how)}</b><span class="note">${esc(dmyT(p.day))}</span></div>
+    <small style="display:block;color:var(--mute,#777)">${p.lines.map(l => (l.k === 'opening' ? 'Opening' : esc(shortDay(l.day))) + ' ' + rsm(l.a)).join(' · ')}${p.ref ? ' · ref ' + esc(p.ref) : ''}${p.cancelled ? ' · cancelled: ' + esc(p.cancel_reason || '') : ''}</small>
+    ${!p.cancelled && R.owner ? `<div style="display:flex;gap:12px"><button class="lnkb" data-act="hpsend" data-id="${p.id}">💬 Send to the shop</button><button class="lnkb" data-act="hcx" data-k="pay" data-id="${p.id}">Cancel</button></div>` : ''}</div>`;
+const hsCxBox = () => { const C = S.hcx; if (!C) return '';
+  return `<div class="card" style="border:2px solid var(--red)!important"><h2>Cancel this ${C.k === 'pay' ? 'payment' : 'purchase'}?</h2><input id="hcx_r" maxlength="200" placeholder="Why? · ఎందుకు?"><div id="formerr" class="err"></div>
+    <div class="two"><button class="btn red" data-act="hcxgo">Yes, cancel it</button><button class="btn ghost" data-act="hcxno">Keep</button></div></div>`; };
+const hsAskMsg = (R, L) => { const d = R.days.filter(x => +x.due > 0), op = R.opening_ok && +R.opening - +R.opening_paid > 0;
+  return [tr3(L, 'Dear Sir,', 'గౌరవనీయులైన సార్ గారికి,', 'மதிப்பிற்குரிய சார் அவர்களுக்கு,'), '',
+    tr3(L, `${R.name} – amount to pay: ₹${(+R.due).toLocaleString('en-IN')}`, `${R.name} – చెల్లించాల్సిన మొత్తం: ₹${(+R.due).toLocaleString('en-IN')}`, `${R.name} – செலுத்த வேண்டிய தொகை: ₹${(+R.due).toLocaleString('en-IN')}`),
+    ...(op ? [tr3(L, 'Opening balance', 'పాత బాకీ', 'பழைய பாக்கி') + ': ₹' + (+R.opening - +R.opening_paid).toLocaleString('en-IN')] : []),
+    ...d.slice().reverse().map(x => '• ' + dmyT(x.day) + ' – ₹' + (+x.due).toLocaleString('en-IN')),
+    '', tr3(L, 'Kindly arrange the payment.', 'దయచేసి చెల్లింపు చేయగలరు.', 'தயவுசெய்து பணம் செலுத்த ஏற்பாடு செய்யவும்.'), '', tr3(L, 'Thanking you,', 'ధన్యవాదాలతో,', 'நன்றியுடன்,'), S.me.name || ''].join('\n'); };
+
+V.hshop = () => { const R = S.hsp && S.hsp.id === S.hsId ? S.hsp : null;
+  if (!R) return bar('Shop', 'దుకాణం', 'hshops') + '<div class="pad"><div class="card note">Loading… · లోడ్ అవుతోంది…</div></div>';
+  const own = R.owner && hsOwner(), sel = S.hsel || new Set(), selT = hsSelTotal(R), keys = hsDueKeys(R), opDue = +R.opening - +R.opening_paid;
+  const box = (k) => own && keys.includes(k) ? `<button data-act="hsel" data-k="${k}" aria-label="Choose" style="width:30px;height:30px;border-radius:8px;border:2px solid ${sel.has(k) ? 'var(--ok,#1faa59)' : '#bbb'};background:${sel.has(k) ? 'var(--ok,#1faa59)' : '#fff'};color:#fff;font-weight:700;flex:none">${sel.has(k) ? '✓' : ''}</button>` : '';
+  const L = S.me.lang === 'ta' ? 'ta' : S.me.lang === 'en' ? 'en' : 'te';
+  return bar(esc(R.name), esc(hsKindT(R.kind)) + (R.mobile ? ' · ' + esc(R.mobile) : ''), 'hshops') + `<div class="pad">
+    <div class="sum" style="grid-template-columns:repeat(3,1fr)"><div><b style="color:${+R.due > 0 ? 'var(--red)' : 'var(--ok)'}">${rsm(R.due)}</b><span>To pay · బాకీ</span></div><div><b>${num(R.unpaid_days)}</b><span>Days unpaid</span></div><div><b>${rsm(R.month)}</b><span>Bought this month</span></div></div>
+    ${hsCxBox()}
+    ${own && +R.due > 0 ? `<div class="card" style="border:2px solid #1faa59!important;background:#f3faf5"><h2 style="margin-top:0">Pay · చెల్లించండి</h2>
+        <p class="note" style="margin:0 0 6px">Tick the days to pay – or pay all.</p>
+        <div class="two"><button class="btn" data-act="hpaygo" data-all="" ${sel.size ? '' : 'disabled'} style="margin-top:0">Pay ticked<br><small>${sel.size ? sel.size + ' · ' + rsm(selT) : 'tick days below'}</small></button><button class="btn ghost" data-act="hpaygo" data-all="1" style="margin-top:0">Pay all due<br><small>${rsm(R.due)}</small></button></div>
+        ${keys.length > 1 ? `<button class="lnkb" data-act="hselall" style="margin-top:6px">${sel.size === keys.length ? 'Untick all' : 'Tick all'}</button>` : ''}</div>`
+      : !own && +R.due > 0 ? `<div class="card"><p class="note" style="margin:0 0 6px">Only Sir pays the shops. Send him the dues:</p><a class="btn wa" href="${esc(S.hs && S.hs.sir_mobile ? waTo(S.hs.sir_mobile, hsAskMsg(R, L)) : waLink(hsAskMsg(R, L)))}" target="_blank" rel="noopener">💬 Send the dues to Sir · సార్‌కు పంపండి</a></div>` : ''}
+    <h3 class="h3">Day by day · రోజువారీ</h3>
+    <div class="card" style="padding:4px 12px">
+      ${+R.opening > 0 ? `<div style="display:flex;gap:10px;align-items:center;border-bottom:1px solid #eee;padding:10px 0">${box('opening')}<div style="flex:1"><b>Opening balance · పాత బాకీ</b><small style="display:block;color:var(--mute,#777)">as on ${esc(dmyT(R.opening_day))}${R.opening_ok ? (+R.opening_paid ? ' · paid ' + rsm(R.opening_paid) : '') : R.opening_note ? ' · sent back: ' + esc(R.opening_note) : ' · waiting for Sir’s OK'}</small></div>
+          <div style="text-align:right"><b>${rsm(R.opening)}</b><small style="display:block;color:${R.opening_ok && opDue > 0 ? 'var(--red)' : 'var(--ok)'}">${!R.opening_ok ? '⏳' : opDue > 0 ? 'due ' + rsm(opDue) : '✓ paid'}</small></div></div>` : ''}
+      ${R.days.map(d => `<div style="border-bottom:1px solid #eee;padding:10px 0"><div style="display:flex;gap:10px;align-items:center">${box(d.day)}<div style="flex:1"><b>${esc(dayText(d.day))}</b><small style="display:block;color:var(--mute,#777)">${d.bills.length} bill${d.bills.length > 1 ? 's' : ''}</small></div>
+          <div style="text-align:right"><b>${rsm(d.amount)}</b><small style="display:block;color:${+d.due > 0 ? 'var(--red)' : 'var(--ok)'}">${+d.due > 0 ? (+d.paid > 0 ? 'paid ' + rsm(d.paid) + ' · ' : '') + 'due ' + rsm(d.due) : '✓ paid'}</small></div></div>
+          ${d.bills.map(b => hsBillLine(R, b)).join('')}</div>`).join('') || (+R.opening > 0 ? '' : '<p class="note">No purchases yet.</p>')}
+    </div>
+    <button class="btn gold" data-go="hbuy">🧾 Add purchase from ${esc(R.name)}</button>
+    ${R.payments.length ? `<h3 class="h3">Payments · చెల్లింపులు</h3><div class="card" style="padding:4px 12px">${R.payments.map(p => hsPayLine(R, p)).join('')}</div>` : ''}
+    ${R.cancelled_bills.length ? `<details class="card"><summary class="note">Cancelled purchases (${R.cancelled_bills.length})</summary>${R.cancelled_bills.map(b => `<p class="note" style="margin:6px 0 0">${esc(dmyT(b.day))} · ${rsm(b.amount)} · ${esc(b.reason || '')} · by ${esc(b.by || '')}</p>`).join('')}</details>` : ''}
+    <button class="btn ghost" data-act="hsedit">✏️ Edit shop · మార్చండి</button></div>`; };
+
+V.hpay = () => { const R = S.hsp, F = S.hpf; if (!R || !F) return bar('Pay', '', 'hshop') + '<div class="pad"></div>';
+  const keys = F.keys, tot = keys.reduce((a, k) => a + hsKeyDue(R, k), 0);
+  return bar('Pay ' + esc(R.name), 'చెల్లింపు', 'hshop') + `<div class="pad"><div class="card">
+    <h2 style="margin-top:0">For · వీటికి</h2>
+    ${keys.slice().sort().map(k => `<div class="kv"><span>${k === 'opening' ? 'Opening balance' : esc(dayText(k))}</span><b>${rsm(hsKeyDue(R, k))}</b></div>`).join('')}
+    <div class="kv" style="border-top:2px solid #ddd"><span><b>Total due</b></span><b>${rsm(tot)}</b></div>
+    <label for="hp_a">Amount paying now (₹) · ఇప్పుడు చెల్లించేది</label><input id="hp_a" type="number" inputmode="decimal" min="1" max="${tot}" step="0.01" value="${esc(F.amount != null ? F.amount : String(tot))}">
+    <p class="note" style="margin:4px 0 0">Less than the total = part payment; the oldest day is paid first.</p>
+    <label>How · ఎలా</label><div class="seg">${Object.keys(HOW3).map(h => `<button data-act="hphow" data-v="${h}" class="${F.how === h ? 'on' : ''}">${HOW3[h]}</button>`).join('')}</div>
+    <label for="hp_r">Reference (optional) · UPI / cheque no.</label><input id="hp_r" maxlength="60" value="${esc(F.ref || '')}">
+    <div class="two"><div><label for="hp_d">Date · తేదీ</label><input id="hp_d" type="date" max="${todayISO()}" value="${esc(F.day || todayISO())}"></div><div><label for="hp_n">Note (optional)</label><input id="hp_n" maxlength="200" value="${esc(F.note || '')}"></div></div>
+    <div id="formerr" class="err"></div>
+    <button class="btn big" data-act="hpaysave">Save payment · సేవ్</button>
+    <p class="note" style="margin:6px 0 0">From your main account – it shows in PRs Account › Girls Home › Vendors.</p></div></div>`; };
+const hpKeep = () => { const F = S.hpf; if (!F) return; const g = id => { const e = document.getElementById(id); return e ? e.value : undefined; };
+  [['hp_a', 'amount'], ['hp_r', 'ref'], ['hp_d', 'day'], ['hp_n', 'note']].forEach(([id, k]) => { const v = g(id); if (v !== undefined) F[k] = v; }); };
+// the message to the shop – Management style
+const hsShopMsg = (P, L) => { const r = n => '₹' + (+n).toLocaleString('en-IN'), how = {cash: tr3(L, 'cash', 'నగదు', 'பணம்'), upi: 'UPI', bank: tr3(L, 'bank transfer', 'బ్యాంక్', 'வங்கி')}[P.how] || P.how;
+  return [tr3(L, `Dear ${P.shop.name},`, `${P.shop.name} గారికి,`, `${P.shop.name} அவர்களுக்கு,`), '',
+    tr3(L, `Payment from ${CFG.name}: ${r(P.amount)} paid on ${dmyT(P.day)} by ${how}.`, `${CFG.name} నుండి చెల్లింపు: ${dmyT(P.day)} న ${how} ద్వారా ${r(P.amount)} చెల్లించాము.`, `${CFG.name} இலிருந்து: ${dmyT(P.day)} அன்று ${how} மூலம் ${r(P.amount)} செலுத்தினோம்.`)
+      + (P.ref ? ' Ref: ' + P.ref : ''),
+    tr3(L, 'For:', 'వివరాలు:', 'விவரம்:'),
+    ...P.lines.map(l => '• ' + (l.k === 'opening' ? tr3(L, 'Old balance', 'పాత బాకీ', 'பழைய பாக்கி') : tr3(L, 'Bill of ', '', '') + dmyT(l.day) + (l.bill_no ? ' (' + l.bill_no + ')' : '') + tr3(L, '', ' బిల్లు', ' பில்')) + ' – ' + r(l.a) + (+l.a < +l.bill ? tr3(L, ` (of ${r(l.bill)})`, ` (${r(l.bill)} లో)`, ` (${r(l.bill)} இல்)`) : '')),
+    '', +P.due_after > 0 ? tr3(L, `Balance due now: ${r(P.due_after)}`, `ఇంకా బాకీ: ${r(P.due_after)}`, `மீதி பாக்கி: ${r(P.due_after)}`) : tr3(L, 'No dues now ✓', 'ఇప్పుడు బాకీ ఏమీ లేదు ✓', 'இப்போது பாக்கி இல்லை ✓'),
+    '', tr3(L, 'Thank you,', 'ధన్యవాదాలు,', 'நன்றி,'), tr3(L, 'Management', 'యాజమాన్యం', 'நிர்வாகம்'), CFG.name].join('\n'); };
+V.hpaid = () => { const P = S.hpaid; if (!P) return bar('Paid', '', 'hshop') + '<div class="pad"></div>';
+  const L = S.hpL || 'te', msg = hsShopMsg(P, L), mob = String(P.shop.mobile || '');
+  return bar('Paid ✓', 'చెల్లించారు', 'hshop') + `<div class="pad"><div class="card" style="border:2px solid #1faa59!important;text-align:center"><div style="font-size:44px;line-height:1">✅</div>
+      <h2 style="margin:8px 0 2px">${rsm(P.amount)} paid to ${esc(P.shop.name)}</h2><p class="note" style="margin:0">${+P.due_after > 0 ? 'Still due: ' + rsm(P.due_after) : 'No dues now ✓'}</p></div>
+    <div class="card"><b>Tell ${esc(P.shop.name)} · తెలియజేయండి</b>
+      <div class="seg" style="margin:8px 0">${[['te', 'తెలుగు'], ['ta', 'தமிழ்'], ['en', 'English']].map(([k, n]) => `<button data-act="hplang" data-v="${k}" class="${L === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+      ${rcSend('hp' + P.id, P.shop.name, mob.replace(/\D/g, ''), msg)}
+      <details style="margin-top:8px"><summary class="note">See the message</summary><pre style="white-space:pre-wrap;font:inherit;font-size:14px;margin:6px 0 0">${esc(msg)}</pre></details>
+      ${mob ? '' : '<p class="note" style="margin:6px 0 0">No mobile number for this shop – choose the chat in WhatsApp, or add it with Edit shop.</p>'}</div>
+    <button class="btn" data-go="hshop">Done · సరే</button></div>`; };
 V.myleave = () => {
   const mine = S.myLeaves || [];
   return bar('Leave & permission', 'సెలవు, అనుమతి', 'home') + `<div class="pad">
@@ -648,6 +811,9 @@ const IC = (() => {
     eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
     wa: '<path d="M4.5 19.5l1.2-3.6A8 8 0 1 1 8.6 18.6z"/><path d="M9 9.2c.2 1.9 2.3 4.2 4.6 4.8l1.1-1.1 1.6.8-.4 1.3c-3.3.4-7.3-3.6-6.9-6.9l1.3-.4.8 1.6z"/>',
     clinic: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.2v7.6M8.2 12h7.6"/>',
+    shop: '<path d="M4 9.5L5.5 4.5h13L20 9.5"/><path d="M4 9.5c0 1.4 1.1 2.5 2.7 2.5S9.3 10.9 9.3 9.5c0 1.4 1.2 2.5 2.7 2.5s2.7-1.1 2.7-2.5c0 1.4 1.1 2.5 2.6 2.5S20 10.9 20 9.5"/><path d="M5.5 12v8h13v-8"/><path d="M10 20v-4.5h4V20"/>',
+    bill: '<path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>',
+    box: '<path d="M3.5 8L12 4l8.5 4v8.5L12 20.5 3.5 16.5z"/><path d="M3.5 8L12 12l8.5-4M12 12v8.5"/>',
     reg: '<rect x="5.5" y="4.5" width="13" height="16" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M9 10h6M9 13.5h6M9 17h3.5"/>',
     family: '<circle cx="8" cy="7.5" r="2.5"/><circle cx="16" cy="7.5" r="2.5"/><circle cx="12" cy="13" r="2"/><path d="M3.5 18.5c0-2.8 2-4.8 4.5-4.8M20.5 18.5c0-2.8-2-4.8-4.5-4.8M9 20c0-1.9 1.3-3.3 3-3.3s3 1.4 3 3.3"/>'
   };
@@ -1410,6 +1576,8 @@ V.office = () => {
       ${isViewer() ? '' : tile('salary', 'chart', 'Salary & advances', 'జీతం & అడ్వాన్స్', {sub: 'Only you see this'})}
       ${isViewer() ? '' : tile('preview', 'phone', 'See staff app', 'సిబ్బంది యాప్')}${S.me && S.me.gate ? tile('gate', 'gate', 'Gate register', 'గేట్ రిజిస్టర్', {sub: `${S.me.gate.inside} inside · ${S.me.gate.today} today`, badge: S.me.gate.waiting || 0}) : ''}${!HOME && S.lpm ? tile('pass', 'door', 'Girls’ leave passes', 'సెలవు పాస్', {badge: passBadge(S.lpm), sub: passSub(S.lpm)}) : ''}</div></div>
     ${HOME ? `<div class="sec sec-blue"><h3>Girls <span class="te">అమ్మాయిలు</span></h3><div class="sgrid four">${tile('', 'people', 'Girls register', 'అమ్మాయిల జాబితా', {later: 1})}${tile('sday', 'check', 'Roll call', 'హాజరు పట్టిక', {sub: 'Girls · class-wise'})}${S.me.health ? tile('hsick', 'leave', 'Sick in hostel', 'అనారోగ్యం', {badge: S.me.sick_open || 0, sub: S.me.sick_open ? S.me.sick_open + ' sick now' : 'Nurse Prabhavathi'}) + tile('hclinic', 'reg', 'Clinic register', 'క్లినిక్ రిజిస్టర్', {sub: S.me.clinic_today ? S.me.clinic_today + ' today' : 'None today'}) + tile('hmeds', 'clock', 'Medicines to give', 'ఇవ్వాల్సిన మందులు', {badge: S.me.meds_due || 0, sub: S.me.meds_due ? S.me.meds_due + ' to give' : 'None now'}) : tile('', 'leave', 'Sick in hostel', 'అనారోగ్యం', {later: 1})}${(S.lpm ? tile('pass', 'door', 'Leave passes', 'సెలవు పాస్', {badge: passBadge(S.lpm), sub: passSub(S.lpm)}) : tile('', 'door', 'Leave passes', 'సెలవు పాస్', {later: 1}))}</div></div>` : schoolBoxes(p) + (S.me && S.me.health ? `<div class="sec sec-orange"><h3>Girls’ health <span class="te">అమ్మాయిల ఆరోగ్యం</span></h3><div class="sgrid four">${tile('hsick', 'leave', 'Sick girls', 'అనారోగ్యం', {badge: S.me.sick_open || 0, sub: S.me.sick_open ? S.me.sick_open + ' sick now' : 'Nurse Prabhavathi'})}${tile('hclinic', 'reg', 'Clinic register', 'క్లినిక్ రిజిస్టర్', {sub: S.me.clinic_today ? S.me.clinic_today + ' today' : 'None today'})}${tile('hmeds', 'clock', 'Medicines to give', 'ఇవ్వాల్సిన మందులు', {badge: S.me.meds_due || 0, sub: S.me.meds_due ? S.me.meds_due + ' to give' : 'None now'})}${tile('hgirls', 'people', 'Girls’ health', 'అమ్మాయిల ఆరోగ్యం', {sub: 'Class → girl'})}${tile('hcheck', 'check', 'Check-ups', 'తనిఖీలు', {sub: 'Class-wise'})}</div></div>` : '')}
+    ${shopsOk() ? `<div class="sec sec-orange"><h3>Shops & stock <span class="te">దుకాణాలు, స్టాక్</span></h3><div class="sgrid four">
+      ${tile('hshops', 'shop', 'Shops & dues', 'దుకాణాలు, బాకీలు', {badge: S.hs ? +S.hs.waiting || 0 : 0, sub: hsDueSub()})}${tile('hbuy', 'bill', 'Add purchase', 'కొనుగోలు', {sub: 'Bill + photo'})}${tile('', 'box', 'Stock', 'స్టాక్', {later: 1})}</div></div>` : ''}
     ${isViewer() ? '' : `<div class="sec sec-grey"><h3>Settings <span class="te">సెట్టింగ్స్</span></h3><div class="sgrid">
       ${tile('place', 'pin', 'School location & times', 'లొకేషన్, సమయాలు', {sub: 'In by ' + esc(hhmm12((p.check_in || '09:15').slice(0, 5)))})}${isOwner() && !isViewer() ? tile('plan', 'chart', 'Our plan', 'ప్రణాళిక', {sub: 'Started · Working · Completed'}) : ''}${tile('perm', 'phone', 'Phone permissions', 'ఫోన్ అనుమతులు', {sub: 'Camera · notifications'})}</div></div>`}
   </div>`;
@@ -3169,10 +3337,17 @@ window.addEventListener('popstate', () => { if (S.dview) { S.dview = null; retur
   if (S.view === 'pday' && S.me) { S.view = 'home'; render(); loadMe().then(() => S.view === 'home' && render(true)).catch(() => {}); return; }
   if (S.me && ['hsick', 'hgirls', 'hgirl', 'hep', 'hnew', 'hcheck', 'hcks', 'hclinic', 'hcnew', 'hmeds'].includes(S.view)) { stopCam(); const t = {hmeds: S.mdBack || 'home', hclinic: S.cnBack || 'home', hcnew: S.cnNewBack || 'hclinic', hcheck: S.ckBack || 'home', hcks: 'hcheck', hsick: 'home', hgirls: S.hhGirlsBack || 'hsick', hgirl: S.hhGirlBack || 'hgirls', hep: S.hhEpBack || 'hsick', hnew: S.hhNewBack || 'hsick'}[S.view];
     if (t === 'home' || t === 'office') { S.view = t; render(); loadMe().then(() => S.view === t && render(true)).catch(() => {}); } else hOpen(t, true); return; }
+  if (S.me && ['hshops', 'hshop', 'hpay', 'hpaid', 'hbuy', 'hsform'].includes(S.view)) { const t = {hshop: 'hshops', hpay: 'hshop', hpaid: 'hshop', hsform: S.hsfBack || 'hshops', hbuy: S.hbBack || 'hshops', hshops: hsBack()}[S.view];
+    S.view = t; render(); if (['hshops', 'hshop'].includes(t)) hsGo(t, true); else if (t === 'home' || t === 'office') loadMe().then(() => S.view === t && render(true)).catch(() => {}); return; }
   if (S.me && S.view === 'msheet') { S.view = 'marks'; render(); loadBoard().then(() => S.view === 'marks' && render(true)).catch(() => {}); return; }
   if (S.me && S.view === 'schi') { S.view = 'schl'; S.docF = null; render(); loadSch().then(() => S.view === 'schl' && render(true)).catch(() => {}); return; }
   if (S.me && S.view !== 'home') { S.view = S.view === 'doc' ? 'docs' : S.view === 'docp' ? (S.dpBack || 'docsb') : S.view === 'mcard' ? (S.mcardBack || 'mclass') : S.view === 'mclass' ? 'marks' : S.view === 'child' ? (S.chBack || 'satt') : S.view === 'satt' ? (S.saBack || 'home') : S.view === 'editstu' ? 'students' : S.view === 'students' ? (S.stuBack || 'home') : S.view === 'editclass' ? 'classes' : S.view === 'setday' ? (S.sd ? S.sd.back : 'att') : S.view === 'pmonth' ? 'month' : S.view === 'month' ? 'att' : S.view === 'who' ? 'att' : S.view === 'editp' ? 'staff' : ['record', 'incharge'].includes(S.view) ? 'leaves' : S.view === 'ask' && isStaff() ? 'myleave' : 'home'; render(); } });
 function wire() {
+  document.querySelectorAll('input.hbin').forEach(i => { i.onchange = async () => { const fs = [...(i.files || [])]; i.value = ''; if (!fs.length || !S.hb) return; hbKeep();
+    for (const f of fs) { if (S.hb.files.length >= 6) { toast('At most 6 photos.'); break; } try { const r = await docShrink(f); S.hb.files.push({blob: r.blob, url: URL.createObjectURL(r.blob)}); } catch (e) { toast('Could not read the photo. Please take it again.'); } }
+    toast('Bill photo added ✓'); render(true); }; });
+  document.querySelectorAll('img[data-hbimg]').forEach(async im => { if (im.dataset.ld) return; im.dataset.ld = 1; const u = await photoUrl(im.dataset.hbimg, 'home-bills').catch(() => null); if (u) im.src = u; });
+  ['hb_s', 'hb_dp'].forEach(id => { const e = document.getElementById(id); if (e) e.onchange = () => hbKeep(); });
   document.querySelectorAll('input.wkin').forEach(i => { i.onchange = async () => { const fs = [...(i.files || [])]; i.value = ''; if (!fs.length || !S.wkF) return; wkKeep(); const w = (S.myWorks || []).find(x => x.id === S.wkId) || {};
     for (const f of fs) { if (S.wkF.list.length + (w.files || []).length >= 12) { toast('At most 12 photos.'); break; } try { const r = await docShrink(f); S.wkF.list.push({k: i.dataset.k, blob: r.blob, url: URL.createObjectURL(r.blob)}); } catch (e) { toast('Could not read the photo. Please choose it again.'); } }
     toast(i.dataset.k === 'bill' ? 'Bill added ✓' : 'Photo added ✓'); render(true); }; });
@@ -3418,6 +3593,7 @@ document.addEventListener('click', async ev => {
   if (d.person) { S.form = {mobile: d.person}; return go('pin'); }
   if (d.personId) { S.pid = d.personId; S.outF = null; return go('who'); }
   if (d.go) {
+    if (['hshops', 'hshop', 'hbuy'].includes(d.go)) { if (d.go === 'hbuy') hbKeep(); return hsGo(d.go); }
     if (d.go === 'home' && S.view === 'marked') { await loadMe().catch(() => {}); }
     if (d.go === 'place') S.pl = null;
     if (d.go === 'office' && S.day !== todayISO()) { S.day = todayISO(); S.list = null; }
@@ -3492,6 +3668,51 @@ document.addEventListener('click', async ev => {
       toast('Choose WhatsApp, then ' + m.name + '. The message is copied too.');
       try { await navigator.share({files, text: m.msg}); } catch (e) { if (e && e.name !== 'AbortError') toast('Could not open sharing. Use 💬 Without receipt and attach it in WhatsApp.'); } return; }
     case 'srcpick': { const i = document.getElementById(d.w); if (i) i.click(); return; }
+    // ----- Shops & purchases (Girls Home)
+    case 'hsopen': S.hsId = d.id; S.hsel = new Set(); S.hsp = S.hsp && S.hsp.id === d.id ? S.hsp : null; return hsGo('hshop');
+    case 'hsnew': hbKeep(); S.hsf = {}; S.hsfBack = d.from || (S.view === 'hbuy' ? 'hbuy' : 'hshops'); return hsGo('hsform');
+    case 'hsedit': { const R = S.hsp; if (!R) return; S.hsf = {...R}; S.hsfBack = 'hshop'; return hsGo('hsform'); }
+    case 'hssave': { const F = S.hsf || {}, g = id => (document.getElementById(id) || {}).value || '';
+      t.disabled = true;
+      try { const id = await rpc('home_shop_save', {p_place: PLACE, p_id: F.id || null, p_name: g('hs_n'), p_mobile: g('hs_m'), p_kind: g('hs_k'), p_note: g('hs_note'), p_opening: g('hs_o') === '' ? 0 : +g('hs_o'), p_opening_day: g('hs_o') && +g('hs_o') > 0 ? g('hs_d') : null});
+        toast('Shop saved ✓'); S.hs = await rpc('home_shops_list', {p_place: PLACE}).catch(() => S.hs);
+        if (S.hsfBack === 'hbuy') { S.hb = {...(S.hb || {}), shop: id}; S.hsf = null; return hsGo('hbuy', true); }
+        if (S.hsfBack === 'hshop') { S.hsf = null; S.hsId = id; return hsGo('hshop', true); }
+        S.hsf = null; return hsGo('hshops', true);
+      } catch (e) { t.disabled = false; err(e.message, '#formerr'); } return; }
+    case 'hsok': case 'hsbkgo': { t.disabled = true; const ok = d.act === 'hsok', note = ok ? null : ((document.getElementById('hs_bk') || {}).value || '');
+      try { await rpc('home_shop_opening_ok', {p_id: d.id, p_ok: ok, p_note: note}); toast(ok ? 'Opening balance OK ✓' : 'Sent back'); S.hsBk = null; return hsGo('hshops', true); } catch (e) { t.disabled = false; toast(e.message); } return; }
+    case 'hsbk': S.hsBk = d.id || null; return render(true);
+    case 'hbrm': hbKeep(); S.hb.files.splice(+d.i, 1); return render(true);
+    case 'hbsave': { hbKeep(); const F = S.hb; if (!F.shop) return err('Choose the shop.', '#formerr'); if (!(+F.amount > 0)) return err('Enter the bill amount.', '#formerr');
+      if (!F.files.length && (F.note || '').trim().length < 3) return err('Add the bill photo – or write in Note why there is no bill.', '#formerr');
+      t.disabled = true; t.textContent = 'Saving… · సేవ్ అవుతోంది…';
+      try { const paths = [];
+        for (const f of F.files) { if (!f.path) { f.path = `${session.uid}/${PLACE}/${F.day}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`; await upload(f.path, f.blob, 'home-bills'); } paths.push(f.path); }
+        await rpc('home_bill_add', {p_place: PLACE, p_shop: F.shop, p_day: F.day, p_amount: +F.amount, p_bill_no: F.bill_no || null, p_dept: F.dept || 'kitchen', p_note: F.note || null, p_photos: paths});
+        const sh = (S.hs && S.hs.shops.find(x => x.id === F.shop)) || {}; S.hbOk = {shop: F.shop, name: sh.name || '', amount: +F.amount, day: F.day};
+        S.hb = {day: F.day, dept: F.dept, files: [], shop: ''}; toast('Purchase saved ✓');
+        S.hs = await rpc('home_shops_list', {p_place: PLACE}).catch(() => S.hs); render(true); window.scrollTo(0, 0);
+      } catch (e) { t.disabled = false; t.textContent = 'Save purchase · సేవ్'; err(e.message, '#formerr'); } return; }
+    case 'hbview': { const u = await photoUrl(d.p, 'home-bills').catch(() => null); if (u) window.open(u, '_blank', 'noopener'); else toast('Could not open the photo.'); return; }
+    case 'hsel': { const k = d.k; S.hsel = S.hsel || new Set(); S.hsel.has(k) ? S.hsel.delete(k) : S.hsel.add(k); return render(true); }
+    case 'hselall': { const R = S.hsp; if (!R) return; const K = hsDueKeys(R); S.hsel = S.hsel && S.hsel.size === K.length ? new Set() : new Set(K); return render(true); }
+    case 'hpaygo': { const R = S.hsp; if (!R) return; const keys = d.all ? hsDueKeys(R) : [...(S.hsel || [])]; if (!keys.length) return toast('Tick the days to pay.');
+      S.hpf = {keys, all: !!d.all, how: 'upi', day: todayISO()}; return hsGo('hpay'); }
+    case 'hphow': hpKeep(); S.hpf.how = d.v; return render(true);
+    case 'hpaysave': { hpKeep(); const R = S.hsp, F = S.hpf; if (!R || !F) return; if (!(+F.amount > 0)) return err('Enter the amount.', '#formerr');
+      t.disabled = true; t.textContent = 'Saving… · సేవ్ అవుతోంది…';
+      try { S.hpaid = await rpc('home_pay', {p_shop: R.id, p_keys: F.all ? null : F.keys, p_amount: +F.amount, p_how: F.how, p_ref: F.ref || null, p_note: F.note || null, p_day: F.day || null});
+        S.hpL = 'te'; S.hsel = new Set(); S.hpf = null; toast('Payment saved ✓'); go('hpaid', true); hsLoadShop(); rpc('home_shops_list', {p_place: PLACE}).then(r => { S.hs = r; }).catch(() => {});
+      } catch (e) { t.disabled = false; t.textContent = 'Save payment · సేవ్'; err(e.message, '#formerr'); } return; }
+    case 'hplang': S.hpL = d.v; return render(true);
+    case 'hpsend': { const R = S.hsp, P = R && R.payments.find(x => x.id === d.id); if (!P) return; S.hpaid = {...P, shop: {id: R.id, name: R.name, mobile: R.mobile}, due_after: R.due}; S.hpL = S.hpL || 'te'; return go('hpaid'); }
+    case 'hcx': S.hcx = {k: d.k, id: d.id}; render(true); window.scrollTo(0, 0); return;
+    case 'hcxno': S.hcx = null; return render(true);
+    case 'hcxgo': { const C = S.hcx; if (!C) return; const why = ((document.getElementById('hcx_r') || {}).value || '').trim(); if (why.length < 3) return err('Write why.', '#formerr');
+      t.disabled = true;
+      try { await rpc(C.k === 'pay' ? 'home_pay_cancel' : 'home_bill_cancel', {p_id: C.id, p_reason: why}); toast('Cancelled'); S.hcx = null; S.hsel = new Set(); await hsLoadShop(); rpc('home_shops_list', {p_place: PLACE}).then(r => { S.hs = r; }).catch(() => {});
+      } catch (e) { t.disabled = false; err(e.message, '#formerr'); } return; }
     case 'wkopen': S.wkId = d.id; S.wkF = null; S.wkSent = null; go('swork'); return;
     case 'wkrm': wkKeep(); S.wkF.list.splice(+d.i, 1); return render(true);
     case 'wkdone': { const w = (S.myWorks || []).find(x => x.id === S.wkId); if (!w) return; wkKeep(); const first = w.status === 'sent', sp = first ? +S.wkF.sp || +w.amount : null;
