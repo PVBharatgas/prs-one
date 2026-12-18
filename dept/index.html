@@ -176,6 +176,10 @@ const IC = (() => {
     pct: '<circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/><path d="M18.5 5.5l-13 13"/>',
     emi: '<rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M3.5 10h17"/><path d="M7 14.5h4"/>',
     bank: '<path d="M3 9.5L12 4l9 5.5"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3.5 20.5h17"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+    chart: '<path d="M4 19.5h16"/><path d="M6 16l4-5 3.5 3 5-7"/><path d="M15.5 7h3v3"/>',
+    key: '<circle cx="8" cy="15" r="3.5"/><path d="M10.5 12.5L19 4M15.5 7.5l2.5 2.5M13.5 9.5l2 2"/>',
     plus: '<path d="M12 5v14M5 12h14"/>', file: '<path d="M6.5 3.5h7.5l4 4v13h-11.5z"/><path d="M14 3.5v4h4"/><path d="M12 11v6M9.5 14.5L12 17l2.5-2.5"/>'
   };
   return (n, s = 28) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;vertical-align:-.2em">${P[n] || ''}</svg>`;
@@ -510,7 +514,7 @@ V.att = () => { const A = S.A, P = A.people || [], t = A.today, d = A.day, isT =
       <div><small>${isT ? 'Not in yet' : 'No check-in'}</small><b class="${cnt.none ? 'mi' : ''}">${Math.max(0, cnt.none)}</b></div><div><small>Leave / absent</small><b>${cnt.away}</b></div><div><small>Staff</small><b>${P.length}</b></div></div>
     <div class="card"><h2>${isT ? 'Today' : dmy2(d)} · ${esc(DEP.name)}</h2>${P.length ? P.map(row).join('') : '<p class="note" style="margin:0">Nobody here yet.</p>'}
       <p class="hintx">Check-in photos are kept for some days only, then deleted (the times stay).</p></div>
-    <div class="card ${wait.length ? 'ask' : ''}"><h2>📨 Leave requests · సెలవు అభ్యర్థనలు ${wait.length ? `<span class="bd a">${wait.length} waiting</span>` : ''}</h2>
+    <div class="card ${wait.length ? 'ask' : ''}" id="lvcard"><h2>📨 Leave requests · సెలవు అభ్యర్థనలు ${wait.length ? `<span class="bd a">${wait.length} waiting</span>` : ''}</h2>
       ${wait.length ? wait.map(lvItem).join('') : '<p class="note" style="margin:0">Nothing waiting.</p>'}
       ${done.length ? `<h2 style="margin-top:14px">Decided (last 14 days)</h2>${done.map(lvItem).join('')}` : ''}
       <p class="hintx">Approved leave goes into the attendance by itself.</p></div>
@@ -532,11 +536,87 @@ const addDays = (s, n) => { const x = D(s); x.setUTCDate(x.getUTCDate() + n); re
 const keepAf = () => { const af = S.af || (S.af = {k: 'leave'}); [['abp', 'p'], ['abd', 'd'], ['abr', 'r']].forEach(([i, k]) => { const e = $('#' + i); if (e) af[k] = e.value; }); };
 async function photoURL(path) { const t = await token(); const r = await fetch(`${SB}/storage/v1/object/authenticated/attendance/${path}`, {headers: {apikey: KEY, Authorization: 'Bearer ' + t}}); if (!r.ok) throw new Error('This photo is no longer kept.'); return URL.createObjectURL(await r.blob()); }
 
+/* ---------- People of the team (Prem 19 Dec 12:02 am): like PVBG's People – Staff, Attendance, Leave requests, Salary & advances,
+   Staff performance, See staff apps. The Medical Camps Team (Suresh, Jawahar, Arul) and Head Office (Agastian, Lokesh) staff are shown
+   here now, not in Bharatgas. They keep their Bharatgas work (login, PIN and roles stay in PVBG › their staff page). ---------- */
+const PVBG = '../../pvbg-app/';
+const ROLE = {commercial: 'Commercial sales', branch_incharge: 'Godown in-charge', staff: 'Office', godown: 'Godown', delivery: 'Delivery', desk: 'Desk', accounts: 'Accounts'};
+const roleTxt = t => t && t.roles ? 'Bharatgas: ' + (t.roles.map(r => ROLE[r] || r).join(', ') || '–') + (t.work_place ? ' · ' + t.work_place : '') : '';
+const PRJN = {medical: 'Medical Camps', social: 'Social Workers', office: 'Head Office', nyss: 'NYSS', higher: 'Higher Education', pvfamily: 'PV Family', pmn: 'PMN', finance: 'Finance'};
+const teamBy = id => (S.T || []).find(x => x.id === id);
+async function loadTeam() { S.T = await rpc('dept_team', {p_dept: DK}).catch(() => S.T || []); }
+const dlk = (attrs, ic, t, sub) => `<button class="dlink" ${attrs} style="width:100%;font-family:inherit;font-size:inherit;text-align:left;cursor:pointer"><i style="font-style:normal;width:44px;height:44px;border-radius:11px;display:grid;place-items:center;background:#FFFDF8;box-shadow:inset 0 0 0 1.5px var(--gl);color:var(--green);flex:none">${IC(ic, 24)}</i><span>${esc(t)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><em>›</em></button>`;
+const dla = (href, ic, t, sub) => `<a class="dlink" href="${href}" data-out="1"><i style="font-style:normal;width:44px;height:44px;border-radius:11px;display:grid;place-items:center;background:#FFFDF8;box-shadow:inset 0 0 0 1.5px var(--gl);color:var(--green);flex:none">${IC(ic, 24)}</i><span>${esc(t)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><em>›</em></a>`;
+// one team member: details, works here, and the links
+V.tp = () => { const t = teamBy(S.tpId); if (!t) return bar('Staff', DEP.name) + '<div class="pad"><p class="note">Not found.</p></div>';
+  const w = items('works').filter(i => i.person === t.id), open = w.filter(i => !CLOSED.includes(i.status));
+  const other = t.att_dept && t.att_dept !== DK ? {medical: 'Medical Camps Team', office: 'Head Office'}[t.att_dept] : '';
+  return bar(t.name, DEP.name + ' · Staff') + `<div class="pad">
+    <div class="card"><h2>${esc(t.name)} ${t.home ? '<span class="bd g">Team member</span>' : '<span class="bd x">Also works here</span>'}</h2>
+      ${t.mobile ? `<div class="kv"><span>Mobile</span><b><a href="tel:${esc(t.mobile)}">${esc(t.mobile)}</a></b></div>` : ''}
+      <div class="kv"><span>Attendance in</span><b>${esc(t.home ? DEP.name : other || 'Bharatgas')}</b></div>
+      <div class="kv"><span>Projects</span><b>${esc((t.projects || []).map(k => PRJN[k] || k).join(', ') || '–')}</b></div>
+      <div class="kv"><span>Also in Bharatgas</span><b>${esc((t.roles || []).map(r => ROLE[r] || r).join(', ') || '–')}${t.work_place ? '<br><small>' + esc(t.work_place) + '</small>' : ''}</b></div>
+      ${(t.perms || []).includes('people') ? `<div class="kv"><span>Can add</span><b>${esc((pplT ? pplT()[0] : 'people'))}</b></div>` : ''}
+      <div class="kv"><span>App login</span><b>${t.login ? (t.new_pin ? 'Yes – PIN not changed yet' : 'Yes') : 'Not yet'}</b></div></div>
+    ${t.home ? dlk('data-act="att"', 'clock', 'Attendance', 'Today, leave, the month') + dlk(`data-act="salp" data-id="${t.id}"`, 'rupee', 'Salary & advances', Number(t.owes) ? 'To adjust ' + rs(t.owes) : 'Advances, help, adjustments') : ''}
+    ${dla('../?as=' + t.id, 'eye', 'See ' + t.name + '’s app', 'What ' + t.name + ' sees – view only')}
+    ${dla(PVBG + '?staff=' + t.id, 'key', 'Login, PIN & Bharatgas work', 'PVBG › staff page – roles, godowns, projects, attendance team')}
+    <div class="card" style="margin-top:12px"><h2>Works here · పనులు${open.length ? ` <span class="bd a">${open.length} open</span>` : ''}</h2>
+      ${w.length ? w.map(i => ln(`data-act="open" data-l="works" data-id="${i.id}"`, i.title, [i.due && 'by ' + dmy(i.due)], badge(i.status || 'To do'), CLOSED.includes(i.status))).join('') : '<p class="note" style="margin:0">No works given yet.</p>'}
+      ${DEP.lists.includes('works') ? `<button class="lnkb" data-act="new" data-l="works" data-p="${t.id}">+ Give a work</button>` : ''}</div></div>`; };
+// Salary & advances of the team (the same lines as PVBG had: advances, help, cash difference, leave days, adjusted, paid back)
+const SM_KIND = {cylinder: 'From salary', price: 'From salary', advance: 'Advance', shortage: 'Cash difference', absent: 'Leave days', gift: 'Help', help_salary: 'Help with salary', cut: 'Adjusted in salary', repaid: 'Paid back'};
+const SM_MINUS = ['cut', 'repaid'];
+V.sal = () => { const H = (S.T || []).filter(x => x.home);
+  return bar('Salary & advances', DEP.name + ' · only you see this') + `<div class="pad">
+    <div class="sum"><div><small>To adjust in salaries</small><b>${rs(H.reduce((a, x) => a + num(x.owes), 0))}</b></div><div><small>Help given</small><b>${rs(H.reduce((a, x) => a + num(x.gifts), 0))}</b></div><div><small>People</small><b>${H.length}</b></div></div>
+    <div class="card">${H.length ? H.map(x => ln(`data-act="salp" data-id="${x.id}"`, x.name, [roleTxt(x), x.last ? 'last ' + dmy(x.last) : '', x.upi ? 'UPI added' : ''], num(x.owes) ? `<span class="mi">${rs(x.owes)}</span><small>to adjust</small>` : '–')).join('') : '<div class="empty">No team member here yet.</div>'}</div>
+    <p class="hintx">Gifts from your own account: PRs Account › Gifts (they show on the person’s page as 🎁 From Sir).</p></div>`; };
+V.salp = () => { const m = S.sm, f = S.smf || (S.smf = {}); if (!m) return bar('Salary & advances', DEP.name) + '<div class="pad"><p class="note">Loading…</p></div>';
+  const L = m.lines || [], g = m.sir_gifts || {};
+  const line = x => `<div class="ln dim" style="cursor:default${x.cancelled ? ';opacity:.55;text-decoration:line-through' : ''}"><span class="p"><b style="color:var(--ink)">${esc(x.note || SM_KIND[x.kind] || x.kind)}</b><small>${dmy(x.day)}${x.branch ? ' · ' + esc(x.branch) : ''}${x.cancelled ? ' · removed' + (x.cancel_reason ? ': ' + esc(x.cancel_reason) : '') : ''}</small>
+      ${S.smx === x.id ? `<input id="smwhy" maxlength="200" placeholder="Reason for removing" autocomplete="off" style="margin-top:6px"><span class="acts"><button class="mb no" data-act="smxgo" data-id="${x.id}">Remove</button><button class="mb" data-act="smxno">Keep</button></span>` : ''}</span>
+    <span class="a"><span class="${SM_MINUS.includes(x.kind) ? '' : x.kind === 'gift' || x.kind === 'help_salary' ? '' : 'mi'}">${SM_MINUS.includes(x.kind) ? '−' : x.kind === 'gift' || x.kind === 'help_salary' ? '' : '+'}${rs(x.amount)}</span>
+      ${!x.cancelled && !['cylinder', 'price'].includes(x.kind) && S.smx !== x.id ? `<small><button class="mb" data-act="smx" data-id="${x.id}" aria-label="Remove" style="min-height:34px;padding:2px 10px;margin-top:4px">✕</button></small>` : ''}</span></div>`;
+  return bar(m.name, DEP.name + ' · Salary & advances') + `<div class="pad">
+    <div class="sum"><div><small>To adjust in salary</small><b class="${num(m.owes) ? 'mi' : ''}">${rs(m.owes)}</b></div><div><small>Help given</small><b>${rs(m.gifts)}</b></div><div><small>🎁 From Sir</small><b>${rs(g.total || 0)}</b></div></div>
+    <div class="card"><h2>Add · చేర్చండి</h2><div class="seg f">${[['advance', 'Advance'], ['gift', 'Help (no need to return)'], ['absent', 'Leave days'], ['shortage', 'Cash difference'], ['cut', 'Adjusted in salary'], ['repaid', 'Paid back']].map(x => `<button class="${f.k === x[0] ? 'on' : ''}" data-act="smk" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
+      ${f.k ? `<label for="smamt">Amount (₹)</label><input id="smamt" type="number" inputmode="decimal" min="1" value="${esc(f.a || '')}"><label for="smday">Date</label><input id="smday" type="date" value="${esc(f.d || T())}">
+        <label for="smnote">Note (optional)</label><input id="smnote" maxlength="200" autocomplete="off" value="${esc(f.n || '')}" placeholder="${f.k === 'gift' ? 'e.g. medical help, relief' : 'e.g. for December'}">
+        <div id="ferr" class="err"></div><button class="btn" data-act="smsave">Save · సేవ్</button>` : '<p class="hintx">Choose what it is.</p>'}</div>
+    <div class="card"><h2>Lines · వివరాలు</h2>${L.length ? L.map(line).join('') : '<p class="note" style="margin:0">Nothing yet.</p>'}</div>
+    ${(g.lines || []).length ? `<div class="card"><h2>🎁 From Sir · సార్ నుండి</h2>${g.lines.map(x => `<div class="ln dim" style="cursor:default"><span class="p"><b style="color:var(--ink)">${esc(x.purpose || x.note || 'Gift')}</b><small>${dmy(x.day)}${x.hidden ? ' · 🙈 hidden from this person' : ''}</small></span><span class="a">${rs(x.amount)}</span></div>`).join('')}<p class="hintx">From your own account (PRs Account › Gifts) – not from the salary.</p></div>` : ''}
+    <p class="hintx">Only you and ${esc(m.name)} see this. Help lines are not counted to adjust.</p></div>`; };
+// Staff performance: attendance of the month, works here, and their Bharatgas work
+V.perf = () => { const P = S.pf || {}, rg = S.pfr || 'month', TM = S.T || [], rows = P.rows || [], A = P.att || {}, ap = id => ((A.people || []).find(x => x.id === id) || {}).month || null;
+  const card = t => { const r = rows.find(x => x.id === t.id) || {}, m = ap(t.id), w = items('works').filter(i => i.person === t.id), wd = w.filter(i => CLOSED.includes(i.status)).length, sv = Object.values(r.services || {}).reduce((a, v) => a + num(v), 0);
+    return `<div class="card"><h2>${esc(t.name)} ${t.home ? '' : '<span class="bd x">also works here</span>'}</h2>
+      ${m ? `<div class="sum" style="margin-bottom:8px"><div><small>Present</small><b>${m.present || 0}</b></div><div><small>Late</small><b class="${m.late ? 'mi' : ''}">${m.late || 0}</b></div><div><small>Leave · No mark</small><b>${(m.leave || 0) + (m.abs_i || 0) + (m.abs_u || 0)} · <span class="${m.nomark ? 'mi' : ''}">${m.nomark || 0}</span></b></div></div>` : ''}
+      <div class="kv"><span>Works here</span><b>${wd} done · ${w.length - wd} open</b></div>
+      ${(t.roles || []).length ? `<div class="kv"><span>Bharatgas: cylinders sold</span><b>${num(r.dom) + num(r.com)}</b></div><div class="kv"><span>Bharatgas: OTP done</span><b>${num(r.otp_done)}/${num(r.otp_given)}</b></div>${sv ? `<div class="kv"><span>Bharatgas: services</span><b>${sv}</b></div>` : ''}${num(r.clinics) ? `<div class="kv"><span>Safety clinics</span><b>${r.clinics}</b></div>` : ''}` : ''}</div>`; };
+  return bar('Staff performance', DEP.name + ' · పనితీరు') + `<div class="pad">
+    <div class="seg">${[['month', 'This month'], ['last', 'Last month']].map(x => `<button class="${rg === x[0] ? 'on' : ''}" data-act="pfr" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
+    <p class="note" style="margin:0 0 10px">${P.from ? dmy(P.from) + ' to ' + dmy(P.to) : ''}</p>
+    ${TM.length ? TM.map(card).join('') : '<div class="card"><div class="empty">No team member here yet.</div></div>'}</div>`; };
+async function loadPerf() { const t = T(), m0 = t.slice(0, 8) + '01', lm = addDays(m0, -1), from = S.pfr === 'last' ? lm.slice(0, 8) + '01' : m0, to = S.pfr === 'last' ? lm : t;
+  const [rows, att] = await Promise.all([rpc('staff_performance', {p_from: from, p_to: to}).catch(() => []), HAS_ATT ? rpc('dept_attendance', {p_dept: DK, p_day: to}).catch(() => null) : null]);
+  S.pf = {from, to, rows: (rows || []).filter(r => teamBy(r.id)), att}; }
+// See staff apps: what each team member sees (view only)
+V.apps = () => bar('See staff apps', DEP.name + ' · సిబ్బంది యాప్') + `<div class="pad"><div class="card">${(S.T || []).map(t => dla('../?as=' + t.id, 'eye', t.name, (t.home ? 'Team member' : 'Also works here') + ' · view only')).join('') || '<div class="empty">No team member here yet.</div>'}</div>
+  <p class="hintx">Opens their PRs One (My Projects) exactly as they see it, with a red “view only” bar. Nothing can be saved there.</p></div>`;
+
 V.home = () => {
   const G = S.G, cu = coming(), late = cu.filter(x => x.n < 0).length;
   const st = G.staff.filter(x => x.active);
   const tile = (go, ic, name, te, sub, red) => `<button class="sb" ${go}><i>${IC(ic)}</i>${red ? `<em>${red}</em>` : ''}<span>${esc(name)}</span><small>${esc(te)}</small>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
-  const tiles = [tile('data-act="staff"', 'people', 'Staff', STAFF.te, st.length ? st.length + ' working' : 'add', 0)];
+  const tiles = [], TM = S.T || [], home = TM.filter(x => x.home), A0 = S.A, wait = A0 ? (A0.people || []).filter(p => p.in && p.in.status === 'pending').length : 0, lvw = A0 ? (A0.leave || []).filter(x => x.status === 'waiting').length : 0;
+  const ppl = [tile('data-act="staff"', 'people', 'Staff', STAFF.te, st.length ? st.length + ' working' : 'add', 0)];
+  if (HAS_ATT) ppl.push(tile('data-act="att"', 'clock', 'Attendance', 'హాజరు', A0 ? `${(A0.people || []).filter(p => isIn(p.in)).length} of ${(A0.people || []).length} in` : '', wait || 0),
+    tile('data-act="att" data-to="lv"', 'mail', 'Leave requests', 'సెలవు అభ్యర్థనలు', lvw ? lvw + ' waiting' : '', lvw || 0),
+    tile('data-act="sal"', 'rupee', 'Salary & advances', 'జీతం & అడ్వాన్స్', home.length ? home.length + ' people' : '', 0),
+    tile('data-act="perf"', 'chart', 'Staff performance', 'పనితీరు', '', 0));
+  if (TM.length) ppl.push(tile('data-act="apps"', 'eye', 'See staff apps', 'సిబ్బంది యాప్', '', 0));
   DEP.lists.forEach(l => { const a = items(l), X = L[l], lt = a.filter(x => LATE.includes(l) && nextOf(x) && daysTo(nextOf(x)) < 0).length;
     tiles.push(tile(`data-act="list" data-l="${l}"`, X.ic, X.name, X.te, X.tsub ? X.tsub(a) : a.length ? String(a.length) : '', lt)); });
   return bar(DEP.name, DEP.te || ' ', 'out') + `<div class="pad">
@@ -545,6 +625,7 @@ V.home = () => {
     ${cu.length ? `<div class="card"><h2>Coming up · రాబోయేవి${late ? ` <span class="bd r">${late} late</span>` : ''}</h2>${cu.slice(0, 8).map(x => `<button class="cu ${x.fee ? 'a' : x.n < 0 ? 'r' : x.n <= 3 ? 'a' : ''}" data-act="${x.id ? 'open' : 'list'}" data-l="${x.list}" ${x.id ? `data-id="${x.id}"` : ''}>
       <span class="w">${x.fee ? 'Fees' : esc(whenTxt(x.n))}${x.nx ? `<small>${esc(dm(x.nx))}</small>` : ''}</span><span class="p">${esc(x.t)}${x.s ? `<small>${esc(x.s)}</small>` : ''}</span></button>`).join('')}
       ${cu.length > 8 ? `<p class="note" style="margin:6px 0 0">+ ${cu.length - 8} more in the lists</p>` : ''}</div>` : ''}
+    <div class="sec"><h3>People · సిబ్బంది <small>${TM.length ? esc(home.map(x => x.name).join(', ')) || 'tap to open' : 'tap to open'}</small></h3><div class="sgrid">${ppl.join('')}</div></div>
     <div class="sec"><h3>${esc(DEP.name)} <small>tap to open</small></h3><div class="sgrid">${tiles.join('')}</div></div>
     ${DEP.acc.length ? `<div class="card"><h2>Money · డబ్బు</h2>${DEP.acc.map(([k, t]) => `<a class="dlink" href="${ACCOUNT_URL}?sec=${k}" data-out="1"><img src="../icon-prs-account.png" alt=""><span>${esc(t)}<small>PRs Account</small></span><em>›</em></a>`).join('')}</div>` : ''}
     ${dlRow('all', 'Everything in ' + DEP.name)}
@@ -618,12 +699,15 @@ V.form = () => {
 
 /* staff */
 V.staff = () => {
-  const st = S.G.staff, on = st.filter(x => x.active), off = st.filter(x => !x.active);
+  const all = S.G.staff, app = all.filter(x => x.src === 'app'), st = all.filter(x => x.src !== 'app'), on = st.filter(x => x.active), off = st.filter(x => !x.active);
+  const ra = x => { const t = (S.T || []).find(y => y.id === x.id) || {}; return ln(`data-act="tpopen" data-id="${x.id}"`, x.name, [t.home ? 'Team member' : 'Also works here', roleTxt(t), x.mobile], t.home ? '<span class="bd g">Team</span>' : ''); };
   const r = x => ln(`data-act="sopen" data-id="${x.id}"`, x.name, [x.job, x.place, x.mobile, x.villages ? x.villages + ' villages' : '', x.added_by && x.added_by !== 'Sir' ? 'added by ' + x.added_by : ''], num(x.salary) ? `${rs(x.salary)}<small>a month</small>` : '', !x.active);
   return bar('Staff', DEP.name + ' · సిబ్బంది') + `<div class="pad">
+    ${app.length ? `<div class="card"><h2>Team · బృందం <span class="bd g">${app.length}</span></h2>${app.map(ra).join('')}<p class="hintx">They use the app (PVBG login). Tap a name for details, attendance, salary & advances and their app.</p></div>
+      <h2 style="font-size:16px;margin:4px 2px 10px">Other staff · ఇతర సిబ్బంది</h2>` : ''}
     <button class="add" data-act="snew">${IC('plus', 22)} Add a staff member</button>
     ${S.G.linked ? `<p class="note" style="margin:-4px 0 12px">The same list as PRs Account › ${esc({office: 'Head Office', social: 'Social Workers', medical: 'Medical Team'}[S.G.linked] || DEP.name)} – salaries and advances stay linked.</p>` : ''}
-    <div class="card">${on.length ? on.map(r).join('') : '<div class="empty">No staff yet.</div>'}</div>
+    <div class="card">${on.length ? on.map(r).join('') : `<div class="empty">${app.length ? 'No other staff yet.' : 'No staff yet.'}</div>`}</div>
     ${off.length ? `<div class="card"><h2>Left · వెళ్ళిపోయారు</h2>${off.map(r).join('')}</div>` : ''}
     ${st.length ? dlRow('staff', 'Staff list') : ''}</div>`;
 };
@@ -677,7 +761,7 @@ function render(keep) { const y = window.scrollY; $('#app').innerHTML = V[S.view
 function go(view, set) { S.back.push({view: S.view, list: S.list, f: S.f}); Object.assign(S, set || {}); S.view = view; S.rm = null; render(); try { history.pushState({n: S.back.length}, ''); } catch (e) {} }
 function back() { const b = S.back.pop(); if (!b || b.view === 'boot') { S.view = S.G ? 'home' : S.mine ? 'mine' : 'home'; S.f = null; return render(); }
   Object.assign(S, {view: b.view, list: b.list, f: b.f, rm: null}); if (S.view === 'form' && S.f && S.f.id && !byId(S.f.id)) S.view = 'home'; render();
-  if (S.view === 'home' && HAS_ATT && S.G) loadAtt().then(() => { if (S.view === 'home') render(true); }).catch(() => {}); }
+  if (S.view === 'home' && S.G) Promise.all([HAS_ATT ? loadAtt().catch(() => {}) : null, loadTeam()]).then(() => { if (S.view === 'home') render(true); }); }
 window.addEventListener('popstate', () => { if ((S.G && S.view !== 'home') || (!S.G && S.mine && S.view !== 'mine')) back(); });
 function wire() {
   const ad = $('#attday'); if (ad) ad.onchange = async () => { if (!ad.value || ad.value > S.A.today) return; keepAf(); try { await loadAtt(ad.value); S.af.d = ad.value; render(true); } catch (e) { toast(e.message); } };
@@ -721,7 +805,24 @@ document.addEventListener('click', async ev => {
       t.disabled = true; try { await rpc('dept_remove', {p_id: it.id}); await reload(); toast('Removed'); history.length > 1 && S.back.length ? history.back() : back(); } catch (e) { toast(e.message); t.disabled = false; } return; }
     case 'vaexit': location.replace(location.pathname + '?d=' + DK); return;
     // attendance (Sir)
-    case 'att': t.disabled = true; try { await loadAtt(S.A && S.A.day !== S.A.today ? S.A.day : null); } catch (e) { t.disabled = false; return toast(e.message); } return go('att');
+    case 'att': { t.disabled = true; try { await loadAtt(S.A && S.A.day !== S.A.today ? S.A.day : null); } catch (e) { t.disabled = false; return toast(e.message); } go('att');
+      if (d.to === 'lv') { const c = $('#lvcard'); if (c) c.scrollIntoView({block: 'start'}); } return; }
+    // People of the team
+    case 'tpopen': await loadTeam(); return go('tp', {tpId: d.id});
+    case 'sal': t.disabled = true; await loadTeam(); return go('sal');
+    case 'salp': { t.disabled = true; try { S.sm = await rpc('staff_money_person', {p_kind: 'pvbg', p_id: d.id}); } catch (e) { t.disabled = false; return toast(e.message); } S.smf = {}; S.smx = null; S.smId = d.id; return go('salp'); }
+    case 'smk': { const f = S.smf; ['a', 'd', 'n'].forEach(k => { const e = $('#' + {a: 'smamt', d: 'smday', n: 'smnote'}[k]); if (e) f[k] = e.value; }); f.k = d.v; return render(true); }
+    case 'smsave': { const f = S.smf, amt = +(($('#smamt') || {}).value || 0), day = ($('#smday') || {}).value || '', note = (($('#smnote') || {}).value || '').trim();
+      if (!f.k) return err('Choose what it is.'); if (!(amt > 0)) return err('Enter the amount.'); if (!day) return err('Choose the date.');
+      t.disabled = true; try { await rpc('add_staff_money', {p_kind: 'pvbg', p_id: S.smId, p_type: f.k, p_amount: amt, p_note: note || null, p_day: day});
+        S.sm = await rpc('staff_money_person', {p_kind: 'pvbg', p_id: S.smId}); S.smf = {}; await loadTeam(); toast('Saved ✓'); render(true); } catch (e) { t.disabled = false; err(e.message); } return; }
+    case 'smx': S.smx = d.id; render(true); { const e = $('#smwhy'); if (e) e.focus(); } return;
+    case 'smxno': S.smx = null; return render(true);
+    case 'smxgo': { const why = (($('#smwhy') || {}).value || '').trim(); if (!why) { toast('Write the reason.'); const e = $('#smwhy'); if (e) e.focus(); return; }
+      t.disabled = true; try { await rpc('cancel_staff_money', {p_id: d.id, p_reason: why}); S.smx = null; S.sm = await rpc('staff_money_person', {p_kind: 'pvbg', p_id: S.smId}); await loadTeam(); toast('Removed'); render(true); } catch (e) { t.disabled = false; toast(e.message); } return; }
+    case 'perf': t.disabled = true; S.pfr = S.pfr || 'month'; await loadTeam(); await loadPerf(); return go('perf');
+    case 'pfr': S.pfr = d.v; t.disabled = true; await loadPerf(); return render(true);
+    case 'apps': await loadTeam(); return go('apps');
     case 'aday': { const cur = S.A.day, nd = d.v === '0' ? S.A.today : addDays(cur, +d.v); if (nd > S.A.today || nd < '2026-12-05') return;
       keepAf(); try { await loadAtt(nd); S.af.d = nd; render(true); } catch (e) { toast(e.message); } return; }
     case 'aph': { const box = $('#' + d.b); if (!box) return; if (box.innerHTML) { box.innerHTML = ''; return; }
@@ -787,7 +888,7 @@ async function start() {
     const as = new URLSearchParams(location.search).get('as');
     if (/^[0-9a-f-]{36}$/.test(as || '')) { try { S.mine = await rpc('view_as', {p_staff: as, p_fn: 'dept_my', p_args: {p_dept: DK}}); S.va = {id: as, name: S.mine.name}; S.G = null; S.view = 'mine'; return render(); }
       catch (e) { toast(e.message); } }
-    if (HAS_ATT) await loadAtt().catch(() => { S.A = null; });
+    await Promise.all([HAS_ATT ? loadAtt().catch(() => { S.A = null; }) : null, loadTeam()]);
     S.view = 'home'; render(); try { history.replaceState({n: 0}, ''); } catch (e) {} }
   catch (e) { if (/main office|owner|Only/i.test(e.message)) {
       // not Sir: is this project given to this staff member?
