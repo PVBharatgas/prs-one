@@ -379,11 +379,34 @@ const dlRow = (w, label) => `<div class="dl"><span>${esc(label || 'Download')}</
 V.mine = () => { const M = S.mine, W = M.works || [], open = W.filter(x => !CLOSED.includes(x.status)), first = String(M.name || '').split(/\s+/)[0];
   return bar(DEP.name, DEP.te || ' ', 'out') + `<div class="pad">
     <div class="dh"><img src="../icons/${DEP.icon}-512.png" alt=""><div><b>${esc(DEP.name)}</b>${DEP.te ? `<span>${esc(DEP.te)}</span>` : ''}${DEP.tag ? `<span>${esc(DEP.tag)}</span>` : ''}</div></div>
-    <div class="card"><h2>Welcome, ${esc(first)} · స్వాగతం</h2>${M.role ? `<p style="margin:0"><b>Your work here:</b> ${esc(M.role)}</p>` : `<p class="note" style="margin:0">Sir will set your work in ${esc(DEP.name)} soon. · ఇక్కడ మీ పనిని సార్ త్వరలో నిర్ణయిస్తారు.</p>`}</div>
+    <div class="card"><h2>Welcome, ${esc(first)} · స్వాగతం</h2>${M.role ? `<p style="margin:0"><b>Your work here:</b> ${esc(M.role)}</p>` : `<p class="note" style="margin:0">${M.people ? `You keep the ${esc(pplT()[0].toLowerCase())} list: add each one with village, mobile and salary. · జాబితాను మీరు చూసుకోండి.` : `Sir will set your work in ${esc(DEP.name)} soon. · ఇక్కడ మీ పనిని సార్ త్వరలో నిర్ణయిస్తారు.`}</p>`}</div>
+    ${M.people ? peopleCard(M) : ''}
     <div class="card"><h2>My works · నా పనులు${open.length ? ` <span class="bd a">${open.length} open</span>` : ''}</h2>
       ${W.length ? W.map(x => `<div class="ln dim" style="cursor:default"><span class="p"><b>${esc(x.title || '')}</b><small>${[x.due ? 'by ' + dmy(x.due) : '', x.note || ''].filter(Boolean).map(esc).join(' · ')}</small></span><span class="a">${badge(x.status || 'To do')}</span></div>`).join('')
         : '<p class="note" style="margin:0">No works given to you yet. · ఇంకా పనులు ఇవ్వలేదు.</p>'}</div>
     <a class="btn" href="${HOME}" data-out="1">‹ My Projects · నా ప్రాజెక్టులు</a></div>`; };
+/* Prem 18 Dec 6:57 pm: Suresh adds the social workers (name, village, mobile, salary, number of villages, other information, remarks); Sir can too.
+   The same list as PRs Account › Social Workers, so salaries stay linked. */
+const PPL = {social: ['Social workers', 'సామాజిక కార్యకర్తలు', 'social worker'], office: ['Office staff', 'కార్యాలయ సిబ్బంది', 'staff member'], medical: ['Medical team', 'వైద్య బృందం', 'team member']};
+const pplT = () => PPL[DK] || ['People', 'వ్యక్తులు', 'person'];
+const peopleCard = M => { const P = M.people || [], on = P.filter(x => x.active), off = P.filter(x => !x.active), T = pplT();
+  const r = x => ln(`data-act="popen" data-id="${x.id}"`, x.name, [x.village, x.mobile, x.villages ? x.villages + ' villages' : '', x.added_by && x.added_by !== M.name ? 'added by ' + x.added_by : ''], num(x.salary) ? `${rs(x.salary)}<small>a month</small>` : '', !x.active);
+  return `<div class="card"><h2>${esc(T[0])} · ${esc(T[1])} <span class="bd g">${on.length}</span></h2>
+    <button class="add" data-act="pnew">${IC('plus', 22)} Add a ${esc(T[2])}</button>
+    ${on.length ? on.map(r).join('') : '<div class="empty">No one yet. Tap “Add”.</div>'}
+    ${off.length ? `<p class="note" style="margin:8px 0 0">Left: ${off.map(x => esc(x.name)).join(', ')}</p>` : ''}</div>`; };
+V.pform = () => { const F = S.f, v = F.v, T = pplT();
+  return bar(F.id ? v.name : 'Add a ' + T[2], DEP.name) + `<div class="pad"><div class="card">
+    <label for="pn">Name · పేరు <i>*</i></label><input id="pn" type="text" maxlength="80" value="${esc(v.name || '')}" ${F.paid ? 'disabled' : ''} autocomplete="off">
+    ${F.paid ? '<p class="hintx">This name has payments in PRs Account – only Sir can change it.</p>' : ''}
+    <label for="pv">Village · గ్రామం</label><input id="pv" type="text" maxlength="60" value="${esc(v.village || '')}">
+    <label for="pm">Mobile · మొబైల్</label><input id="pm" type="tel" inputmode="numeric" maxlength="16" value="${esc(v.mobile || '')}" placeholder="10 digits" autocomplete="off">
+    <label for="ps">Salary (₹ a month) · జీతం</label><input id="ps" type="number" inputmode="decimal" min="0" step="1" value="${esc(v.salary ?? '')}">
+    <label for="pvc">No. of villages · గ్రామాల సంఖ్య</label><input id="pvc" type="number" inputmode="numeric" min="0" max="500" step="1" value="${esc(v.villages ?? '')}">
+    <label for="po">Other information · ఇతర వివరాలు</label><textarea id="po" maxlength="400">${esc(v.other || '')}</textarea>
+    <label for="pr">Remarks · గమనికలు</label><textarea id="pr" maxlength="300">${esc(v.remarks || '')}</textarea>
+    <p class="hintx">Do not write Aadhaar or bank account numbers here.</p>
+    <div id="ferr" class="err"></div><button class="btn" data-act="psave">Save · సేవ్</button></div></div>`; };
 V.no = () => bar('PRs One', '', 'out') + `<div class="pad"><div class="card"><h2>Only for Sir</h2><p class="note">This project is not given to you. Please ask Sir. · ఈ ప్రాజెక్ట్ మీకు ఇవ్వలేదు.</p><a class="btn" href="${HOME}" data-out="1">Back to PRs One</a></div></div>`;
 V.bad = () => bar('PRs One', '', 'out') + `<div class="pad"><div class="card"><h2>Department not found</h2><a class="btn" href="${HOME}" data-out="1">Back to PRs One</a></div></div>`;
 
@@ -449,7 +472,8 @@ function fieldHtml(fd, i, v) {
 }
 function keepForm() {
   const F = S.f; if (!F) return;
-  if (F.staff) { [['sn', 'name'], ['sj', 'job'], ['sm', 'mobile'], ['sp', 'place'], ['sd', 'joined'], ['ss', 'salary'], ['sno', 'note']].forEach(([i, k]) => { const e = $('#' + i); if (e) F.v[k] = e.value; }); return; }
+  if (F.person) { [['pn', 'name'], ['pv', 'village'], ['pm', 'mobile'], ['ps', 'salary'], ['pvc', 'villages'], ['po', 'other'], ['pr', 'remarks']].forEach(([i, k]) => { const e = $('#' + i); if (e && !e.disabled) F.v[k] = e.value; }); return; }
+  if (F.staff) { [['sn', 'name'], ['sj', 'job'], ['sm', 'mobile'], ['sp', 'place'], ['sd', 'joined'], ['ss', 'salary'], ['sno', 'note'], ['svl', 'villages'], ['sot', 'other']].forEach(([i, k]) => { const e = $('#' + i); if (e) F.v[k] = e.value; }); return; }
   L[F.list].f.forEach((fd, i) => { const e = $('#f' + i); if (e) sv(F.v, fd.k, e.value); });
 }
 V.form = () => {
@@ -472,7 +496,7 @@ V.form = () => {
 /* staff */
 V.staff = () => {
   const st = S.G.staff, on = st.filter(x => x.active), off = st.filter(x => !x.active);
-  const r = x => ln(`data-act="sopen" data-id="${x.id}"`, x.name, [x.job, x.place, x.mobile], num(x.salary) ? `${rs(x.salary)}<small>a month</small>` : '', !x.active);
+  const r = x => ln(`data-act="sopen" data-id="${x.id}"`, x.name, [x.job, x.place, x.mobile, x.villages ? x.villages + ' villages' : '', x.added_by && x.added_by !== 'Sir' ? 'added by ' + x.added_by : ''], num(x.salary) ? `${rs(x.salary)}<small>a month</small>` : '', !x.active);
   return bar('Staff', DEP.name + ' · సిబ్బంది') + `<div class="pad">
     <button class="add" data-act="snew">${IC('plus', 22)} Add a staff member</button>
     ${S.G.linked ? `<p class="note" style="margin:-4px 0 12px">The same list as PRs Account › ${esc({office: 'Head Office', social: 'Social Workers', medical: 'Medical Team'}[S.G.linked] || DEP.name)} – salaries and advances stay linked.</p>` : ''}
@@ -495,7 +519,10 @@ V.sform = () => {
     <label for="sp">Village / place</label><input id="sp" type="text" maxlength="60" value="${esc(v.place || '')}">
     <label for="sd">Joined on</label><input id="sd" type="date" value="${esc(v.joined || '')}" min="1960-01-01" max="2100-12-31">
     <label for="ss">Monthly salary ₹</label><input id="ss" type="number" inputmode="decimal" min="0" step="1" value="${esc(v.salary ?? '')}">
-    <label for="sno">Note</label><textarea id="sno" maxlength="200">${esc(v.note || '')}</textarea>
+    ${S.G.linked === 'social' ? `<label for="svl">No. of villages</label><input id="svl" type="number" inputmode="numeric" min="0" max="500" step="1" value="${esc(v.villages ?? '')}">` : ''}
+    ${S.G.linked ? `<label for="sot">Other information</label><textarea id="sot" maxlength="400">${esc(v.other || '')}</textarea>` : ''}
+    <label for="sno">${S.G.linked ? 'Remarks' : 'Note'}</label><textarea id="sno" maxlength="${S.G.linked ? 300 : 200}">${esc(v.note || '')}</textarea>
+    ${x && x.added_by && x.added_by !== 'Sir' ? `<p class="hintx">Added by ${esc(x.added_by)}.</p>` : ''}
     <p class="hintx">Do not write Aadhaar or bank account numbers here.</p>
     ${x ? `<label>Working now?</label><div class="seg f"><button class="${v.active !== false ? 'on' : ''}" data-act="sact" data-v="1">Working</button><button class="${v.active === false ? 'on' : ''}" data-act="sact" data-v="0">Left</button></div>` : ''}
     <div id="ferr" class="err"></div>
@@ -525,9 +552,9 @@ function report(w, fmt) {
 function render(keep) { const y = window.scrollY; $('#app').innerHTML = V[S.view](); window.scrollTo(0, keep ? y : 0); wire(); }
 // remember where we were first, then change the screen (so Back returns to exactly that screen)
 function go(view, set) { S.back.push({view: S.view, list: S.list, f: S.f}); Object.assign(S, set || {}); S.view = view; S.rm = null; render(); try { history.pushState({n: S.back.length}, ''); } catch (e) {} }
-function back() { const b = S.back.pop(); if (!b || b.view === 'boot') { S.view = 'home'; S.f = null; return render(); }
+function back() { const b = S.back.pop(); if (!b || b.view === 'boot') { S.view = S.G ? 'home' : S.mine ? 'mine' : 'home'; S.f = null; return render(); }
   Object.assign(S, {view: b.view, list: b.list, f: b.f, rm: null}); if (S.view === 'form' && S.f && S.f.id && !byId(S.f.id)) S.view = 'home'; render(); }
-window.addEventListener('popstate', () => { if (S.view !== 'home' && S.G) back(); });
+window.addEventListener('popstate', () => { if ((S.G && S.view !== 'home') || (!S.G && S.mine && S.view !== 'mine')) back(); });
 function wire() {
   const q = $('#q'); if (q) q.oninput = () => { S.q = q.value; const r = $('#rows'); if (r) r.innerHTML = rows(S.list, listItems(S.list)); };
 }
@@ -567,6 +594,16 @@ document.addEventListener('click', async ev => {
       catch (e) { err(e.message); t.disabled = false; } return; }
     case 'rm': { const it = byId(S.f.id); if (!it) return; if (S.rm !== it.id) { keepForm(); S.rm = it.id; return render(true); }
       t.disabled = true; try { await rpc('dept_remove', {p_id: it.id}); await reload(); toast('Removed'); history.length > 1 && S.back.length ? history.back() : back(); } catch (e) { toast(e.message); t.disabled = false; } return; }
+    case 'pnew': return go('pform', {f: {person: 1, id: null, v: {}}});
+    case 'popen': { const x = ((S.mine && S.mine.people) || []).find(p => p.id === d.id); if (!x) return; return go('pform', {f: {person: 1, id: x.id, paid: x.paid, v: {...x}}}); }
+    case 'psave': { keepForm(); const F = S.f, v = F.v; if (!String(v.name || '').trim()) return err('Please write the name.');
+      let m = String(v.mobile || '').replace(/\D/g, ''); if (m.length === 12 && m.startsWith('91')) m = m.slice(2); if (m && !/^[6-9]\d{9}$/.test(m)) return err('Mobile: 10 digits.');
+      const sal = v.salary === '' || v.salary == null ? null : +v.salary, vil = v.villages === '' || v.villages == null ? null : +v.villages;
+      if (sal != null && (isNaN(sal) || sal < 0)) return err('Check the salary.'); if (vil != null && (isNaN(vil) || vil < 0 || vil > 500 || vil % 1)) return err('Check the number of villages.');
+      t.disabled = true;
+      try { await rpc('dept_person_save', {p_dept: DK, p_id: F.id, p_name: String(v.name).trim(), p_mobile: m || null, p_village: v.village || null, p_salary: sal, p_villages: vil, p_other: v.other || null, p_remarks: v.remarks || null});
+        S.mine = await rpc('dept_my', {p_dept: DK}); toast('Saved ✓'); history.length > 1 && S.back.length ? history.back() : back(); }
+      catch (e) { err(e.message); t.disabled = false; } return; }
     case 'snew': return go('sform', {f: {staff: 1, id: null, v: {active: true}}});
     case 'sopen': { const x = staffBy(d.id); if (!x) return; return go('sform', {f: {staff: 1, id: x.id, v: {...x}}}); }
     case 'sact': keepForm(); S.f.v.active = d.v === '1'; return render(true);
@@ -575,7 +612,10 @@ document.addEventListener('click', async ev => {
       let m = String(v.mobile || '').replace(/\D/g, ''); if (m.length === 12 && m.startsWith('91')) m = m.slice(2); if (m && !/^[6-9]\d{9}$/.test(m)) return err('Mobile: 10 digits.');
       const sal = v.salary === '' || v.salary == null ? null : +v.salary; if (sal != null && (isNaN(sal) || sal < 0)) return err('Check the salary.');
       t.disabled = true;
-      try { await rpc('dept_staff_save', {p_dept: DK, p_name: x && x.src === 'prs' ? x.name : String(v.name || '').trim(), p_id: F.id, p_job: v.job || null, p_mobile: m || null, p_place: v.place || null,
+      const vil = v.villages === '' || v.villages == null ? null : +v.villages; if (vil != null && (isNaN(vil) || vil < 0 || vil > 500 || vil % 1)) { t.disabled = false; return err('Check the number of villages.'); }
+      try { if (S.G.linked) await rpc('dept_person_save', {p_dept: DK, p_id: F.id, p_name: x && x.src === 'prs' ? x.name : String(v.name || '').trim(), p_mobile: m || null, p_village: v.place || null, p_salary: sal,
+            p_villages: vil, p_other: v.other || null, p_remarks: v.note || null, p_job: v.job || null, p_joined: v.joined || null, p_active: v.active !== false});
+        else await rpc('dept_staff_save', {p_dept: DK, p_name: x && x.src === 'prs' ? x.name : String(v.name || '').trim(), p_id: F.id, p_job: v.job || null, p_mobile: m || null, p_place: v.place || null,
           p_joined: v.joined || null, p_salary: sal, p_note: v.note || null, p_active: v.active !== false});
         await reload(); toast('Saved ✓'); history.length > 1 && S.back.length ? history.back() : back(); }
       catch (e) { err(e.message); t.disabled = false; } return; }
