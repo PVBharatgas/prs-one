@@ -254,7 +254,8 @@ const DEPTS = [
   {k: 'nyss', icon: 'nyss', name: 'NYSS', te: 'సేవా సంఘం'},
   {k: 'pvfamily', icon: 'pv-family', name: 'PV Family', te: 'పీవీ కుటుంబం'},
   {k: 'pmn', icon: 'pmn', name: 'PMN', te: ''},
-  {k: 'finance', icon: 'finance', name: 'Finance', te: 'ఆర్థికం'}];
+  {k: 'finance', icon: 'finance', name: 'Finance', te: 'ఆర్థికం'},
+  {k: 'tirupati', icon: 'tirupati-office', name: 'Tirupati Office', te: 'తిరుపతి కార్యాలయం'}]; // Prem 19 Dec 9:48 am: Sridhar's office
 // the small line under each department tile: late first, then due soon, then open works, then staff
 const deptSub = k => { const c = S.dc && S.dc[k]; if (!c) return '';
   return c.late ? `<small class="late">${c.late} late</small>` : c.soon ? `<small class="soon2">${c.soon} due soon</small>` : c.open ? `<small>${c.open} works open</small>`
@@ -288,8 +289,12 @@ const attSub = k => { const c = S.ac && S.ac[k]; if (!c || !c.staff) return '';
    Suresh, Jawahar, Arul → Medical Camps Team; Agastian, Lokesh → Head Office (moved out of Bharatgas).
    The same check-in as PVBG had (photo with the camera inside the app + location, the same attendance list and leave requests);
    they do it here on their PRs One home, and Sir sees it in that department's page. */
-const ATT_DEPT = {medical: ['Medical Camps Team', 'వైద్య శిబిరాల బృందం', 'மருத்துவ முகாம் குழு'], office: ['Head Office', 'ప్రధాన కార్యాలయం', 'தலைமை அலுவலகம்']};
-const OFFICE = {PC: 'Pichatur', VJ: 'Vijayapuram', HO: 'Main Office'};
+const ATT_DEPT = {medical: ['Medical Camps Team', 'వైద్య శిబిరాల బృందం', 'மருத்துவ முகாம் குழு'], office: ['Head Office', 'ప్రధాన కార్యాలయం', 'தலைமை அலுவலகம்'],
+  tirupati: ['Tirupati Office', 'తిరుపతి కార్యాలయం', 'திருப்பதி அலுவலகம்']};
+const OFFICE = {PC: 'Pichatur', VJ: 'Vijayapuram', HO: 'Main Office', TO: 'Tirupati Office'};
+// the office timings set by Sir ("10:00" → "10:00 am"); now() in India as "HH:MM" to compare
+const t12 = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${(h % 12) || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
+const nowHM = () => new Date().toLocaleTimeString('en-GB', {timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false});
 const LNG = () => ((S.va || S.me || {}).lang === 'ta' ? 'ta' : 'te');
 const L2 = (te, ta) => LNG() === 'ta' && ta ? ta : te;
 const T3 = (L, en, te, ta) => ({en, te, ta})[L] || en;
@@ -324,20 +329,20 @@ const stp = (num, icon, name, te, sub, o = {}) => `<button class="sb ${o.on ? 'o
 function myDay() {
   const A = S.att0; if (!staffView() || !A || !A.dept) return '';
   const dn = ATT_DEPT[A.dept] || ['', '', ''], i = A.in, o = A.out, aw = A.away, full = aw && ABS_FULL.includes(aw.kind) && !i, W = S.myw, open = W ? W.filter(x => !WCLOSED.includes(x.status)).length : 0;
-  const ok = i && !['pending', 'rejected'].includes(i.status);
+  const ok = i && !['pending', 'rejected'].includes(i.status), of = A.office;
   const t1 = full ? stp(1, 'clock', 'Attendance', L2('హాజరు', 'வருகை'), esc((ABS_T[aw.kind] || [aw.kind])[0]), {done: 1, attrs: 'data-act="attinfo"'})
     : !i ? stp(1, 'clock', 'Attendance', L2('హాజరు', 'வருகை'), 'Check in', {on: 1, attrs: 'data-att="in"'})
     : stp(1, 'clock', 'Attendance', L2('హాజరు', 'வருகை'), i.status === 'pending' ? 'Waiting for OK' : i.status === 'rejected' ? 'Not accepted' : hm(i.at) + (i.late ? ' · late' : ' ✓'), {done: ok, attrs: 'data-act="attinfo"'});
   const t2 = stp(2, 'task', 'My works', L2('నా పనులు', 'என் வேலைகள்'), W ? (open ? open + ' to do' : 'Nothing now') : '', {on: !!(i && !o && open), badge: open, attrs: 'data-act="myworks"'});
   const t3 = o ? stp(3, 'door', 'Check out', L2('బయటకు', 'வெளியேறு'), hm(o.at) + ' ✓', {done: 1, attrs: 'data-act="attinfo"'})
-    : stp(3, 'door', 'Check out', L2('బయటకు', 'வெளியேறு'), full ? '—' : i ? 'When you leave' : 'After check in', {on: !!(i && !open), attrs: i ? 'data-att="out"' : 'data-act="attinfo"'});
+    : stp(3, 'door', 'Check out', L2('బయటకు', 'வெளியேறு'), full ? '—' : of && of.leave_after ? 'After ' + t12(of.leave_after) : i ? 'When you leave' : 'After check in', {on: !!(i && !open), attrs: i ? 'data-att="out"' : 'data-act="attinfo"'});
   const t4 = stp(0, 'leave', 'Leave & permission', L2('సెలవు, అనుమతి', 'விடுப்பு, அனுமதி'), A.leave_waiting ? A.leave_waiting + ' waiting' : A.leave_news ? 'Answered' : 'Ask', {badge: A.leave_news || 0, attrs: 'data-act="leave"'});
   const t5 = stp(0, 'rupee', 'Salary & advances', L2('జీతం & అడ్వాన్స్', 'சம்பளம் & முன்பணம்'), 'This month', {attrs: 'data-act="mymoney"'});
   const note = full ? `<b>${esc((ABS_T[aw.kind] || [aw.kind])[0])}</b>${aw.reason ? ' – ' + esc(aw.reason) : ''}`
     : !i ? `Tap <b>1 · Attendance</b> to check in.${A.duty ? ` On duty outside today: <b>${esc(A.duty)}</b>.` : ''}`
     : `In <b>${hm(i.at)}</b>${i.late ? ' (late)' : ''} ${attStat(i)}${i.reason ? ' · ' + esc(i.reason) : ''}${o ? ` · Out <b>${hm(o.at)}</b>` : ''}`;
   return `<div class="sec sec-green"><h3>My day <span class="te">${L2('నా రోజు', 'என் நாள்')} – step by step</span></h3><div class="sgrid">${t1}${t2}${t3}${t4}${t5}</div>
-    <p class="daynote">${note}<br><small>${esc(dn[0])} · ${esc(L2(dn[1], dn[2]))}</small></p></div>`;
+    <p class="daynote">${note}<br><small>${esc(dn[0])} · ${esc(L2(dn[1], dn[2]))}${of && of.late_after ? ` · Check in by <b>${t12(of.late_after)}</b>` : ''}${of && of.leave_after ? ` · Leave after <b>${t12(of.leave_after)}</b>` : ''}${of && !of.set ? ` · <span class="late">${esc(of.name)} place not set yet – Sir will set it</span>` : ''}</small></p></div>`;
 }
 // works from Sir in all their projects (the departments' Works lists)
 async function loadMyWorks() { const P = S.prj || []; if (!P.length) { S.myw = []; return; }
@@ -381,7 +386,7 @@ V.mymoney = () => { const {m, items, pd} = S.mm || {}, L = m ? (m.lines || []).f
       : `<p class="note" style="margin-top:0">Sir pays you straight to this UPI ID. Only you and Sir see it.</p><input id="myupi" value="${esc((pd && pd.upi) || '')}" placeholder="98xxxxxxxx@ybl" autocomplete="off" inputmode="email"><div id="upierr" class="err"></div><button class="btn gold" data-act="savemyupi">Save · సేవ్</button>`}</div></div>`; };
 /* ---------- All Staff (Prem 19 Dec 9:19 am): every department's staff in one place – name | attendance today | today's work | salary,
    under each department's name, with jump buttons to each department, a link into it, and a Top button. Only Sir. ---------- */
-const SA_SECS = [['pvbg', 'Bharatgas', 'భారత్‌గ్యాస్', PVBG_URL], ['office', 'Head Office', 'ప్రధాన కార్యాలయం', DEPT_URL + 'office'], ['medical', 'Medical Camps Team', 'వైద్య శిబిరాల బృందం', DEPT_URL + 'medical'],
+const SA_SECS = [['pvbg', 'Bharatgas', 'భారత్‌గ్యాస్', PVBG_URL], ['office', 'Head Office', 'ప్రధాన కార్యాలయం', DEPT_URL + 'office'], ['tirupati', 'Tirupati Office', 'తిరుపతి కార్యాలయం', DEPT_URL + 'tirupati'], ['medical', 'Medical Camps Team', 'వైద్య శిబిరాల బృందం', DEPT_URL + 'medical'],
   ['social', 'Social Workers', 'సామాజిక కార్యకర్తలు', DEPT_URL + 'social'], ['nyss', 'NYSS', 'సేవా సంఘం', DEPT_URL + 'nyss'], ['school', 'PV Schools', 'పీవీ పాఠశాలలు', SCHOOL_URL], ['home', 'PV Girls Home', 'బాలికల గృహం', HOME_URL],
   ['higher', 'Higher Education', 'ఉన్నత విద్య', DEPT_URL + 'higher'], ['pvfamily', 'PV Family', 'పీవీ కుటుంబం', DEPT_URL + 'pvfamily'], ['pmn', 'PMN', '', DEPT_URL + 'pmn'], ['finance', 'Finance', 'ఆర్థికం', DEPT_URL + 'finance']];
 const SA_ROLE = {commercial: 'Commercial', branch_incharge: 'In-charge', staff: 'Office', godown: 'Godown', delivery: 'Delivery', tirupati: 'Tirupati', desk: 'Desk', accounts: 'Accounts'};
@@ -446,6 +451,8 @@ async function uploadPhoto(blob) {
 }
 function startAtt(kind, note) {
   if (S.va) return toast('View only – nothing can be saved here.');
+  const of = S.att0 && S.att0.office;
+  if (of && !of.set) return toast(`The ${of.name} place is not set yet. Sir will set it soon. · ఆఫీసు స్థలం ఇంకా సెట్ కాలేదు.`);
   S.att = {kind, note}; go('attmark'); attLocate(); attCam();
 }
 function attLocate() { const a = S.att; if (!a) return; a.pos = null; a.posErr = null; a.locating = true;
@@ -471,14 +478,16 @@ const attLocHtml = a => a.pos ? `✓ Found · ${L2('దొరికింది'
 function attRefresh(full) { if (S.view !== 'attmark') return; const a = S.att;
   if (!full && a && a.live && $('#vid')) { const n = $('#attloc'); if (n) n.innerHTML = attLocHtml(a); const b = $('#attsave'); if (b) b.disabled = !attReady(a); return; }
   render(true); }
-const WHY = {medical: [['Medical camp', 'వైద్య శిబిరం'], ['Village visit', 'గ్రామ సందర్శన'], ['Work outside for Sir', 'సార్ పని బయట']], office: [['Office work outside', 'బయట ఆఫీసు పని'], ['Bank / government office', 'బ్యాంకు / ప్రభుత్వ కార్యాలయం'], ['Work outside for Sir', 'సార్ పని బయట']]};
+const WHY = {tirupati: [['Customer visit', 'కస్టమర్ వద్దకు'], ['Bank / office work outside', 'బ్యాంకు / బయట పని'], ['Work outside for Sir', 'సార్ పని బయట']], medical: [['Medical camp', 'వైద్య శిబిరం'], ['Village visit', 'గ్రామ సందర్శన'], ['Work outside for Sir', 'సార్ పని బయట']], office: [['Office work outside', 'బయట ఆఫీసు పని'], ['Bank / government office', 'బ్యాంకు / ప్రభుత్వ కార్యాలయం'], ['Work outside for Sir', 'సార్ పని బయట']]};
 V.attmark = () => { const a = S.att, dept = (S.att0 && S.att0.dept) || 'office';
   if (!a) return `<div class="bar"><button data-go="home">‹ Back</button><h1>Attendance</h1></div><div class="pad"><p class="note">Nothing to mark now.</p></div>`;
   const ask = a.ask;
   return `<div class="bar"><button data-act="attback">‹ Back</button><h1>${a.kind === 'in' ? 'Check in · ' + L2('హాజరు', 'வருகை') : 'Check out'}<small>${esc((ATT_DEPT[dept] || [''])[0])}</small></h1></div>${offline()}<div class="pad">
     ${a.note ? `<div class="card ask"><p style="margin:0">${esc(a.note)}</p></div>` : ''}
+    ${(() => { const of = S.att0 && S.att0.office; return a.kind === 'out' && of && of.leave_after && nowHM() < of.leave_after
+      ? `<div class="card ask"><p style="margin:0">⏰ The leaving time is <b>${t12(of.leave_after)}</b>. If you go early, tell Sir. · వెళ్ళే సమయం ${t12(of.leave_after)}.</p></div>` : ''; })()}
     ${ask ? `<div class="card ask">${ask.t === 'reason'
-        ? `<h2>📍 ${km(ask.dist)} away from the ${esc(OFFICE[ask.office] || ask.office || '')} office</h2><p class="note" style="margin-top:0">Write where you are working today. Sir will check it. · ఈరోజు ఎక్కడ పని చేస్తున్నారో రాయండి.</p>
+        ? `<h2>📍 ${km(ask.dist)} away from the ${esc((n => /office$/i.test(n) ? n : n + ' office')(OFFICE[ask.office] || ask.office || ''))}</h2><p class="note" style="margin-top:0">Write where you are working today. Sir will check it. · ఈరోజు ఎక్కడ పని చేస్తున్నారో రాయండి.</p>
            <div class="chips">${(WHY[dept] || WHY.office).map(x => `<button class="chip" data-why="${esc(x[0])}">${esc(x[0])}<small>${esc(x[1])}</small></button>`).join('')}</div>`
         : `<h2>Before you go · వెళ్లే ముందు</h2><p style="margin:0 0 6px"><b>${[ask.w.otp_left ? ask.w.otp_left + ' OTP(s) not done' : '', ask.w.cash_with ? '₹' + Number(ask.w.cash_with).toLocaleString('en-IN') + ' cash still on your name' : '', ask.w.cyl_with ? ask.w.cyl_with + ' cylinder(s) still on your name' : ''].filter(Boolean).join(' · ')}</b></p>
            <p class="note" style="margin-top:0">You can still check out, but write why. The main office will see it.</p>`}

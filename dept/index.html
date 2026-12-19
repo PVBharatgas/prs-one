@@ -68,6 +68,7 @@ input:focus,select:focus,button:focus-visible,a:focus-visible,textarea:focus{out
 .dl button{border:1.5px solid var(--hd);background:#fff;color:var(--hd);border-radius:10px;padding:6px 14px;font:inherit;font-weight:700;min-height:40px}
 .add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1.5px dashed var(--hd);background:#fff;color:var(--hd);border-radius:12px;padding:12px;font:inherit;font-weight:700;font-size:16px;min-height:50px;margin:0 0 12px}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--rowl)}.kv:last-child{border-bottom:0}.kv b{text-align:right}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .dlink{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--rowl);border-radius:14px;padding:12px;margin:8px 0 0;text-decoration:none;color:var(--ink);font-weight:700}
 .dlink img{width:44px;height:44px;border-radius:11px;flex:none}.dlink small{display:block;font-weight:400;color:var(--mute);font-size:13px}.dlink em{margin-left:auto;font-style:normal;color:var(--mute);font-size:22px}
 .empty{text-align:center;color:var(--mute);padding:18px 6px}
@@ -194,7 +195,9 @@ const DEPTS = {
   nyss: {name: 'NYSS', te: 'నెహ్రూ యువజన సేవా సంఘం', icon: 'nyss', tag: 'Nehru Yuvajana Seva Sangham', acc: [], lists: ['projects', 'funds', 'donors', 'regs', 'meetings', 'works', 'dates']},
   pvfamily: {name: 'PV Family', te: 'పీవీ కుటుంబం', icon: 'pv-family', tag: 'The PV family', acc: [['family', 'Family payments']], lists: ['members', 'docs', 'works', 'dates']},
   pmn: {name: 'PMN', te: '', icon: 'pmn', tag: '', acc: [], lists: ['works', 'dates']},
-  finance: {name: 'Finance', te: 'ఆర్థికం', icon: 'finance', tag: 'Loans and interest', acc: [['loans', 'Loans – lenders, interest and balances']], lists: ['interest', 'emis', 'banks', 'works', 'dates']}
+  finance: {name: 'Finance', te: 'ఆర్థికం', icon: 'finance', tag: 'Loans and interest', acc: [['loans', 'Loans – lenders, interest and balances']], lists: ['interest', 'emis', 'banks', 'works', 'dates']},
+  // Prem 19 Dec 9:48 am: Sridhar moved here from PVBG – his staff details, works and attendance (check in 10 am, leave 6 pm)
+  tirupati: {name: 'Tirupati Office', te: 'తిరుపతి కార్యాలయం', icon: 'tirupati-office', tag: 'Our office in Tirupati', acc: [], lists: ['works', 'visitors', 'letters', 'dates']}
 };
 
 /* ---------- the lists. Field k: a column (title, day, due, amount, status, person, note) or d.<key> inside data ---------- */
@@ -436,8 +439,32 @@ V.bad = () => bar('PRs One', '', 'out') + `<div class="pad"><div class="card"><h
    Suresh, Jawahar, Arul → Medical Camps Team; Agastian, Lokesh → Head Office (moved out of Bharatgas).
    They check in on their PRs One home (photo + location, the same check-in as PVBG). Here Sir sees the day (with the photos),
    gives OK for a check-in from outside the office, decides leave requests, marks leave / absent, and sees the month. */
-const HAS_ATT = ['medical', 'office'].includes(DK);
-const OFFICE = {PC: 'Pichatur', VJ: 'Vijayapuram', HO: 'Main Office'};
+const HAS_ATT = ['medical', 'office', 'tirupati'].includes(DK);
+const OFFICE = {PC: 'Pichatur', VJ: 'Vijayapuram', HO: 'Main Office', TO: 'Tirupati Office'};
+const ATT_TEAMS = [['', 'Bharatgas'], ['medical', 'Medical Camps Team'], ['office', 'Head Office'], ['tirupati', 'Tirupati Office']];
+// office timings ("10:00" → "10:00 am") and a check-in time in India as "HH:MM"
+const t12 = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${(h % 12) || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
+const hm24 = t => t ? new Date(t).toLocaleTimeString('en-GB', {timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false}) : '';
+const plOf = id => ((S.A && S.A.places) || []).find(x => x.id === id);
+const early = o => { const pl = o && plOf(o.office); return !!(pl && pl.leave_after && hm24(o.at) < pl.leave_after); };
+// Sir sets the office's place (where he stands, or numbers pasted from Google Maps) and its timings – only for an office of its own (Tirupati Office);
+// Pichatur / Vijayapuram are set in Bharatgas
+const plLatLng = v => { const m = String(v || '').match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{2,3}\.\d{3,})/); return m ? [+m[1], +m[2]] : null; };
+const placesCard = () => { const PL = (S.A && S.A.places) || []; if (!PL.length) return '';
+  return PL.map(pl => !pl.own ? `<div class="card"><h2>📍 ${esc(pl.name)}</h2><p class="note" style="margin:0">Check in by <b>${t12(pl.late_after)}</b>${pl.leave_after ? ` · leave after <b>${t12(pl.leave_after)}</b>` : ''} · set in Bharatgas (PVBG › Attendance).</p></div>`
+    : `<div class="card ${pl.set ? '' : 'ask'}" id="plcard"><h2>📍 Office place & timings · ఆఫీసు స్థలం, సమయాలు</h2>
+      <div class="kv"><span>${esc(pl.name)}</span><b>${pl.set ? '✓ Place set · ' + pl.radius + ' m circle' : '<span class="mi">Place not set yet</span>'}</b></div>
+      ${pl.set ? '' : '<p class="note" style="margin:6px 0 0">Until the place is set, nobody here can check in. Stand in the office and tap the button below.</p>'}
+      ${S.plpos ? `<div class="lvq" style="margin-top:10px"><b>Found where you are</b><div>${S.plpos.lat.toFixed(6)}, ${S.plpos.lng.toFixed(6)} · ± ${Math.round(S.plpos.acc || 0)} m</div>
+          ${S.plpos.acc > 60 ? '<small class="mi">The phone is not sure of the place (more than 60 m). Go near a window or outside and try again.</small>' : ''}
+          <div class="acts"><button class="mb on" data-act="plsetpos" data-id="${pl.id}">✓ Save as the ${esc(pl.name)} place</button><button class="mb" data-act="plposx">Cancel</button></div></div>`
+        : `<button class="btn" data-act="plgps" style="margin-top:10px">📍 ${pl.set ? 'Set again to where I am now' : 'Set to where I am now'} · నేను ఉన్న చోటు</button>`}
+      <label for="plll">Or paste the place from Google Maps (numbers like 13.6288, 79.4192)</label><input id="plll" autocomplete="off" inputmode="decimal" placeholder="13.6288, 79.4192">
+      <div class="row2"><div><label for="plin">Check in by · హాజరు</label><input id="plin" type="time" value="${esc(pl.late_after || '')}"></div>
+        <div><label for="plout">Leave after · వెళ్ళే సమయం</label><input id="plout" type="time" value="${esc(pl.leave_after || '')}"></div></div>
+      <label for="plrad">Circle around the office (metres)</label><input id="plrad" type="number" inputmode="numeric" min="30" max="1000" value="${pl.radius || 100}">
+      <div id="plerr" class="err"></div><button class="btn" data-act="plsave" data-id="${pl.id}">Save · సేవ్</button>
+      <p class="hintx">After the check-in time it shows “late”. Checking out before the leaving time shows “left early”.</p></div>`).join(''); };
 const hm = t => t ? new Date(t).toLocaleTimeString('en-IN', {timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', hour12: true}).replace(/\s?(am|pm)/i, (m, x) => ' ' + x.toLowerCase()) : '';
 const dmyT = t => t ? new Date(t).toLocaleDateString('en-GB', {timeZone: 'Asia/Kolkata'}).replace(/\//g, '-') : '';
 const dmy2 = s => s ? s.slice(8, 10) + '-' + s.slice(5, 7) + '-' + s.slice(0, 4) : '';
@@ -466,7 +493,8 @@ function lvAnsMsg(v, p, ok, remark) {
 }
 async function loadAtt(day) { S.A = await rpc('dept_attendance', {p_dept: DK, p_day: day || null}); }
 const isIn = i => i && ['ok', 'duty', 'approved'].includes(i.status);
-const placeTxt = i => i.inside ? `at the ${OFFICE[i.office] || i.office || ''} office` : `${km(i.distance_m)} from the ${OFFICE[i.office] || i.office || ''} office`;
+const offN = id => { const n = OFFICE[id] || id || ''; return /office$/i.test(n) ? n : n + ' office'; }; // "Pichatur office", "Tirupati Office"
+const placeTxt = i => i.inside ? `at the ${offN(i.office)}` : `${km(i.distance_m)} from the ${offN(i.office)}`;
 const attBadge = p => { const i = p.in, aw = p.away;
   if (i && i.status === 'pending') return '<span class="bd a">⏳ Waiting for your OK</span>';
   if (i && i.status === 'rejected') return '<span class="bd r">✗ Not OK</span>';
@@ -475,13 +503,15 @@ const attBadge = p => { const i = p.in, aw = p.away;
   return `<span class="bd r">Not in</span>`; };
 const attShort = (p, isT) => { const i = p.in, o = p.out, aw = p.away;
   return [i ? `In ${hm(i.at)}${i.inside ? '' : ' · ' + km(i.distance_m) + ' away'}` : aw && ABS_FULL.includes(aw.kind) ? (aw.reason || '') : p.duty ? 'On duty outside: ' + p.duty : isT ? 'Not checked in yet' : 'No check-in',
-    o ? 'Out ' + hm(o.at) : '', aw && !ABS_FULL.includes(aw.kind) ? ABS[aw.kind] : ''].filter(Boolean); };
+    o ? 'Out ' + hm(o.at) + (early(o) ? ' · left early' : '') : '', aw && !ABS_FULL.includes(aw.kind) ? ABS[aw.kind] : ''].filter(Boolean); };
 // the card on Sir's department home
 const attHome = () => { const A = S.A; if (!A) return '';
   const P = A.people || [], n = P.filter(p => isIn(p.in)).length, w = P.filter(p => p.in && p.in.status === 'pending').length, lw = (A.leave || []).filter(x => x.status === 'waiting').length;
   return `<div class="card"><h2>🕘 Attendance today · హాజరు ${P.length ? `<span class="bd ${n === P.length ? 'g' : 'a'}">${n} of ${P.length} in</span>` : ''}${w ? ` <span class="bd a">${w} waiting for OK</span>` : ''}${lw ? ` <span class="bd r">${lw} leave request${lw > 1 ? 's' : ''}</span>` : ''}</h2>
     ${P.length ? P.map(p => `<button class="ln" data-act="att"><span class="p"><b>${esc(p.name)}</b><small>${attShort(p, true).map(esc).join(' · ')}</small></span><span class="a">${attBadge(p)}</span></button>`).join('')
       : '<p class="note" style="margin:0">Nobody’s attendance is here yet. Move a person here in PVBG › Staff › (the person) › “Attendance in”.</p>'}
+    ${(A.places || []).filter(x => x.own && !x.set).map(x => `<p class="mi" style="margin:8px 0 0">📍 The ${esc(x.name)} place is not set yet – nobody can check in. <button class="lnkb" data-act="att" style="display:inline">Set it ›</button></p>`).join('')}
+    ${(A.places || []).filter(x => x.own && x.set).map(x => `<p class="hintx" style="margin:6px 0 0">${esc(x.name)}: check in by ${t12(x.late_after)}${x.leave_after ? ' · leave after ' + t12(x.leave_after) : ''}</p>`).join('')}
     <button class="lnkb" data-act="att">Open attendance – photos, OK, leave, month ›</button></div>`; };
 V.att = () => { const A = S.A, P = A.people || [], t = A.today, d = A.day, isT = d === t, af = S.af || (S.af = {k: 'leave'});
   const cnt = {in: P.filter(p => isIn(p.in)).length, late: P.filter(p => p.in && p.in.late && p.in.status !== 'rejected').length, wait: P.filter(p => p.in && p.in.status === 'pending').length,
@@ -489,7 +519,7 @@ V.att = () => { const A = S.A, P = A.people || [], t = A.today, d = A.day, isT =
   cnt.none = P.length - cnt.in - cnt.wait - cnt.away - P.filter(p => p.in && p.in.status === 'rejected' && !(p.away && ABS_FULL.includes(p.away.kind))).length;
   const row = p => { const i = p.in, o = p.out, aw = p.away, ph = [i, o].filter(r => r && r.photo);
     return `<div class="ap"><div class="h"><b>${esc(p.name)}</b>${attBadge(p)}</div>
-      <small>${i ? `In <b>${hm(i.at)}</b> · ${esc(placeTxt(i))}${i.late ? ' · late' : ''}` : aw && ABS_FULL.includes(aw.kind) ? '' : isT ? 'Not checked in yet' : 'No check-in'}${o ? ` · Out <b>${hm(o.at)}</b>${o.inside === false ? ' (' + esc(km(o.distance_m)) + ' away)' : ''}` : i && !isT ? ' · no check-out' : ''}</small>
+      <small>${i ? `In <b>${hm(i.at)}</b> · ${esc(placeTxt(i))}${i.late ? ' · late' : ''}` : aw && ABS_FULL.includes(aw.kind) ? '' : isT ? 'Not checked in yet' : 'No check-in'}${o ? ` · Out <b>${hm(o.at)}</b>${early(o) ? ' · <span class="mi">left early</span>' : ''}${o.inside === false ? ' (' + esc(km(o.distance_m)) + ' away)' : ''}` : i && !isT ? ' · no check-out' : ''}</small>
       ${i && i.reason ? `<small>Reason: “${esc(i.reason)}”</small>` : ''}${i && i.by ? `<small>Checked in by ${esc(i.by)}</small>` : ''}
       ${i && ['approved', 'rejected'].includes(i.status) && i.decided_by ? `<small>${i.status === 'approved' ? 'OK' : 'Not OK'} by ${esc(i.decided_by)}${i.decision_note ? ' – ' + esc(i.decision_note) : ''}</small>` : ''}
       ${o && o.warnings ? `<small class="mi">${[o.warnings.otp_left ? o.warnings.otp_left + ' OTP not done' : '', o.warnings.cash_with ? rs(o.warnings.cash_with) + ' cash not handed over' : '', o.warnings.cyl_with ? o.warnings.cyl_with + ' cylinders still with them' : ''].filter(Boolean).join(' · ')}${o.reason ? ' – ' + esc(o.reason) : ''}</small>` : ''}
@@ -506,7 +536,9 @@ V.att = () => { const A = S.A, P = A.people || [], t = A.today, d = A.day, isT =
       <div class="acts"><button class="mb on" data-act="lvd" data-id="${x.id}" data-ok="1">✓ Approve</button><button class="mb no" data-act="lvd" data-id="${x.id}" data-ok="0">✗ Not approve</button></div>` : '')
       : `<small>${x.status === 'cancelled' ? 'Cancelled ' + dmyT(x.cancelled_at) : esc(x.decided_by_name || '') + ' ' + dmyT(x.decided_at)}${x.remark ? ' · “' + esc(x.remark) + '”' : ''}</small>`}</div>`;
   const M = p => p.month || {};
+  const plTop = (A.places || []).some(x => x.own && !x.set);
   return bar('Attendance · హాజరు', DEP.name) + `<div class="pad">
+    ${plTop ? placesCard() : ''}
     ${S.lvAns ? `<div class="card ask"><h2>Tell ${esc(S.lvAns.name)} on WhatsApp</h2><p class="note" style="margin-top:0">The message is ready in their language – just press send.</p>
       <a class="btn" href="https://wa.me/${waNum(S.lvAns.mob)}?text=${encodeURIComponent(S.lvAns.text)}" target="_blank" rel="noopener" data-out="1">💬 Send on WhatsApp</a><button class="lnkb" data-act="lvansx">Close</button></div>` : ''}
     <div class="dnav"><button class="mb" data-act="aday" data-v="-1" aria-label="Day before">‹</button><input id="attday" type="date" value="${d}" max="${t}" min="2026-12-05"><button class="mb" data-act="aday" data-v="1" ${isT ? 'disabled' : ''} aria-label="Next day">›</button>${isT ? '' : '<button class="mb on" data-act="aday" data-v="0">Today</button>'}</div>
@@ -530,7 +562,8 @@ V.att = () => { const A = S.A, P = A.people || [], t = A.today, d = A.day, isT =
       <table class="attm"><thead><tr><th>Name</th><th class="n">Present</th><th class="n">Late</th><th class="n">Leave</th><th class="n">Absent</th><th class="n">No mark</th></tr></thead><tbody>
       ${P.map(p => { const m = M(p); return `<tr><td>${esc(p.name)}${m.wait ? `<small>${m.wait} waiting</small>` : ''}${m.notok ? `<small>${m.notok} not OK</small>` : ''}${m.outside ? `<small>outside: ${m.outside}</small>` : ''}${m.half ? `<small>½ day: ${m.half}</small>` : ''}${m.perm ? `<small>permission: ${m.perm}</small>` : ''}</td>
         <td class="n"><b>${m.present || 0}</b></td><td class="n ${m.late ? 'mi' : ''}">${m.late || 0}</td><td class="n">${m.leave || 0}</td><td class="n">${(m.abs_i || 0) + (m.abs_u || 0)}${m.abs_u ? `<small>${m.abs_u} not told</small>` : ''}</td><td class="n ${m.nomark ? 'mi' : ''}">${m.nomark || 0}</td></tr>`; }).join('')}
-      </tbody></table><p class="hintx">“No mark” counts every day so far with no check-in and no leave or absent mark, Sundays and holidays included. Counted from 05-12-2026.</p></div></div>`;
+      </tbody></table><p class="hintx">“No mark” counts every day so far with no check-in and no leave or absent mark, Sundays and holidays included. Counted from 05-12-2026.</p></div>
+    ${plTop ? '' : placesCard()}</div>`;
 };
 const addDays = (s, n) => { const x = D(s); x.setUTCDate(x.getUTCDate() + n); return iso(x); };
 const keepAf = () => { const af = S.af || (S.af = {k: 'leave'}); [['abp', 'p'], ['abd', 'd'], ['abr', 'r']].forEach(([i, k]) => { const e = $('#' + i); if (e) af[k] = e.value; }); };
@@ -542,7 +575,7 @@ async function photoURL(path) { const t = await token(); const r = await fetch(`
 const PVBG = '../../pvbg-app/';
 const ROLE = {commercial: 'Commercial sales', branch_incharge: 'Godown in-charge', staff: 'Office', godown: 'Godown', delivery: 'Delivery', desk: 'Desk', accounts: 'Accounts'};
 const roleTxt = t => t && t.roles ? 'Bharatgas: ' + (t.roles.map(r => ROLE[r] || r).join(', ') || '–') + (t.work_place ? ' · ' + t.work_place : '') : '';
-const PRJN = {medical: 'Medical Camps', social: 'Social Workers', office: 'Head Office', nyss: 'NYSS', higher: 'Higher Education', pvfamily: 'PV Family', pmn: 'PMN', finance: 'Finance'};
+const PRJN = {medical: 'Medical Camps', social: 'Social Workers', office: 'Head Office', nyss: 'NYSS', higher: 'Higher Education', pvfamily: 'PV Family', pmn: 'PMN', finance: 'Finance', tirupati: 'Tirupati Office'};
 const teamBy = id => (S.T || []).find(x => x.id === id);
 async function loadTeam() { S.T = await rpc('dept_team', {p_dept: DK}).catch(() => S.T || []); }
 const dlk = (attrs, ic, t, sub) => `<button class="dlink" ${attrs} style="width:100%;font-family:inherit;font-size:inherit;text-align:left;cursor:pointer"><i style="font-style:normal;width:44px;height:44px;border-radius:11px;display:grid;place-items:center;background:#FFFDF8;box-shadow:inset 0 0 0 1.5px var(--gl);color:var(--green);flex:none">${IC(ic, 24)}</i><span>${esc(t)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><em>›</em></button>`;
@@ -550,7 +583,7 @@ const dla = (href, ic, t, sub) => `<a class="dlink" href="${href}" data-out="1">
 // one team member: details, works here, and the links
 V.tp = () => { const t = teamBy(S.tpId); if (!t) return bar('Staff', DEP.name) + '<div class="pad"><p class="note">Not found.</p></div>';
   const w = items('works').filter(i => i.person === t.id), open = w.filter(i => !CLOSED.includes(i.status));
-  const other = t.att_dept && t.att_dept !== DK ? {medical: 'Medical Camps Team', office: 'Head Office'}[t.att_dept] : '';
+  const other = t.att_dept && t.att_dept !== DK ? Object.fromEntries(ATT_TEAMS)[t.att_dept] : '';
   return bar(t.name, DEP.name + ' · Staff') + `<div class="pad">
     <div class="card"><h2>${esc(t.name)} ${t.home ? '<span class="bd g">Team member</span>' : '<span class="bd x">Also works here</span>'}</h2>
       ${t.mobile ? `<div class="kv"><span>Mobile</span><b><a href="tel:${esc(t.mobile)}">${esc(t.mobile)}</a></b></div>` : ''}
@@ -567,7 +600,7 @@ V.tp = () => { const t = teamBy(S.tpId); if (!t) return bar('Staff', DEP.name) +
     ${dla('../?as=' + t.id, 'eye', 'See ' + t.name + '’s app', 'What ' + t.name + ' sees – view only')}
     ${dla(PVBG + '?staff=' + t.id, 'key', 'Login, PIN & Bharatgas work', 'PVBG › staff page – roles, godowns, permissions')}</div>`; };
 // Prem 19 Dec 8:40 am: the "PRs One projects" part of the PVBG staff page, here too – to check and change a person's projects and team any time
-const TP_PRJ = ['medical', 'social', 'office', 'nyss'];
+const TP_PRJ = ['medical', 'social', 'office', 'nyss', 'tirupati'];
 const TP_PPL = {social: 'Adds social workers', office: 'Adds Head Office staff', medical: 'Adds medical team'};
 const tpProjects = t => { const P = t.projects || [], ppl = P.filter(k => TP_PPL[k]);
   return `<div class="card"><h2>PRs One projects · ప్రాజెక్టులు</h2>
@@ -575,7 +608,7 @@ const tpProjects = t => { const P = t.projects || [], ppl = P.filter(k => TP_PPL
     <p class="hintx" style="margin-top:-4px">Their app opens on “My Projects” with these tiles (and Bharatgas). Tap to add or take away – saved at once.</p>
     ${ppl.length ? `<div class="seg">${ppl.map(k => `<button class="${(t.pp || {})[k] ? 'on' : ''}" data-act="tpperm" data-k="${k}">✍️ ${TP_PPL[k]}</button>`).join('')}</div>` : ''}
     <h2 style="margin-top:10px">🕘 Attendance in · హాజరు</h2>
-    <div class="seg">${[['', 'Bharatgas'], ['medical', 'Medical Camps Team'], ['office', 'Head Office']].map(([k, n]) => `<button class="${(t.att_dept || '') === k ? 'on' : ''}" data-act="tpatt" data-k="${k}">${n}</button>`).join('')}</div>
+    <div class="seg">${ATT_TEAMS.map(([k, n]) => `<button class="${(t.att_dept || '') === k ? 'on' : ''}" data-act="tpatt" data-k="${k}">${n}</button>`).join('')}</div>
     <p class="hintx" style="margin-top:-4px">The team where they check in, and where their salary & advances and staff details are kept.</p></div>`; };
 // Salary & advances of the team (the same lines as PVBG had: advances, help, cash difference, leave days, adjusted, paid back)
 const SM_KIND = {cylinder: 'From salary', price: 'From salary', advance: 'Advance', shortage: 'Cash difference', absent: 'Leave days', gift: 'Help', help_salary: 'Help with salary', cut: 'Adjusted in salary', repaid: 'Paid back'};
@@ -864,6 +897,23 @@ document.addEventListener('click', async ev => {
     case 'abscx': { keepAf(); if (S.rm !== d.id) { S.rm = d.id; return render(true); }
       t.disabled = true; try { await rpc('cancel_absence', {p_id: d.id}); S.rm = null; await loadAtt(S.A.day); toast('Cancelled'); render(true); } catch (e) { t.disabled = false; toast(e.message); } return; }
     case 'abk': keepAf(); S.af.k = d.v; return render(true);
+    case 'plgps': { keepAf(); if (!navigator.geolocation) return toast('This phone does not give its location.');
+      t.disabled = true; t.textContent = 'Finding where you are… · వెతుకుతోంది';
+      navigator.geolocation.getCurrentPosition(p => { S.plpos = {lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy}; render(true); },
+        e => { t.disabled = false; t.textContent = '📍 Set to where I am now'; toast(e.code === 1 ? 'Allow Location for this app, then try again.' : 'The location did not come. Turn on Location and try again.'); },
+        {enableHighAccuracy: true, timeout: 20000, maximumAge: 0}); return; }
+    case 'plposx': S.plpos = null; return render(true);
+    case 'plsetpos': { const q = S.plpos; if (!q) return; keepAf(); t.disabled = true;
+      try { await rpc('office_place_set', {p_branch: d.id, p_lat: q.lat, p_lng: q.lng}); S.plpos = null; await loadAtt(S.A.day); toast('Place saved ✓ · స్థలం సేవ్'); render(true); } catch (e) { t.disabled = false; toast(e.message); } return; }
+    case 'plsave': { keepAf(); const ll = $('#plll').value.trim(), xy = ll ? plLatLng(ll) : null, tin = $('#plin').value, tout = $('#plout').value, rad = $('#plrad').value;
+      const pe = m => { const b = $('#plerr'); if (b) b.textContent = m; };
+      if (ll && !xy) return pe('Paste the two numbers from Google Maps, like 13.6288, 79.4192.');
+      if (!tin) return pe('Write the check-in time.');
+      if (tout && tout <= tin) return pe('The leaving time must be after the check-in time.');
+      if (rad && (+rad < 30 || +rad > 1000)) return pe('Keep the circle between 30 and 1000 metres.');
+      t.disabled = true;
+      try { await rpc('office_place_set', {p_branch: d.id, p_lat: xy ? xy[0] : null, p_lng: xy ? xy[1] : null, p_radius: rad ? +rad : null, p_late_after: tin, p_leave_after: tout || null, p_clear_leave: !tout});
+        await loadAtt(S.A.day); toast('Saved ✓'); render(true); } catch (e) { t.disabled = false; pe(e.message); } return; }
     case 'absave': { keepAf(); const af = S.af, k = af.k || 'leave', why = String(af.r || '').trim();
       if (!af.p) return err('Choose the person.'); if (!af.d) return err('Choose the day.');
       if (['leave', 'permission'].includes(k) && !why) return err(k === 'leave' ? 'Write the reason for the leave.' : 'Write the reason and the time.');
