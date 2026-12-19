@@ -1145,9 +1145,11 @@ const mgmtSign = L => [w3(WAT.mgmt, L), CFG.name];
 const waMsg = (L, dear, intro, items, by) => [`Dear ${dear},`, '', intro, ...(items.length > 1 ? items.map((t, i) => `${i + 1}. ${t}`) : items),
   ...(by ? ['', by] : []), '', w3(isOwner() ? WAT.callO : WAT.call, L), '', w3(WAT.thanks, L), ...(isOwner() ? mgmtSign(L) : [(S.me && S.me.name) || ''])].join('\n');
 const waRemindMsg = (L, dear, x, by) => waMsg(L, dear, w3(WAT.remind(CFG.name), L), [jobTxt(x, L)], by ? `${w3(WAT.by, L)} ${by}` : '');
-// Tell the group: "Dear all," in the sender's own language, signed with her name
+// Tell the group, in the sender's own language, signed with her name. Prem 19 Dec 9:48 am: "Dear Sir," not "Dear all," –
+// staff write to Sir, so it opens "Dear Sir," and closes "Thanking you," (ధన్యవాదాలతో, / நன்றியுடன்,); from the main office it stays "Dear all," … Management
 const tellLang = () => { const l = lang(); return l === 'ta' || l === 'en' ? l : 'te'; };
-const tellMsg = (body, L) => ['Dear all,', '', body, '', w3(WAT.thanks, L), ...(S.me && S.me.owner ? mgmtSign(L) : [(S.me && S.me.name) || ''])].join('\n').trim();
+const tellMsg = (body, L) => { const sir = !(S.me && S.me.owner);
+  return [sir ? 'Dear Sir,' : 'Dear all,', '', body, '', sir ? w3(['Thanking you,', 'ధన్యవాదాలతో,', 'நன்றியுடன்,'], L) : w3(WAT.thanks, L), ...(sir ? [(S.me && S.me.name) || ''] : mgmtSign(L))].join('\n').trim(); };
 const tellBtn = (f, label = 'Tell the group') => { if (S.viewing) return ''; const L = tellLang(), body = typeof f === 'function' ? f(L) : String(f);
   return `<a class="btn wa" href="${waLink(tellMsg(body, L))}" target="_blank" rel="noopener" data-tell="1">${IC('wa', 20)}<span>${esc(label)} · గ్రూప్‌కు చెప్పండి</span></a>`; };
 // Phone permissions (Prem 10 Dec 10:39 am): the app runs inside Chrome (installed from the website), so Android's
