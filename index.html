@@ -91,6 +91,13 @@ textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid #b
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .lvi{padding:10px 0;border-bottom:1px solid #ead9b0}.lvi:last-child{border-bottom:0}.lvi small{display:block;color:var(--mute);font-size:13px}
 .ask{border:2px solid #e0a800!important}
+.sb i{position:relative}.sb .num{position:absolute;top:-5px;left:-5px;width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid var(--hd);color:var(--hd);font-size:12px;font-weight:800;font-style:normal;display:grid;place-items:center;line-height:1}
+.sb .cnt{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font-size:11px;font-weight:800;font-style:normal;display:grid;place-items:center;padding:0 5px}
+.sb.on i{background:var(--gold)!important;box-shadow:0 0 0 4px #fdf0c2,inset 0 0 0 1.5px var(--gl)}.sb.done i{background:#e2f4e8!important}.sb small.sub{color:var(--hd);font-weight:700;font-size:13px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #ead9b0;font-size:15px}.kv span{color:var(--mute)}
+.daynote{margin:6px 4px 0;font-size:14px;color:var(--mute);line-height:1.45}.daynote b{color:var(--ink)}
+.wl{padding:10px 0;border-bottom:1px solid #ead9b0}.wl:last-child{border-bottom:0}.wl small{display:block;color:var(--mute);font-size:13px}
+.amt{font-weight:700;white-space:nowrap}
 video.cam{width:100%;max-height:60vh;border-radius:12px;background:#000;transform:scaleX(-1);display:block}
 img.shot{width:100%;max-height:60vh;object-fit:contain;border-radius:12px;background:#000;display:block}
 </style>
@@ -173,7 +180,8 @@ async function loadMe() {
     // Prem 18 Dec 6:31 pm: staff who also work for Sir's projects (Medical Camps, Social Workers, Head Office, NYSS) see "My Projects"
     // Prem 18 Dec 10:53 pm: their attendance moved here from Bharatgas (Medical Camps Team / Head Office)
     const [pj, at] = await Promise.all([rpc('my_projects').catch(() => []), rpc('my_att_today').catch(() => null)]);
-    S.prj = Array.isArray(pj) ? pj : []; S.att0 = at && at.dept ? at : null; }
+    S.prj = Array.isArray(pj) ? pj : []; S.att0 = at && at.dept ? at : null;
+    if (S.att0) loadMyWorks().then(() => { if (S.view === 'home') render(true); }).catch(() => {}); }
   const all = store.get('pvbg_people', []), old = all.find(p => p.mobile === S.me.mobile) || {}, people = all.filter(p => p.mobile !== S.me.mobile);
   people.unshift({mobile: S.me.mobile, name: S.me.name, len: S.pinTyped ? S.pinTyped.length : old.len, lang: S.me.lang || old.lang || 'te'});
   store.set('pvbg_people', people.slice(0, 8));
@@ -208,6 +216,9 @@ V.newpin = () => brand('') + `<div class="pad"><div class="card"><h2>Please choo
 const IC = (() => {
   const P = {
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    door: '<path d="M6 20.5V4.5h10v16"/><path d="M4 20.5h14"/><circle cx="13" cy="12.5" r=".9"/>',
+    task: '<rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/>',
+    rupee: '<path d="M7 5h10M7 9h10M7 5c4 0 6 1.5 6 4s-2 4-6 4l7 6"/>',
     leave: '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M9 14.8l2 2 4-4"/>',
     people: '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M15.8 13.6c2.7.2 4.7 2.3 4.7 5"/>',
     phone: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M10.5 17.5h3"/>',
@@ -253,7 +264,7 @@ V.home = () => {
       <div class="hn"><b>PRs <em>One</em></b><span class="tag">One Life – Many Ways</span></div>
       <div class="hg"><span>Welcome,</span><b style="--nf:${nf}">${esc(first)}!</b></div></div>
     <div class="hfoot"><small>${esc(todayText())}</small>${S.va ? '' : '<button data-act="switch">Switch user</button>'}</div></div>${offline()}
-    <div class="pad">${attCard()}<div class="sec sec-green"><h3>${proj ? 'My Projects <span class="te">నా ప్రాజెక్టులు</span>' : 'My Departments <span class="te">నా విభాగాలు</span>'}</h3><div class="sgrid ${mine.length > 3 ? 'four' : ''}">${mine.join('')}</div></div>${later}
+    <div class="pad">${myDay()}<div class="sec sec-green"><h3>${proj ? 'My Projects <span class="te">నా ప్రాజెక్టులు</span>' : 'My Departments <span class="te">నా విభాగాలు</span>'}</h3><div class="sgrid ${mine.length > 3 ? 'four' : ''}">${mine.join('')}</div></div>${later}
     <p class="note" style="text-align:center">Tap a tile to open it · తెరవడానికి నొక్కండి</p></div>`;
 };
 const vaBar = () => S.va ? `<div class="vabar"><span>👁 Viewing ${esc(S.va.name)}'s app – view only<small>This is what ${esc(S.va.name)} sees. Nothing can be saved here.</small></span><button data-act="vaexit">Exit</button></div>` : '';
@@ -293,6 +304,69 @@ function attCard() {
           ${o ? `<br>Out <b>${hm(o.at)}</b>${o.status === 'outside' ? ' <span class="pill warn">outside the office</span>' : ''}` : ''}</div>${o ? '' : `<button class="abtn" data-att="out">📷 Check out</button>`}</div>`}
     <button class="lnk" data-act="leave">🏖 Leave / permission · ${L2('సెలవు / అనుమతి', 'விடுப்பு / அனுமதி')}${A.leave_waiting ? ` <span class="pill warn">${A.leave_waiting} waiting</span>` : ''}${A.leave_news ? ` <span class="pill ok">${A.leave_news} answered</span>` : ''}<span style="margin-left:auto">›</span></button></div>`;
 }
+/* ---------- My day (Prem 19 Dec 7:14 am): like the School app's "My day – step by step", on the main screen of the five
+   (Suresh, Jawahar, Arul – Medical Camps Team; Agastian, Lokesh – Head Office): attendance, works, check out, leave, salary & advances.
+   More icons will come later. ---------- */
+const WCLOSED = ['Done', 'Cancelled', 'Closed'];
+const stp = (num, icon, name, te, sub, o = {}) => `<button class="sb ${o.on ? 'on' : ''} ${o.done ? 'done' : ''}" ${o.attrs || ''}><i>${IC(icon)}${num ? `<b class="num">${num}</b>` : ''}${o.badge ? `<em class="cnt">${o.badge}</em>` : ''}</i><span>${name}</span><small>${te}</small>${sub ? `<small class="sub">${sub}</small>` : ''}</button>`;
+function myDay() {
+  const A = S.att0; if (!staffView() || !A || !A.dept) return '';
+  const dn = ATT_DEPT[A.dept] || ['', '', ''], i = A.in, o = A.out, aw = A.away, full = aw && ABS_FULL.includes(aw.kind) && !i, W = S.myw, open = W ? W.filter(x => !WCLOSED.includes(x.status)).length : 0;
+  const ok = i && !['pending', 'rejected'].includes(i.status);
+  const t1 = full ? stp(1, 'clock', 'Attendance', L2('హాజరు', 'வருகை'), esc((ABS_T[aw.kind] || [aw.kind])[0]), {done: 1, attrs: 'data-act="attinfo"'})
+    : !i ? stp(1, 'clock', 'Attendance', L2('హాజరు', 'வருகை'), 'Check in', {on: 1, attrs: 'data-att="in"'})
+    : stp(1, 'clock', 'Attendance', L2('హాజరు', 'வருகை'), i.status === 'pending' ? 'Waiting for OK' : i.status === 'rejected' ? 'Not accepted' : hm(i.at) + (i.late ? ' · late' : ' ✓'), {done: ok, attrs: 'data-act="attinfo"'});
+  const t2 = stp(2, 'task', 'My works', L2('నా పనులు', 'என் வேலைகள்'), W ? (open ? open + ' to do' : 'Nothing now') : '', {on: !!(i && !o && open), badge: open, attrs: 'data-act="myworks"'});
+  const t3 = o ? stp(3, 'door', 'Check out', L2('బయటకు', 'வெளியேறு'), hm(o.at) + ' ✓', {done: 1, attrs: 'data-act="attinfo"'})
+    : stp(3, 'door', 'Check out', L2('బయటకు', 'வெளியேறு'), full ? '—' : i ? 'When you leave' : 'After check in', {on: !!(i && !open), attrs: i ? 'data-att="out"' : 'data-act="attinfo"'});
+  const t4 = stp(0, 'leave', 'Leave & permission', L2('సెలవు, అనుమతి', 'விடுப்பு, அனுமதி'), A.leave_waiting ? A.leave_waiting + ' waiting' : A.leave_news ? 'Answered' : 'Ask', {badge: A.leave_news || 0, attrs: 'data-act="leave"'});
+  const t5 = stp(0, 'rupee', 'Salary & advances', L2('జీతం & అడ్వాన్స్', 'சம்பளம் & முன்பணம்'), 'This month', {attrs: 'data-act="mymoney"'});
+  const note = full ? `<b>${esc((ABS_T[aw.kind] || [aw.kind])[0])}</b>${aw.reason ? ' – ' + esc(aw.reason) : ''}`
+    : !i ? `Tap <b>1 · Attendance</b> to check in.${A.duty ? ` On duty outside today: <b>${esc(A.duty)}</b>.` : ''}`
+    : `In <b>${hm(i.at)}</b>${i.late ? ' (late)' : ''} ${attStat(i)}${i.reason ? ' · ' + esc(i.reason) : ''}${o ? ` · Out <b>${hm(o.at)}</b>` : ''}`;
+  return `<div class="sec sec-green"><h3>My day <span class="te">${L2('నా రోజు', 'என் நாள்')} – step by step</span></h3><div class="sgrid">${t1}${t2}${t3}${t4}${t5}</div>
+    <p class="daynote">${note}<br><small>${esc(dn[0])} · ${esc(L2(dn[1], dn[2]))}</small></p></div>`;
+}
+// works from Sir in all their projects (the departments' Works lists)
+async function loadMyWorks() { const P = S.prj || []; if (!P.length) { S.myw = []; return; }
+  const R = await Promise.all(P.map(p => myRpc('dept_my', {p_dept: p.k}).catch(() => null)));
+  S.myw = R.flatMap((r, n) => (r && r.works || []).map(w => ({...w, dept: P[n].k}))); }
+const DEPTN = k => (DEPTS.find(x => x.k === k) || {name: k}).name;
+V.myworks = () => { const W = S.myw || [], open = W.filter(x => !WCLOSED.includes(x.status)), done = W.filter(x => WCLOSED.includes(x.status)), as = S.va ? '&as=' + S.va.id : '';
+  const row = x => `<div class="wl"><b>${esc(x.title)}</b> <span class="pill ${WCLOSED.includes(x.status) ? 'ok' : x.due && x.due < istToday() ? 'bad' : 'warn'}">${esc(x.status || 'To do')}</span>
+    <small>${esc(DEPTN(x.dept))}${x.due ? ' · by ' + dmy(x.due) : ''}${x.note ? ' · ' + esc(x.note) : ''}</small></div>`;
+  return `${vaBar()}<div class="bar"><button data-go="home">‹ Back</button><h1>My works<small>${L2('నా పనులు', 'என் வேலைகள்')} · ${esc((S.va || S.me).name)}</small></h1></div>${offline()}<div class="pad">
+    <div class="card"><h2>To do · చేయాల్సినవి ${open.length ? `<span class="pill warn">${open.length}</span>` : ''}</h2>${open.length ? open.map(row).join('') : '<p class="note" style="margin:0">No works from Sir now. · ఇప్పుడు పనులు లేవు.</p>'}</div>
+    ${done.length ? `<div class="card"><h2>Done · పూర్తయినవి</h2>${done.map(row).join('')}</div>` : ''}
+    <div class="card"><h2>Open a project</h2>${(S.prj || []).map(p => `<a class="lnk" href="${DEPT_URL + p.k + as}" data-pvbg="1">${esc(DEPTN(p.k))}<span style="margin-left:auto">›</span></a>`).join('')}</div></div>`; };
+// Salary & advances – this month only, as in the PVBG app ("only you and Sir see this")
+const PKD = {salary: ['👥', 'Salary', 'జీతం'], bata: ['🍽', 'Bata & allowance', 'బత్తా'], advance: ['👥', 'Advances', 'అడ్వాన్స్'], work: ['🏢', 'For work', 'పని ఖర్చు'], help: ['🔒', 'Help', 'సహాయం']};
+const SMK = {cylinder: 'From salary', price: 'From salary', advance: 'Advance – from salary', shortage: 'Cash difference', absent: 'Leave days', gift: 'Help', help_salary: 'Help with salary', cut: 'Adjusted in salary', repaid: 'Paid back'};
+const rs = n => '₹' + Number(n || 0).toLocaleString('en-IN', {maximumFractionDigits: 2});
+const monStart = () => istToday().slice(0, 8) + '01';
+const monName = () => new Intl.DateTimeFormat('en-IN', {month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata'}).format(new Date());
+async function openMyMoney() {
+  try {
+    const [m, items, pd] = await Promise.all(S.va
+      ? [rpc('staff_money_person', {p_kind: 'pvbg', p_id: S.va.id}).catch(() => null), rpc('staff_pay_statement', {p_staff: S.va.id, p_from: monStart(), p_to: istToday()}).then(x => (x.items || []).slice().reverse()).catch(() => []),
+         rpc('staff_pay_details_get', {p_kind: 'pvbg', p_id: S.va.id}).then(g => g && g.pd).catch(() => null)]
+      : [rpc('my_staff_money').catch(() => null), rpc('my_pay_month').catch(() => []), rpc('my_pay_details').catch(() => null)]);
+    S.mm = {m, items: items || [], pd};
+  } catch (e) { return toast(e.message); }
+  go('mymoney');
+}
+V.mymoney = () => { const {m, items, pd} = S.mm || {}, L = m ? (m.lines || []).filter(l => !l.cancelled && String(l.day) >= monStart()) : [], owes = m ? Number(m.owes) : 0, g = m && m.sir_gifts, gl = (g && g.lines) || [];
+  return `${vaBar()}<div class="bar"><button data-go="home">‹ Back</button><h1>Salary & advances<small>${L2('జీతం & అడ్వాన్స్', 'சம்பளம் & முன்பணம்')} · ${esc(monName())}</small></h1></div>${offline()}<div class="pad">
+    <div class="card"><h2>💰 ${esc(monName())} · ఈ నెల</h2>
+      ${owes > 0 ? `<div class="kv"><span>To adjust in salary · జీతంలో సర్దుబాటు</span><b>${rs(owes)}</b></div>` : ''}
+      ${items.length ? items.map(x => `<div class="wl" style="display:flex;gap:10px"><div style="flex:1">${(PKD[x.kind] || ['•'])[0]} ${esc(String(x.what || (PKD[x.kind] || ['', 'Payment'])[1]).replace(/^(Staff|Head Office Staff) › /, ''))}<small>${dmy(x.day)}${x.how ? ' · ' + esc(x.how) : ''}</small></div><span class="amt">${rs(x.amount)}</span></div>`).join('')
+        : '<p class="note" style="margin:6px 0 0">Nothing yet this month. · ఈ నెల ఇంకా ఏమీ లేదు.</p>'}
+      <p class="note">Only you and Sir see this page. If you have a question, ask Sir. · ప్రశ్న ఉంటే సార్‌ను అడగండి.</p></div>
+    ${gl.length ? `<div class="card"><h2>🎁 From Sir · సార్ నుండి</h2>${gl.map(x => `<div class="wl" style="display:flex;gap:10px"><div style="flex:1">${esc(x.purpose || x.note || 'Gift')}<small>${dmy(x.day)}${S.va && x.hidden ? ' · 🙈 hidden from this person' : ''}</small></div><span class="amt">${rs(x.amount)}</span></div>`).join('')}
+      <p class="note">From Sir’s own account – a gift, not from your salary. · సార్ సొంత ఖాతా నుండి – జీతం నుండి కాదు.</p></div>` : ''}
+    ${L.length ? `<div class="card"><h2>Advances & help · అడ్వాన్స్, సహాయం</h2>${L.map(x => `<div class="wl" style="display:flex;gap:10px"><div style="flex:1">${esc(x.note || SMK[x.kind] || x.kind)}<small>${dmy(x.day)}</small></div><span class="amt">${['cut', 'repaid'].includes(x.kind) ? '−' : x.kind === 'gift' ? '' : '+'}${rs(x.amount)}</span></div>`).join('')}</div>` : ''}
+    <div class="card"><h2>📲 My UPI ID · నా UPI</h2>${S.va ? `<p class="note" style="margin:0">${pd && pd.upi ? esc(pd.upi) : 'Not added yet.'}</p>`
+      : `<p class="note" style="margin-top:0">Sir pays you straight to this UPI ID. Only you and Sir see it.</p><input id="myupi" value="${esc((pd && pd.upi) || '')}" placeholder="98xxxxxxxx@ybl" autocomplete="off" inputmode="email"><div id="upierr" class="err"></div><button class="btn gold" data-act="savemyupi">Save · సేవ్</button>`}</div></div>`; };
 const logIssue = (what, err) => { try { rpc('app_issue_log', {p_app: 'prs-one', p_what: what, p_err: String(err || '').slice(0, 300), p_ua: (navigator.userAgent || '').slice(0, 250)}).catch(() => {}); } catch (e) {} };
 const whereAmI = () => new Promise((ok, bad) => { if (!navigator.geolocation) return bad(new Error('This phone cannot give its location.'));
   const no = e => bad(new Error(e.code === 1 ? 'Location is blocked. Allow Location for this app (Chrome ⋮ → Settings → Site settings → Location) and try again.' : 'Could not find the location. Turn on Location, go near a door or window, and try again.'));
@@ -482,6 +556,7 @@ async function startVa(id) {
   S.va = p;
   const [pj, at] = await Promise.all([myRpc('my_projects').catch(() => []), myRpc('my_att_today').catch(() => null)]);
   S.prj = Array.isArray(pj) ? pj : []; S.att0 = at && at.dept ? at : null;
+  if (S.att0) await loadMyWorks().catch(() => { S.myw = []; });
 }
 // the phone camera closed the app while taking the check-in photo: open the check-in again
 function attReopen() { const p = store.get('prs_attp', null); if (!p) return; store.del('prs_attp');
@@ -533,6 +608,13 @@ document.addEventListener('click', async ev => {
       session = null; store.del('pvbg_session'); S.me = null; S.pinTyped = null; S.va = null; S.att0 = null; S.prj = []; return go('pick', true); }
     case 'vaexit': S.va = null; S.prj = []; S.att0 = null; try { history.replaceState(null, '', location.pathname); } catch (e) {} go('home', true); return loadCounts();
     case 'leave': return openLeave();
+    case 'myworks': if (!S.myw) { t.disabled = true; await loadMyWorks().catch(() => { S.myw = []; }); } return go('myworks');
+    case 'mymoney': t.disabled = true; await openMyMoney(); t.disabled = false; return;
+    case 'attinfo': { const A = S.att0 || {}, i = A.in, o = A.out; return toast(o ? `Checked out at ${hm(o.at)}` : i ? `Checked in at ${hm(i.at)}${i.status === 'pending' ? ' – waiting for Sir’s OK' : ''}` : A.away ? (ABS_T[A.away.kind] || [A.away.kind])[0] : 'Check in first.'); }
+    case 'savemyupi': { if (S.va) return toast('View only.'); const u = (($('#myupi') || {}).value || '').trim(), e = m => { const x = $('#upierr'); if (x) x.textContent = m; };
+      if (!u) return e('Type your UPI ID.'); t.disabled = true;
+      try { const o = await rpc('my_pay_details').catch(() => null) || {}; await rpc('my_pay_details_set', {p_upi: u, p_acc_name: o.acc_name || null, p_acc_no: null, p_ifsc: o.ifsc || null, p_bank: o.bank || null}); toast('Saved ✓'); S.mm.pd = {...(S.mm.pd || {}), upi: u}; render(true); }
+      catch (x) { t.disabled = false; e(x.message); } return; }
     case 'attback': { const a = S.att; attStop(); S.att = null; store.del('prs_attp'); return go('home', true); }
     case 'lvsend': { if (S.va) return toast('View only – nothing can be saved here.');
       keepLeave(); const f = S.form, k = f.lvk || 'leave', from = f.lvf || istToday(), to = k === 'leave_days' ? (f.lvt || '') : from, reason = String(f.lvr || '').trim(), note = String(f.lvn || '').trim();
@@ -552,7 +634,7 @@ document.addEventListener('click', async ev => {
   }
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (session && Date.now() - store.get('pvbg_active', 0) > LOCK_MIN * 60000) return start(); if (S.view === 'home' && isOwner() && !S.va) loadCounts();
-  if (S.view === 'home' && S.att0 && !S.va) rpc('my_att_today').then(a => { if (a && a.dept) { S.att0 = a; if (S.view === 'home') render(true); } }).catch(() => {}); });
+  if (S.view === 'home' && S.att0 && !S.va) Promise.all([rpc('my_att_today').then(a => { if (a && a.dept) S.att0 = a; }).catch(() => {}), loadMyWorks().catch(() => {})]).then(() => { if (S.view === 'home') render(true); }); });
 window.addEventListener('pageshow', e => { if (e.persisted && S.view === 'home' && isOwner()) loadCounts(); });
 window.addEventListener('online', () => S.view === 'home' && render());
 window.addEventListener('offline', () => S.view === 'home' && render());
