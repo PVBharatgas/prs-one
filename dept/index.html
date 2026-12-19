@@ -559,12 +559,24 @@ V.tp = () => { const t = teamBy(S.tpId); if (!t) return bar('Staff', DEP.name) +
       <div class="kv"><span>Also in Bharatgas</span><b>${esc((t.roles || []).map(r => ROLE[r] || r).join(', ') || '–')}${t.work_place ? '<br><small>' + esc(t.work_place) + '</small>' : ''}</b></div>
       ${(t.perms || []).includes('people') ? `<div class="kv"><span>Can add</span><b>${esc((pplT ? pplT()[0] : 'people'))}</b></div>` : ''}
       <div class="kv"><span>App login</span><b>${t.login ? (t.new_pin ? 'Yes – PIN not changed yet' : 'Yes') : 'Not yet'}</b></div></div>
+    <div class="card"><h2>Works here · పనులు${open.length ? ` <span class="bd a">${open.length} open</span>` : ''}</h2>
+      ${w.length ? w.map(i => ln(`data-act="open" data-l="works" data-id="${i.id}"`, i.title, [i.due && 'by ' + dmy(i.due)], badge(i.status || 'To do'), CLOSED.includes(i.status))).join('') : '<p class="note" style="margin:0">No works given yet.</p>'}
+      ${DEP.lists.includes('works') ? `<button class="btn" data-act="new" data-l="works" data-p="${t.id}" style="margin-top:10px">＋ Give a work · పని ఇవ్వండి</button>` : ''}</div>
+    ${tpProjects(t)}
     ${t.home ? dlk('data-act="att"', 'clock', 'Attendance', 'Today, leave, the month') + dlk(`data-act="salp" data-id="${t.id}"`, 'rupee', 'Salary & advances', Number(t.owes) ? 'To adjust ' + rs(t.owes) : 'Advances, help, adjustments') : ''}
     ${dla('../?as=' + t.id, 'eye', 'See ' + t.name + '’s app', 'What ' + t.name + ' sees – view only')}
-    ${dla(PVBG + '?staff=' + t.id, 'key', 'Login, PIN & Bharatgas work', 'PVBG › staff page – roles, godowns, projects, attendance team')}
-    <div class="card" style="margin-top:12px"><h2>Works here · పనులు${open.length ? ` <span class="bd a">${open.length} open</span>` : ''}</h2>
-      ${w.length ? w.map(i => ln(`data-act="open" data-l="works" data-id="${i.id}"`, i.title, [i.due && 'by ' + dmy(i.due)], badge(i.status || 'To do'), CLOSED.includes(i.status))).join('') : '<p class="note" style="margin:0">No works given yet.</p>'}
-      ${DEP.lists.includes('works') ? `<button class="lnkb" data-act="new" data-l="works" data-p="${t.id}">+ Give a work</button>` : ''}</div></div>`; };
+    ${dla(PVBG + '?staff=' + t.id, 'key', 'Login, PIN & Bharatgas work', 'PVBG › staff page – roles, godowns, permissions')}</div>`; };
+// Prem 19 Dec 8:40 am: the "PRs One projects" part of the PVBG staff page, here too – to check and change a person's projects and team any time
+const TP_PRJ = ['medical', 'social', 'office', 'nyss'];
+const TP_PPL = {social: 'Adds social workers', office: 'Adds Head Office staff', medical: 'Adds medical team'};
+const tpProjects = t => { const P = t.projects || [], ppl = P.filter(k => TP_PPL[k]);
+  return `<div class="card"><h2>PRs One projects · ప్రాజెక్టులు</h2>
+    <div class="seg">${TP_PRJ.map(k => `<button class="${P.includes(k) ? 'on' : ''}" data-act="tpprj" data-k="${k}">${P.includes(k) ? '✓ ' : ''}${esc(PRJN[k])}</button>`).join('')}</div>
+    <p class="hintx" style="margin-top:-4px">Their app opens on “My Projects” with these tiles (and Bharatgas). Tap to add or take away – saved at once.</p>
+    ${ppl.length ? `<div class="seg">${ppl.map(k => `<button class="${(t.pp || {})[k] ? 'on' : ''}" data-act="tpperm" data-k="${k}">✍️ ${TP_PPL[k]}</button>`).join('')}</div>` : ''}
+    <h2 style="margin-top:10px">🕘 Attendance in · హాజరు</h2>
+    <div class="seg">${[['', 'Bharatgas'], ['medical', 'Medical Camps Team'], ['office', 'Head Office']].map(([k, n]) => `<button class="${(t.att_dept || '') === k ? 'on' : ''}" data-act="tpatt" data-k="${k}">${n}</button>`).join('')}</div>
+    <p class="hintx" style="margin-top:-4px">The team where they check in, and where their salary & advances and staff details are kept.</p></div>`; };
 // Salary & advances of the team (the same lines as PVBG had: advances, help, cash difference, leave days, adjusted, paid back)
 const SM_KIND = {cylinder: 'From salary', price: 'From salary', advance: 'Advance', shortage: 'Cash difference', absent: 'Leave days', gift: 'Help', help_salary: 'Help with salary', cut: 'Adjusted in salary', repaid: 'Paid back'};
 const SM_MINUS = ['cut', 'repaid'];
@@ -813,6 +825,17 @@ document.addEventListener('click', async ev => {
       if (d.to === 'lv') { const c = $('#lvcard'); if (c) c.scrollIntoView({block: 'start'}); } return; }
     // People of the team
     case 'tpopen': await loadTeam(); return go('tp', {tpId: d.id});
+    case 'tpprj': case 'tpperm': case 'tpatt': { const id = S.tpId, x = teamBy(id); if (!x) return;
+      t.disabled = true;
+      try {
+        if (d.act === 'tpprj') await rpc('staff_project_set', {p_staff: id, p_project: d.k, p_on: !(x.projects || []).includes(d.k), p_role: null});
+        else if (d.act === 'tpperm') await rpc('staff_project_perm', {p_staff: id, p_project: d.k, p_perm: 'people', p_on: !(x.pp || {})[d.k]});
+        else { if ((x.att_dept || '') === d.k) { t.disabled = false; return; } await rpc('staff_att_dept_set', {p_staff: id, p_dept: d.k || null}); }
+        await Promise.all([loadTeam(), reload().catch(() => {})]);
+        toast('Saved ✓');
+        if (!teamBy(id)) { toast(x.name + ' is not in ' + DEP.name + ' now'); return back(); }
+        render(true);
+      } catch (e) { t.disabled = false; toast(e.message); } return; }
     case 'sal': t.disabled = true; await loadTeam(); return go('sal');
     case 'salp': { t.disabled = true; try { S.sm = await rpc('staff_money_person', {p_kind: 'pvbg', p_id: d.id}); } catch (e) { t.disabled = false; return toast(e.message); } S.smf = {}; S.smx = null; S.salchg = false; S.smId = d.id; return go('salp'); }
     case 'smk': { const f = S.smf; ['a', 'd', 'n'].forEach(k => { const e = $('#' + {a: 'smamt', d: 'smday', n: 'smnote'}[k]); if (e) f[k] = e.value; }); f.k = d.v; return render(true); }
