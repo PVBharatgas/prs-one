@@ -94,6 +94,17 @@ textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid #b
 .sb i{position:relative}.sb .num{position:absolute;top:-5px;left:-5px;width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid var(--hd);color:var(--hd);font-size:12px;font-weight:800;font-style:normal;display:grid;place-items:center;line-height:1}
 .sb .cnt{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font-size:11px;font-weight:800;font-style:normal;display:grid;place-items:center;padding:0 5px}
 .sb.on i{background:var(--gold)!important;box-shadow:0 0 0 4px #fdf0c2,inset 0 0 0 1.5px var(--gl)}.sb.done i{background:#e2f4e8!important}.sb small.sub{color:var(--hd);font-weight:700;font-size:13px}
+.sa-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}.sa-sum div{background:#fff;border:1px solid #ead9b0;border-radius:12px;padding:8px 10px}.sa-sum small{display:block;color:var(--mute);font-size:12px}.sa-sum b{font-size:18px}
+.sa-sum b.bad{color:var(--red)}.sa-sum b.warn{color:#8a5a00}
+.jump{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;margin:0 -2px}.jump button{flex:none;border:1px solid #d9c38a;background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:700;color:var(--hd);min-height:38px;white-space:nowrap}
+.jump button b{background:#f3ead2;border-radius:999px;padding:0 6px;margin-left:4px;font-size:12px}
+.fil{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.fil button{border:1px solid #b9c3d6;background:#fff;border-radius:999px;padding:6px 11px;font:inherit;font-size:13px;min-height:36px;color:var(--ink)}.fil button.on{background:var(--hd);color:#fff;border-color:var(--hd)}
+.dep{scroll-margin-top:70px;padding:12px 10px!important}.dep h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 2px 8px}.dep h2 small{font-weight:400;color:var(--mute);font-size:13px}.dep h2 a{margin-left:auto;font-size:14px;color:var(--hd);font-weight:700;text-decoration:none;padding:4px 2px}
+table.st{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}.st th{font-size:11.5px;color:var(--mute);font-weight:700;text-align:left;padding:4px 4px;border-bottom:1.5px solid #ead9b0}
+.st td{padding:8px 4px;border-bottom:1px solid #f0e4c4;vertical-align:top;overflow-wrap:anywhere}.st tr:last-child td{border-bottom:0}.st tr[data-href]{cursor:pointer}.st tr[data-href]:active td{background:#f6ecd3}
+.st .pill{white-space:normal;line-height:1.25;padding:2px 7px}.st td small{display:block;color:var(--mute);font-size:11.5px;line-height:1.3;margin-top:2px}.st .r{text-align:right}.st th.r{text-align:right}.st td b{font-weight:700}
+.st col.c1{width:34%}.st col.c2{width:24%}.st col.c3{width:22%}.st col.c4{width:20%}
+.topbtn{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:20;border:0;border-radius:999px;background:var(--hd);color:#fff;font:inherit;font-weight:700;padding:12px 16px;box-shadow:0 4px 14px rgba(0,0,0,.25);min-height:48px}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #ead9b0;font-size:15px}.kv span{color:var(--mute)}
 .daynote{margin:6px 4px 0;font-size:14px;color:var(--mute);line-height:1.45}.daynote b{color:var(--ink)}
 .wl{padding:10px 0;border-bottom:1px solid #ead9b0}.wl:last-child{border-bottom:0}.wl small{display:block;color:var(--mute);font-size:13px}
@@ -258,6 +269,7 @@ V.home = () => {
   if (proj) S.prj.map(p => DEPTS.find(x => x.k === p.k)).filter(Boolean).forEach(x => mine.push(tile('t-dept t-' + x.k, DEPT_URL + x.k + (as ? '&' + as : ''), 'icon-' + x.icon + '.png', x.k === 'medical' ? 'Medical Camps' : x.name, x.te, '')));
   if (S.helper) mine.push(tile('t-acc', ACCOUNT_URL, 'icon-prs-account.png', 'Sir’s expenses', 'సార్ ఖర్చులు', 'Enter only · నమోదు'));
   if (isOwner() && !S.va) mine.push(tile('t-home', HOME_URL, 'icon-joyful-home.png', 'PV Girls Home', 'బాలికల గృహం', 'Staff · సిబ్బంది'), tile('t-school', SCHOOL_URL, 'icon-pv-schools.png', 'PV Schools', 'పీవీ పాఠశాలలు', 'Attendance · హాజరు'), tile('t-acc', ACCOUNT_URL, 'icon-prs-account.png', 'PRs Account', 'PRs ఖాతా', 'Income · Payments'),
+    tile('t-staff', 'staffall', 'icon-staff.png', 'All Staff', 'సిబ్బంది', staffSub()),
     ...DEPTS.map(x => tile('t-dept t-' + x.k, DEPT_URL + x.k, 'icon-' + x.icon + '.png', x.name, x.te, attSub(x.k) + deptSub(x.k))));
   const later = '';
   return `${vaBar()}<div class="hero hw"><div class="hrow"><div class="hl"><img src="prs-192.png" alt=""></div>
@@ -367,6 +379,58 @@ V.mymoney = () => { const {m, items, pd} = S.mm || {}, L = m ? (m.lines || []).f
     ${L.length ? `<div class="card"><h2>Advances & help · అడ్వాన్స్, సహాయం</h2>${L.map(x => `<div class="wl" style="display:flex;gap:10px"><div style="flex:1">${esc(x.note || SMK[x.kind] || x.kind)}<small>${dmy(x.day)}</small></div><span class="amt">${['cut', 'repaid'].includes(x.kind) ? '−' : x.kind === 'gift' ? '' : '+'}${rs(x.amount)}</span></div>`).join('')}</div>` : ''}
     <div class="card"><h2>📲 My UPI ID · నా UPI</h2>${S.va ? `<p class="note" style="margin:0">${pd && pd.upi ? esc(pd.upi) : 'Not added yet.'}</p>`
       : `<p class="note" style="margin-top:0">Sir pays you straight to this UPI ID. Only you and Sir see it.</p><input id="myupi" value="${esc((pd && pd.upi) || '')}" placeholder="98xxxxxxxx@ybl" autocomplete="off" inputmode="email"><div id="upierr" class="err"></div><button class="btn gold" data-act="savemyupi">Save · సేవ్</button>`}</div></div>`; };
+/* ---------- All Staff (Prem 19 Dec 9:19 am): every department's staff in one place – name | attendance today | today's work | salary,
+   under each department's name, with jump buttons to each department, a link into it, and a Top button. Only Sir. ---------- */
+const SA_SECS = [['pvbg', 'Bharatgas', 'భారత్‌గ్యాస్', PVBG_URL], ['office', 'Head Office', 'ప్రధాన కార్యాలయం', DEPT_URL + 'office'], ['medical', 'Medical Camps Team', 'వైద్య శిబిరాల బృందం', DEPT_URL + 'medical'],
+  ['social', 'Social Workers', 'సామాజిక కార్యకర్తలు', DEPT_URL + 'social'], ['nyss', 'NYSS', 'సేవా సంఘం', DEPT_URL + 'nyss'], ['school', 'PV Schools', 'పీవీ పాఠశాలలు', SCHOOL_URL], ['home', 'PV Girls Home', 'బాలికల గృహం', HOME_URL],
+  ['higher', 'Higher Education', 'ఉన్నత విద్య', DEPT_URL + 'higher'], ['pvfamily', 'PV Family', 'పీవీ కుటుంబం', DEPT_URL + 'pvfamily'], ['pmn', 'PMN', '', DEPT_URL + 'pmn'], ['finance', 'Finance', 'ఆర్థికం', DEPT_URL + 'finance']];
+const SA_ROLE = {commercial: 'Commercial', branch_incharge: 'In-charge', staff: 'Office', godown: 'Godown', delivery: 'Delivery', tirupati: 'Tirupati', desk: 'Desk', accounts: 'Accounts'};
+const SA_AWAY = {leave: 'Leave', absent_informed: 'Absent (told)', absent_uninformed: 'Absent', half_day: '½ day', permission: 'Permission', absent: 'Absent', on_duty: 'On duty'};
+const SA_FIL = [['all', 'All'], ['notin', 'Not in'], ['late', 'Late'], ['wait', 'Waiting OK'], ['leave', 'Leave'], ['work', 'Has work']];
+// attendance today → [text, pill class, state]
+function saAtt(p) {
+  if (p.noapp) return ['No app', '', 'noapp'];
+  const i = p.in && typeof p.in === 'object' ? p.in : null;
+  if (i) { if (i.status === 'pending') return ['⏳ ' + hm(i.at), 'warn', 'wait']; if (i.status === 'rejected') return ['✗ Not OK', 'bad', 'notin'];
+    return [hm(i.at) + (i.late ? ' late' : ' ✓'), i.late ? 'warn' : 'ok', i.late ? 'late' : 'in']; }
+  if (p.away && ['leave', 'absent_informed', 'absent_uninformed', 'absent', 'on_duty'].includes(p.away)) return [SA_AWAY[p.away] || 'Leave', '', p.away === 'on_duty' ? 'in' : 'leave'];
+  if (p.duty) return ['On duty', 'ok', 'in'];
+  return ['Not in', 'bad', 'notin'];
+}
+const saLink = p => p.kind === 'pvbg' ? (p.sec === 'pvbg' ? PVBG_URL + '?staff=' + p.id : DEPT_URL + p.sec + '&tp=' + p.id) : p.kind === 'sec' ? (p.sec === 'school' ? SCHOOL_URL : HOME_URL) : DEPT_URL + p.sec;
+const saJob = p => p.kind === 'pvbg' ? [(p.roles || []).map(r => SA_ROLE[r] || r).join(', '), p.sec === 'pvbg' ? p.place : ''].filter(Boolean).join(' · ') : [p.job, p.place].filter(Boolean).join(' · ');
+const staffSub = () => { const P = (S.sa && S.sa.people) || []; if (!P.length) return 'Attendance · Works';
+  const a = P.filter(p => !p.noapp), n = a.filter(p => ['in', 'late', 'wait'].includes(saAtt(p)[2])).length; return `<small>🕘 ${n} of ${a.length} in today</small>`; };
+async function openStaff() { try { S.sa = await rpc('all_staff_today'); } catch (e) { return toast(e.message); } S.saf = S.saf || 'all'; S.saq = ''; go('staffall'); }
+function saList() {
+  const P = (S.sa && S.sa.people) || [], q = String(S.saq || '').trim().toLowerCase(), f = S.saf || 'all', hide = store.get('prs_hide_sal', false);
+  const keep = p => (!q || p.name.toLowerCase().includes(q)) && (f === 'all' || (f === 'work' ? (p.works || {}).open > 0 : f === 'leave' ? saAtt(p)[2] === 'leave' || p.leave_wait > 0 : saAtt(p)[2] === f));
+  const row = p => { const [at, cls] = saAtt(p), w = p.works || {}, out = p.out ? '<small>out ' + hm(p.out) + '</small>' : '';
+    return `<tr data-href="${saLink(p)}"><td><b>${esc(p.name)}</b><small>${esc(saJob(p))}</small></td>
+      <td>${cls ? `<span class="pill ${cls}">${esc(at)}</span>` : `<span class="pill">${esc(at)}</span>`}${out}${p.leave_wait ? '<small style="color:#8a5a00">leave asked</small>' : ''}</td>
+      <td>${w.open ? `<b>${w.open}</b> open${w.due ? ` · <b style="color:var(--red)">${w.due} due</b>` : ''}<small>${esc(w.first || '')}</small>` : '<span style="color:var(--mute)">—</span>'}</td>
+      <td class="r">${p.salary ? (hide ? '••••' : rs(p.salary)) : '<span style="color:var(--mute)">—</span>'}${!hide && Number(p.owes) > 0 ? `<small>adv ${rs(p.owes)}</small>` : ''}</td></tr>`; };
+  const secs = SA_SECS.map(([k, name, te, href]) => { const all = P.filter(p => p.sec === k), L = all.filter(keep); return {k, name, te, href, all, L}; });
+  const shown = secs.filter(s => s.L.length), empty = secs.filter(s => !s.all.length);
+  return (shown.length ? shown.map(s => { const a = s.all.filter(p => !p.noapp), n = a.filter(p => ['in', 'late', 'wait'].includes(saAtt(p)[2])).length, sal = s.all.reduce((x, p) => x + Number(p.salary || 0), 0);
+    return `<div class="card dep" id="sa-${s.k}"><h2>${esc(s.name)} <small>${s.te ? esc(s.te) + ' · ' : ''}${s.all.length} staff${a.length ? ` · ${n} of ${a.length} in` : ''}${sal && !hide ? ' · ' + rs(sal) + ' a month' : ''}</small><a href="${s.href}" data-pvbg="1">Open ›</a></h2>
+      <table class="st"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"></colgroup><thead><tr><th>Staff</th><th>Attendance</th><th>Today's work</th><th class="r">Salary</th></tr></thead><tbody>${s.L.map(row).join('')}</tbody></table></div>`; }).join('')
+    : '<div class="card"><p class="note" style="margin:0">Nobody matches. Tap “All”.</p></div>')
+    + (empty.length && f === 'all' && !q ? `<div class="card"><h2>No staff added yet</h2><div class="jump" style="flex-wrap:wrap">${empty.map(s => `<a class="lnk" href="${s.href}" data-pvbg="1" style="border:0;margin:0;padding:6px 0">${esc(s.name)} › add staff</a>`).join('')}</div></div>` : '');
+}
+V.staffall = () => { const A = S.sa || {}, P = A.people || [], app = P.filter(p => !p.noapp), st = app.map(p => saAtt(p)[2]), hide = store.get('prs_hide_sal', false), f = S.saf || 'all';
+  const c = k => st.filter(x => x === k).length, inN = c('in') + c('late') + c('wait'), sal = P.reduce((x, p) => x + Number(p.salary || 0), 0), works = P.reduce((x, p) => x + ((p.works || {}).open || 0), 0);
+  const secs = SA_SECS.map(([k, name]) => ({k, name, n: P.filter(p => p.sec === k).length})).filter(s => s.n);
+  return `<div class="bar"><button data-go="home">‹ Back</button><h1>All Staff<small>అందరు సిబ్బంది · ${esc(todayText())} · ${esc(hm(new Date().toISOString()))}</small></h1><button data-act="sahide" aria-label="${hide ? 'Show' : 'Hide'} salaries" style="margin-left:auto">${hide ? '👁 ₹' : '🙈 ₹'}</button></div>${offline()}<div class="pad">
+    <div class="sa-sum"><div><small>Staff</small><b>${P.length}</b></div><div><small>In today</small><b>${inN} <span style="font-size:13px;color:var(--mute)">of ${app.length}</span></b></div><div><small>Not in</small><b class="${c('notin') ? 'bad' : ''}">${c('notin')}</b></div>
+      <div><small>Late</small><b class="${c('late') ? 'warn' : ''}">${c('late')}</b></div><div><small>Leave</small><b>${c('leave')}</b></div><div><small>Works open</small><b>${works}</b></div></div>
+    ${hide ? '' : `<p class="note" style="margin:-4px 2px 10px">Salaries: <b>${rs(sal)}</b> a month (all departments). Tap 🙈 ₹ to hide amounts before showing this screen to anyone.</p>`}
+    <div class="jump">${secs.map(s => `<button data-jump="${s.k}">${esc(s.name)}<b>${s.n}</b></button>`).join('')}</div>
+    <div class="fil">${SA_FIL.map(([k, n]) => `<button class="${f === k ? 'on' : ''}" data-saf="${k}">${n}</button>`).join('')}</div>
+    <input id="saq" placeholder="Search a name · పేరు వెతకండి" value="${esc(S.saq || '')}" autocomplete="off" style="margin-bottom:12px">
+    <div id="salist">${saList()}</div>
+    <p class="note" style="text-align:center">Tap a name to open that person's page. Only you see this page.</p></div>
+    <button class="topbtn" data-act="satop" aria-label="Back to top">⬆ Top</button>`; };
 const logIssue = (what, err) => { try { rpc('app_issue_log', {p_app: 'prs-one', p_what: what, p_err: String(err || '').slice(0, 300), p_ua: (navigator.userAgent || '').slice(0, 250)}).catch(() => {}); } catch (e) {} };
 const whereAmI = () => new Promise((ok, bad) => { if (!navigator.geolocation) return bad(new Error('This phone cannot give its location.'));
   const no = e => bad(new Error(e.code === 1 ? 'Location is blocked. Allow Location for this app (Chrome ⋮ → Settings → Site settings → Location) and try again.' : 'Could not find the location. Turn on Location, go near a door or window, and try again.'));
@@ -527,6 +591,7 @@ function go(view, replace) {
 }
 window.addEventListener('popstate', () => { if (S.me && S.view !== 'home') { attStop(); S.att = null; S.view = 'home'; render(); } });
 function wire() {
+  const sq = $('#saq'); if (sq) sq.oninput = () => { S.saq = sq.value; const l = $('#salist'); if (l) l.innerHTML = saList(); };
   const v = $('#vid'); if (v && S.camStream) { v.srcObject = S.camStream; v.play().catch(() => {}); }
   const cam = $('#cam'); if (cam) cam.onchange = () => attPhoneFile(cam.files && cam.files[0]);
   const i = $('#pin'); if (i) {
@@ -564,7 +629,7 @@ function attReopen() { const p = store.get('prs_attp', null); if (!p) return; st
     startAtt(p.kind, 'The phone closed the app while taking the photo. Please take it again here – the camera inside the app is better. · ఫోటో మళ్ళీ తీయండి.'); }
 // the counts under the department tiles (only Prem)
 async function loadCounts() {
-  try { const [dc, ac] = await Promise.all([rpc('dept_counts'), rpc('dept_att_counts').catch(() => null)]); S.dc = dc; S.ac = ac; if (S.view === 'home') render(true); } catch (e) {}
+  try { const [dc, ac, sa] = await Promise.all([rpc('dept_counts'), rpc('dept_att_counts').catch(() => null), rpc('all_staff_today').catch(() => null)]); S.dc = dc; S.ac = ac; if (sa) S.sa = sa; if (S.view === 'home') render(true); } catch (e) {}
 }
 async function start() {
   const last = store.get('pvbg_active', 0);
@@ -576,11 +641,15 @@ async function start() {
 /* ---------- taps ---------- */
 document.addEventListener('click', async ev => {
   const a = ev.target.closest('a[data-pvbg]'); if (a) { touch(); if (/pvbg-app/.test(a.getAttribute('href') || '')) try { sessionStorage.setItem('prs_pick', '1'); } catch (e) {} return; }   // PVBG opens with the same login (and stays there – My Projects was seen)
+  const tr = ev.target.closest('tr[data-href]'); if (tr) { touch(); location.href = tr.dataset.href; return; }
   const t = ev.target.closest('button'); if (!t) return; touch();
   const d = t.dataset, err = m => { const e = $('#loginerr'); if (e) e.textContent = m; else toast(m); };
   if (d.person) { S.form = {mobile: d.person}; return go('pin'); }
   // attendance and leave (staff whose attendance is in PRs One)
   if (d.att) return startAtt(d.att);
+  if (d.go === 'staffall') { t.disabled = true; await openStaff(); t.disabled = false; return; }
+  if (d.jump) { const e = $('#sa-' + d.jump); if (e) e.scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
+  if (d.saf) { S.saf = d.saf; document.querySelectorAll('[data-saf]').forEach(b => b.classList.toggle('on', b.dataset.saf === d.saf)); const l = $('#salist'); if (l) l.innerHTML = saList(); return; }
   if (d.attx) { const a = S.att; if (!a) return;
     if (d.attx === 'snap') return attSnap();
     if (d.attx === 'again') { a.blob = null; a.photo = null; a.path = null; return attCam(); }
@@ -608,6 +677,8 @@ document.addEventListener('click', async ev => {
       session = null; store.del('pvbg_session'); S.me = null; S.pinTyped = null; S.va = null; S.att0 = null; S.prj = []; return go('pick', true); }
     case 'vaexit': S.va = null; S.prj = []; S.att0 = null; try { history.replaceState(null, '', location.pathname); } catch (e) {} go('home', true); return loadCounts();
     case 'leave': return openLeave();
+    case 'satop': return window.scrollTo({top: 0, behavior: 'smooth'});
+    case 'sahide': store.set('prs_hide_sal', !store.get('prs_hide_sal', false)); return render(true);
     case 'myworks': if (!S.myw) { t.disabled = true; await loadMyWorks().catch(() => { S.myw = []; }); } return go('myworks');
     case 'mymoney': t.disabled = true; await openMyMoney(); t.disabled = false; return;
     case 'attinfo': { const A = S.att0 || {}, i = A.in, o = A.out; return toast(o ? `Checked out at ${hm(o.at)}` : i ? `Checked in at ${hm(i.at)}${i.status === 'pending' ? ' – waiting for Sir’s OK' : ''}` : A.away ? (ABS_T[A.away.kind] || [A.away.kind])[0] : 'Check in first.'); }

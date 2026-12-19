@@ -921,7 +921,9 @@ async function start() {
     if (/^[0-9a-f-]{36}$/.test(as || '')) { try { S.mine = await rpc('view_as', {p_staff: as, p_fn: 'dept_my', p_args: {p_dept: DK}}); S.va = {id: as, name: S.mine.name}; S.G = null; S.view = 'mine'; return render(); }
       catch (e) { toast(e.message); } }
     await Promise.all([HAS_ATT ? loadAtt().catch(() => { S.A = null; }) : null, loadTeam()]);
-    S.view = 'home'; render(); try { history.replaceState({n: 0}, ''); } catch (e) {} }
+    S.view = 'home'; render(); try { history.replaceState({n: 0}, ''); } catch (e) {}
+    // Sir came from PRs One › All Staff (a name was tapped): open that person's page; Back comes to this department
+    const tp = new URLSearchParams(location.search).get('tp'); if (/^[0-9a-f-]{36}$/.test(tp || '') && teamBy(tp)) go('tp', {tpId: tp}); }
   catch (e) { if (/main office|owner|Only/i.test(e.message)) {
       // not Sir: is this project given to this staff member?
       try { S.mine = await rpc('dept_my', {p_dept: DK}); touch(); S.back = []; S.view = 'mine'; return render(); } catch (e2) { S.view = 'no'; return render(); } }
