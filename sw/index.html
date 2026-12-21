@@ -109,6 +109,21 @@ table.attm{width:100%;border-collapse:collapse;font-size:14px}.attm th,.attm td{
 .pbtn:active{background:#e7f6ec}
 .pdone{font-size:12.5px;color:var(--ok);font-weight:700;line-height:1.3}.pdone small{display:block;color:var(--mute);font-weight:400}
 .undo{background:none;border:0;color:var(--red);font:inherit;font-size:12.5px;font-weight:700;padding:4px 0;min-height:32px}
+.pr.gone{background:#eef2f8}.pr.gone.dup{background:linear-gradient(90deg,#eef2f8 70%,#fff4d6)}
+.pbtn.out{border-color:#2f5fa8;color:#2f5fa8}.pbtn.out:active{background:#eef2f8}
+.pdone span{display:block}.pdone .o{color:#2f5fa8}
+em.late{display:inline-block;font-style:normal;font-size:11.5px;font-weight:800;color:#fff;background:var(--red);border-radius:6px;padding:1px 6px;margin:2px 0}
+.phb{background:none;border:0;color:var(--hd);font:inherit;font-size:12.5px;font-weight:700;padding:4px 0;min-height:32px;display:block;margin-left:auto}
+.tline{background:#fff;border:1.5px solid var(--gl);border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:14px;line-height:1.45}
+.vbox{background:#000;border-radius:14px;overflow:hidden;aspect-ratio:3/4;max-height:56vh;margin:6px auto 10px;display:flex;align-items:center;justify-content:center}
+.vbox video{width:100%;height:100%;object-fit:cover}
+img.shot{display:block;width:100%;max-height:56vh;object-fit:contain;border-radius:14px;background:#000;margin:6px 0 10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two .btn{margin-top:0}
+.who b{display:block;font-size:19px}.who small{color:var(--mute)}
+.tnow{font-size:15px;margin:10px 0 4px}
+label.lnkc{display:block;text-align:center;color:var(--hd);font-weight:700;padding:10px 0;cursor:pointer;margin:0}
+.phv img{display:block;width:100%;border-radius:12px;margin:6px 0 4px;background:#eee;min-height:120px}
+.mtimes{display:flex;gap:6px;align-items:flex-end;margin-top:6px}.mtimes div{flex:1}.mtimes label{font-size:12px;margin:0}.mtimes input{min-height:40px;padding:6px}
 .fix{background:none;border:0;color:var(--hd);font:inherit;font-size:12.5px;font-weight:700;padding:2px 0;text-decoration:underline}
 .sticky{position:sticky;top:64px;z-index:4;background:#fff;padding:8px 0 6px}
 .big{font-size:28px;font-weight:800;line-height:1.1}
@@ -192,6 +207,55 @@ function getPos() {
   return posAsk;
 }
 
+/* ---------- times (India) ---------- */
+const istMin = () => { const [h, m] = new Date().toLocaleTimeString('en-GB', {timeZone: 'Asia/Kolkata', hour12: false, hour: '2-digit', minute: '2-digit'}).split(':'); return (+h % 24) * 60 + +m; };
+const tMin = s => s ? +s.slice(0, 2) * 60 + +s.slice(3, 5) : null;
+const ampm = s => { if (!s) return ''; const h = +s.slice(0, 2); return `${h % 12 || 12}:${s.slice(3, 5)} ${h < 12 ? 'am' : 'pm'}`; };
+const dur = n => n >= 60 ? `${Math.floor(n / 60)} h${n % 60 ? ' ' + (n % 60) + ' min' : ''}` : `${n} min`;
+
+/* ---------- photos (bucket sw-photos: Sir, Suresh and Agastian look; the one who took it too) ---------- */
+function myUid() { if (session && session.uid) return session.uid; try { return JSON.parse(atob(session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; } catch (e) { return null; } }
+async function upload(path, blob) {
+  const t = await token();
+  const r = await fetch(`${SB}/storage/v1/object/sw-photos/${path}`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'image/jpeg', 'x-upsert': 'false'}, body: blob});
+  if (!r.ok) throw new Error('The photo did not upload. Check the internet and try again. · ఫోటో అప్‌లోడ్ కాలేదు.');
+}
+const PH = {};
+async function photoUrl(path) {
+  if (PH[path]) return PH[path];
+  const t = await token();
+  const r = await fetch(`${SB}/storage/v1/object/sign/sw-photos/${path}`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'}, body: JSON.stringify({expiresIn: 900})});
+  const j = await r.json().catch(() => null); if (!r.ok || !j || !j.signedURL) return null;
+  return PH[path] = SB + '/storage/v1' + j.signedURL;
+}
+const CAM_BLOCKED = 'The camera is blocked for this app. In Chrome tap 🔒 next to the address › Permissions › Camera › Allow – or use the phone camera below. · కెమెరా అనుమతి ఇవ్వండి.';
+let stream = null;
+function camStop() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } if (S.cam) S.cam.live = false; }
+async function camStart() {
+  const c = S.cam; if (!c) return; camStop();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { c.err = 'This phone cannot open the camera inside the app. Use the phone camera below.'; return render(true); }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: c.face}, width: {ideal: 960}, height: {ideal: 960}}});
+    if (S.view !== 'cam' || S.cam !== c) return camStop();
+    c.live = true; c.err = null; render(true);
+  } catch (e) { c.err = e && e.name === 'NotAllowedError' ? CAM_BLOCKED : 'The camera did not open here. Use the phone camera below. · ఫోన్ కెమెరా వాడండి.'; render(true); }
+}
+async function toShot(src, w, h) {
+  const k = Math.min(1, 720 / Math.max(w, h)), c = document.createElement('canvas');
+  c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  S.cam.blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.75)); S.cam.photo = c.toDataURL('image/jpeg', 0.6);
+}
+async function snap() {
+  const v = $('#vid'); if (!v || !v.videoWidth) return toast('The camera is starting – try again in a second.');
+  await toShot(v, v.videoWidth, v.videoHeight); camStop(); render(true);
+}
+async function fromFile(file) {
+  try { const img = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(file); });
+    await toShot(img, img.naturalWidth, img.naturalHeight); camStop(); render(true);
+  } catch (e) { toast('Could not read the photo. Please take it again.'); }
+}
+const locLine = () => pos && Date.now() - posAt < 90000 ? `📍 Location found (± ${pos.acc} m)` : S.locOff ? '📍 Location is off – turn it on and allow it for this app' : '📍 Finding the location…';
+
 /* ---------- state ---------- */
 const S = {view: 'boot', me: null, L: null, M: null, q: '', f: 'all', gsel: '', gid: null, pid: null, lk: null, back: [], add: null, dupHit: null, chg: null, mid: null};
 const role = () => (S.me && S.me.role) || null;
@@ -246,11 +310,12 @@ V.home = () => { const L = S.L, me = S.me; if (!L) return `${bar('Social Workers
       <button class="ln" data-act="list" data-k="waiting"><span class="p"><b>Waiting list – TA/DA</b><small>${rs(TADA)} + meals when they come to a meeting</small></span><span class="a">${L.waiting.length}</span></button>
       <button class="ln" data-act="list" data-k="check" style="background:#fff4d6"><span class="p"><b>To check · సరిచూడాలి</b><small>Same number for two people, listed twice, or the sheets differ</small></span><span class="a">${dup.size}</span></button></div>
     ${isOwner() ? `<div class="card"><h2>Meeting days · సమావేశ రోజులు</h2>
-      ${L.meetings.length ? L.meetings.map(m => `<div class="ln"><span class="p"><b>${esc(dmy(m.day))}</b><small>${m.present} present${m.tada ? ` · ${m.tada} TA/DA (${rs(m.tada * TADA)})` : ''}${m.note ? ' · ' + esc(m.note) : ''}</small></span>
-        <span class="a">${m.day <= istToday() ? `<button class="mb" data-act="meet" data-id="${m.id}">Open</button>` : m.present ? '' : `<button class="mb no" data-act="mcancel" data-id="${m.id}">Remove</button>`}</span></div>`).join('') : '<p class="note">No meeting day yet.</p>'}
+      ${L.meetings.length ? L.meetings.map(m => `<div class="ln" style="display:block"><div style="display:flex;gap:8px;align-items:center"><span class="p"><b>${esc(dmy(m.day))}</b><small>${esc(ampm(m.start))}${m.end ? ' – ' + esc(ampm(m.end)) : ''} · ${m.present} came${m.late ? ` · <span class="mi">${m.late} late</span>` : ''}${m.early ? ` · <span class="mi">${m.early} left early</span>` : ''}${m.tada ? ` · ${m.tada} TA/DA (${rs(m.tada * TADA)})` : ''}${m.note ? ' · ' + esc(m.note) : ''}</small></span>
+        <span class="a">${m.day <= istToday() ? `<button class="mb" data-act="meet" data-id="${m.id}">Open</button>` : m.present ? '' : `<button class="mb no" data-act="mcancel" data-id="${m.id}">Remove</button>`}</span></div>
+        ${m.day >= istToday() ? `<div class="mtimes"><div><label for="ms-${m.id}">Starts (late after)</label><input id="ms-${m.id}" type="time" value="${esc(m.start || '10:00')}"></div><div><label for="me-${m.id}">Ends (left early before)</label><input id="me-${m.id}" type="time" value="${esc(m.end || '')}"></div><button class="mb" data-act="mtimes" data-id="${m.id}" style="min-height:40px">Save</button></div>` : ''}</div>`).join('') : '<p class="note">No meeting day yet.</p>'}
       <div class="row2" style="margin-top:10px"><div><label for="mday">Meeting day</label><input id="mday" type="date" value="${esc(S.mday || '')}" min="${istToday()}"></div><div><label for="mnote">Note (optional)</label><input id="mnote" placeholder="e.g. 10 am" value="${esc(S.mnote || '')}"></div></div>
       <button class="btn" data-act="mset">＋ Set the meeting day</button>
-      <p class="hintx">On a meeting day only, Jayasree (gate), Suman, Lokesh, Agastian, Suresh, Jawahar and Arul can mark attendance, add new people and correct names, villages and numbers. Other days the list is hidden from them; Suresh and Agastian always see it.</p></div>
+      <p class="hintx">On a meeting day only, Jayasree (gate), Suman, Lokesh, Agastian, Suresh, Jawahar and Arul can check people in and out (time + photo), add new people and correct names, villages and numbers. Other days the list is hidden from them; Suresh and Agastian always see it.</p></div>
       <a class="dlink" href="../dept/?d=social"><img src="../icons/social-workers-512.png" alt=""><span>Department page<small>Works, visits and meetings lists</small></span><em>›</em></a>` : ''}
     ${legend()}</div>`; };
 
@@ -319,54 +384,92 @@ const ATT = () => { const m = {}; for (const a of (S.M ? S.M.att : [])) m[a.p] =
 function meetList() {
   const M = S.M, att = ATT(), dup = dupSet(M.people), q = S.q.trim().toLowerCase(), qd = digits(S.q), f = S.f, gs = S.gsel;
   let list = M.people.filter(p => (!q || (p.name + ' ' + (p.village || '')).toLowerCase().includes(q) || (qd.length >= 3 && ((p.mobile || '').includes(qd) || (p.mobile2 || '').includes(qd))) || (/^\d{1,2}$/.test(q) && String(p.g) === q))
-    && (f === 'all' || (f === 'not' && !att[p.id]) || (f === 'here' && att[p.id]) || (f === 'wait' && p.kind === 'tada'))
+    && (f === 'all' || (f === 'not' && !att[p.id]) || (f === 'here' && att[p.id] && !att[p.id].out) || (f === 'late' && att[p.id] && att[p.id].late > 0)
+        || (f === 'out' && att[p.id] && att[p.id].out) || (f === 'wait' && p.kind === 'tada'))
     && (!gs || (gs === 'none' ? !p.g : p.group === gs)));
-  if (f === 'here') list = list.slice().sort((a, b) => (att[b.id].at > att[a.id].at ? 1 : -1));
-  const canUndo = a => isOwner() || (a.mine && Date.now() - new Date(a.at).getTime() < 30 * 60000);
+  if (f === 'here' || f === 'late') list = list.slice().sort((a, b) => (att[b.id].at > att[a.id].at ? 1 : -1));
+  if (f === 'out') list = list.slice().sort((a, b) => (att[b.id].out > att[a.id].out ? 1 : -1));
+  const canUndo = a => isOwner() || (!a.out && a.mine && Date.now() - new Date(a.at).getTime() < 30 * 60000);
+  const canUndoOut = a => isOwner() || (a.out_mine && Date.now() - new Date(a.out).getTime() < 30 * 60000);
   return list.length ? list.slice(0, 220).map(p => { const a = att[p.id], d = dup.has(p.id);
-    return `<div class="pr ${a ? 'here' : ''} ${d ? 'dup' : ''}"><div class="p"><b>${esc(p.name)}</b>
+    return `<div class="pr ${a ? (a.out ? 'gone' : 'here') : ''} ${d ? 'dup' : ''}"><div class="p"><b>${esc(p.name)}</b>
       <small>${esc(p.village || '')} · ${p.kind === 'tada' ? '<span class="tag w">TA/DA</span>' : ''}${esc(where(p))}</small>
       <small>${p.mobile ? '📞 ' + esc(p.mobile) : 'No number'}${p.mobile2 ? ' · ' + esc(p.mobile2) : ''}${d ? ' <span class="tag d">check</span>' : ''}</small>
       <button class="fix" data-act="fixp" data-id="${p.id}">Correct details</button></div>
-      <div class="r">${a ? `<div class="pdone">✓ ${esc(hm(a.at))}<small>${a.gate ? '🚪 ' : ''}${esc(a.by || '')}</small>${a.inside === false ? `<small class="mi">📍 ${esc(km(a.dist))} away</small>` : ''}</div>${canUndo(a) ? `<button class="undo" data-act="unmark" data-id="${p.id}">Undo</button>` : ''}`
-        : `<button class="pbtn" data-act="mark" data-id="${p.id}">Present ✓</button>`}</div></div>`; }).join('') + (list.length > 220 ? '<p class="note">Type a name to see the rest.</p>' : '')
+      <div class="r">${a ? `<div class="pdone"><span>In ${esc(hm(a.at))}${a.ph ? ' 📷' : ''}</span>${a.late > 0 ? `<em class="late">Late ${dur(a.late)}</em>` : ''}<small>${a.gate ? '🚪 ' : ''}${esc(a.by || '')}</small>${a.inside === false ? `<small class="mi">📍 ${esc(km(a.dist))} away</small>` : ''}
+          ${a.out ? `<span class="o">Out ${esc(hm(a.out))}${a.out_ph ? ' 📷' : ''}</span>${a.early > 0 ? `<em class="late">Left ${dur(a.early)} early</em>` : ''}<small>${a.out_gate ? '🚪 ' : ''}${esc(a.out_by || '')}</small>${a.out_inside === false ? `<small class="mi">📍 ${esc(km(a.out_dist))} away</small>` : ''}` : ''}</div>
+          ${!a.out ? `<button class="pbtn out" data-act="cout" data-id="${p.id}">Check out</button>` : ''}
+          ${a.photo || a.out_photo ? `<button class="phb" data-act="photos" data-id="${p.id}">📷 Photos</button>` : ''}
+          ${a.out ? (canUndoOut(a) ? `<button class="undo" data-act="unout" data-id="${p.id}">Undo out</button>` : '') : canUndo(a) ? `<button class="undo" data-act="unmark" data-id="${p.id}">Undo</button>` : ''}`
+        : `<button class="pbtn" data-act="cin" data-id="${p.id}">Check in</button>`}</div></div>`; }).join('') + (list.length > 220 ? '<p class="note">Type a name to see the rest.</p>' : '')
     : '<p class="empty">Nobody found. Not on the list? Tap “＋ New person”.</p>';
 }
 function meetCounts() {
   const M = S.M, att = ATT(), P = M.people;
   const sup = P.filter(p => p.kind === 'support'), supIn = sup.filter(p => att[p.id]).length, ta = P.filter(p => p.kind === 'tada' && att[p.id]).length;
-  return `<div class="sum"><div><small>Present</small><b>${M.att.length}</b></div><div><small>Monthly list</small><b>${supIn} of ${sup.length}</b></div><div><small>TA/DA</small><b>${ta}</b></div></div>
+  const late = M.att.filter(a => a.late > 0).length, out = M.att.filter(a => a.out).length, early = M.att.filter(a => a.early > 0).length;
+  return `<div class="sum"><div><small>Checked in</small><b>${M.att.length}</b></div><div><small>Late</small><b style="${late ? 'color:var(--red)' : ''}">${late}</b></div><div><small>Checked out</small><b>${out}</b></div></div>
+    <p class="note" style="margin:-4px 0 10px">Monthly list: <b>${supIn} of ${sup.length}</b> came · TA/DA: <b>${ta}</b>${early ? ` · <span style="color:var(--red)">${early} left early</span>` : ''}</p>
     ${isFull() && ta ? `<p class="note" style="margin:-4px 0 10px">TA/DA to give: <b>${ta} × ${rs(TADA)} = ${rs(ta * TADA)}</b> (and meals)</p>` : ''}`;
 }
 V.meet = () => { const M = S.M; if (!M) return `${bar('Meeting', 'loading…', role() === 'marker' ? 'out' : 'back')}<div class="pad"><p class="empty">Loading…</p></div>`;
   const G = M.groups, today = M.meeting.day === M.today;
   return `${bar('Social Workers meeting', `${dmy(M.meeting.day)} · PV Girls Home${M.gate ? ' · Gate' : ''}`, role() === 'marker' ? 'out' : 'back')}<div class="pad">
-    ${M.gate ? '<p style="margin:0 0 8px"><span class="gatebd">🚪 Gate – mark each one as they come in</span></p>' : ''}
+    ${M.gate ? '<p style="margin:0 0 8px"><span class="gatebd">🚪 Gate – check each one in and out with a photo</span></p>' : ''}
     ${!today ? `<p class="note">This meeting was on ${esc(dmy(M.meeting.day))}.${isOwner() ? ' Sir can still mark or undo.' : ''}</p>` : ''}
+    <p class="tline">🕙 Starts <b>${esc(ampm(M.meeting.start))}</b> – after that the check-in is marked <b style="color:var(--red)">Late</b>.${M.meeting.end ? ` Ends <b>${esc(ampm(M.meeting.end))}</b> – leaving before that is <b style="color:var(--red)">Left early</b>.` : ''}
+      <small style="display:block;color:var(--mute)">సమావేశం ${esc(ampm(M.meeting.start))}కి మొదలవుతుంది – ఆ తర్వాత వస్తే ఆలస్యం (Late) గా నమోదు అవుతుంది.</small></p>
     ${S.locOff ? '<div class="card ask"><p style="margin:0">📍 Location is off. Turn it on and allow it for this app, so the marks show they were made at the Girls Home.</p></div>' : ''}
     <div id="mcount">${meetCounts()}</div>
     <div class="sticky"><input id="mq" type="search" placeholder="Name, village, number or group no. · పేరు / ఊరు" value="${esc(S.q)}" autocomplete="off">
-      <div class="seg f" style="margin-top:8px">${[['all', 'All'], ['not', 'Not yet'], ['here', 'Present'], ['wait', 'TA/DA']].map(([k, n]) => `<button class="${S.f === k ? 'on' : ''}" data-act="mf" data-k="${k}">${n}</button>`).join('')}</div>
+      <div class="seg f" style="margin-top:8px">${[['all', 'All'], ['not', 'Not yet'], ['here', 'Inside'], ['late', 'Late'], ['out', 'Out'], ['wait', 'TA/DA']].map(([k, n]) => `<button class="${S.f === k ? 'on' : ''}" data-act="mf" data-k="${k}">${n}</button>`).join('')}</div>
       <select id="mg" style="margin-top:8px;min-height:42px;padding:8px"><option value="">All groups</option>${G.map(g => `<option value="${g.id}" ${S.gsel === g.id ? 'selected' : ''}>Group ${g.no} – ${esc(g.area)}</option>`).join('')}<option value="none" ${S.gsel === 'none' ? 'selected' : ''}>No group / TA/DA</option></select></div>
     <button class="add" data-act="addp" style="margin-top:6px">＋ New person (not on the list) · కొత్త వ్యక్తి</button>
     <div class="card" id="mlist" style="padding:6px">${meetList()}</div>${legend()}
-    <p class="hintx">Any one of the chosen people can mark; it shows in everyone's app at once. Undo works for your own mark for 30 minutes.</p></div>`; };
+    <p class="hintx">Check in when they come, check out when they leave – each with a photo, like the staff. Any one of the chosen people can mark; it shows in everyone's app. Undo works for your own mark for 30 minutes.</p></div>`; };
+
+// ----- check in / check out with the photo -----
+V.cam = () => { const c = S.cam, M = S.M, p = c && findP(c.pid); if (!c || !M || !p) return `${bar('Check in', '', 'back')}<div class="pad"><p class="empty">Not found.</p></div>`;
+  const isIn = c.kind === 'in', now = istMin(), st = tMin(M.meeting.start), en = tMin(M.meeting.end), today = M.meeting.day === istToday();
+  const late = isIn && today && !c.attach && st != null && now > st ? now - st : 0, early = !isIn && today && en != null && now < en ? en - now : 0;
+  const nowT = new Date().toLocaleTimeString('en-IN', {timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit'});
+  return `${bar(isIn ? 'Check in · చెక్ ఇన్' : 'Check out · చెక్ అవుట్', `${dmy(M.meeting.day)} · PV Girls Home`, 'back')}<div class="pad"><div class="card">
+    <div class="who"><b>${esc(p.name)}</b><small>${esc(p.village || '')} · ${esc(where(p))}</small></div>
+    ${c.attach ? '<p class="tnow">Added and checked in ✓ – now take the photo.</p>' : `<p class="tnow">${isIn ? 'Check-in' : 'Check-out'} time: <b>${esc(nowT)}</b>
+      ${late ? `<em class="late">Late ${dur(late)}</em>` : ''}${early ? `<em class="late">${dur(early)} before the end</em>` : ''}</p>`}
+    ${c.photo ? `<img class="shot" src="${c.photo}" alt="photo"><button class="btn ghost" data-act="retake">↺ Take again</button>`
+      : c.live ? `<div class="vbox"><video id="vid" autoplay playsinline muted></video></div><div class="two"><button class="btn" data-act="snap">📷 Take photo</button><button class="btn ghost" data-act="flip">↺ Switch camera</button></div>`
+      : `<button class="btn" data-act="camgo">📷 Open camera · కెమెరా</button>${c.err ? `<p class="err">${esc(c.err)}</p>` : ''}`}
+    ${c.photo ? '' : '<label class="lnkc">📱 Use the phone camera · ఫోన్ కెమెరా<input id="camfile" type="file" accept="image/*" capture="environment" hidden></label>'}
+    <p class="note" id="locline" style="margin:6px 0 0">${locLine()}</p>
+    <div id="cerr" class="err"></div>
+    <button class="btn big" data-act="camsave" ${c.saving ? 'disabled' : ''}>${c.saving ? 'Saving…' : c.attach ? 'Save the photo ✓' : isIn ? 'Save check-in ✓' : 'Save check-out ✓'}</button>
+    ${c.photo || c.saving ? '' : `<button class="lnkb" data-act="camsave" data-nophoto="1" style="display:block;margin:6px auto 0">${c.attach ? 'Skip the photo' : 'Save without a photo (camera not working)'}</button>`}
+  </div></div>`; };
+
+// ----- the photos of one person's check-in / check-out -----
+V.photos = () => { const M = S.M, p = findP(S.pid), a = M && ATT()[S.pid]; if (!p || !a) return `${bar('Photos', '', 'back')}<div class="pad"><p class="empty">Not found.</p></div>`;
+  const one = (path, label) => path ? `<div class="phv"><b>${label}</b><img data-ph="${esc(path)}" src="${PH[path] || ''}" alt=""></div>` : '';
+  return `${bar('Photos', p.name, 'back')}<div class="pad"><div class="card">${one(a.photo, `Check-in ${hm(a.at)} · ${esc(a.by || '')}`)}${one(a.out_photo, `Check-out ${hm(a.out)} · ${esc(a.out_by || '')}`)}
+    ${!a.photo && !a.out_photo ? '<p class="note">No photo.</p>' : ''}</div></div>`; };
 
 V.add = () => { const a = S.add || {}, d = S.dupHit;
   return `${bar('New person', 'కొత్త వ్యక్తి', 'back')}<div class="pad"><div class="card">
-    <p class="note" style="margin-top:0">Only for someone who is not on the list. Search the list first. He goes to the waiting list (TA/DA) and is marked present.</p>
+    <p class="note" style="margin-top:0">Only for someone who is not on the list. Search the list first. He goes to the waiting list (TA/DA) and is checked in now.</p>
     <label for="an">Name <i>*</i></label><input id="an" value="${esc(a.name || '')}" autocomplete="off">
     <label for="av">Village <i>*</i></label><input id="av" value="${esc(a.village || '')}" autocomplete="off">
     <label for="am">Mobile number</label><input id="am" inputmode="tel" value="${esc(a.mobile || '')}" autocomplete="off">
     <label for="ac">Church (optional)</label><input id="ac" value="${esc(a.church || '')}" autocomplete="off">
     ${d ? `<div class="card ask" style="margin-top:12px"><b>Already on the list:</b> ${esc(d.name)} – ${esc(d.village || '')} (${esc(where(d))})${d.mobile ? ' · ' + esc(d.mobile) : ''}
-      <button class="btn" data-act="mark" data-id="${d.id}" data-back="1">Mark ${esc(d.name)} present</button></div>` : ''}
-    <div id="aerr" class="err"></div><button class="btn" data-act="addsave">Add and mark present</button></div></div>`; };
+      <button class="btn" data-act="cin" data-id="${d.id}">Check in ${esc(d.name)} ›</button></div>` : ''}
+    <div id="aerr" class="err"></div><button class="btn" data-act="addsave">Add, check in and take the photo ›</button></div></div>`; };
 
 /* ---------- render / navigation ---------- */
-function render(keep) { const y = window.scrollY; $('#app').innerHTML = V[S.view](); window.scrollTo(0, keep ? y : 0); }
+function render(keep) { const y = window.scrollY; $('#app').innerHTML = V[S.view](); window.scrollTo(0, keep ? y : 0);
+  if (S.view === 'cam' && stream) { const v = $('#vid'); if (v) { v.srcObject = stream; v.play().catch(() => {}); } }
+  if (S.view === 'photos') document.querySelectorAll('img[data-ph]').forEach(im => { if (!im.getAttribute('src')) photoUrl(im.dataset.ph).then(u => { if (u) im.src = u; else im.alt = 'The photo could not open.'; }); }); }
 function go(view, set) { S.back.push({view: S.view}); Object.assign(S, set || {}); S.view = view; render(); try { history.pushState({n: S.back.length}, ''); } catch (e) {} }
-function back() { const b = S.back.pop(); if (!b) { location.href = OUT_URL; return; } if (['home', 'group', 'list'].includes(b.view)) S.M = null; S.view = b.view; render(); }
+function back() { if (S.view === 'cam') { camStop(); S.cam = null; } const b = S.back.pop(); if (!b) { location.href = OUT_URL; return; } if (['home', 'group', 'list'].includes(b.view)) S.M = null; S.view = b.view; render(); }
 window.addEventListener('popstate', () => { if (S.back.length) back(); });
 function updMeet() { if (S.view !== 'meet' || !S.M) return; const l = $('#mlist'), c = $('#mcount'); if (l) l.innerHTML = meetList(); if (c) c.innerHTML = meetCounts(); }
 async function loadList() { S.L = await rpc('sw_list'); }
@@ -376,7 +479,8 @@ document.addEventListener('input', ev => {
   if (ev.target.id === 'mq') { S.q = ev.target.value; updMeet(); }
   if (ev.target.id === 'swq') { S.q = ev.target.value; const el = ev.target, pos = el.selectionStart; render(true); const n = $('#swq'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } }
 });
-document.addEventListener('change', ev => { if (ev.target.id === 'mg') { S.gsel = ev.target.value; updMeet(); } });
+document.addEventListener('change', ev => { if (ev.target.id === 'mg') { S.gsel = ev.target.value; updMeet(); }
+  if (ev.target.id === 'camfile' && ev.target.files && ev.target.files[0]) fromFile(ev.target.files[0]); });
 
 document.addEventListener('click', async ev => {
   const t = ev.target.closest('[data-act]'); if (!t) return; const d = t.dataset;
@@ -389,6 +493,31 @@ document.addEventListener('click', async ev => {
       case 'person': case 'fixp': S.pid = d.id; S.chg = null; go('person'); if (isFull()) { S.chg = await rpc('sw_changes_of', {p_id: d.id}).catch(() => []); if (S.view === 'person') render(true); } return;
       case 'meet': S.q = ''; S.f = 'all'; S.gsel = ''; S.M = null; S.mid = d.id || null; go('meet'); await loadMeet(S.mid); render(); getPos(); return;
       case 'mf': S.f = d.k; document.querySelectorAll('[data-act="mf"]').forEach(b => b.classList.toggle('on', b.dataset.k === d.k)); return updMeet();
+      case 'cin': case 'cout': {
+        if (S.view === 'add') { S.back.pop(); S.view = 'meet'; S.add = null; S.dupHit = null; }
+        S.pid = d.id; go('cam', {cam: {pid: d.id, kind: d.act === 'cin' ? 'in' : 'out', face: 'environment'}}); getPos().then(() => { const l = $('#locline'); if (l) l.textContent = locLine(); }); return camStart(); }
+      case 'camgo': return camStart();
+      case 'snap': return snap();
+      case 'flip': S.cam.face = S.cam.face === 'user' ? 'environment' : 'user'; return camStart();
+      case 'retake': S.cam.photo = null; S.cam.blob = null; render(true); return camStart();
+      case 'camsave': { const c = S.cam, p = findP(c.pid), er = $('#cerr');
+        if (!c.blob && !d.nophoto) { er.textContent = 'Take the photo first (or “Save without a photo”). · ముందు ఫోటో తీయండి.'; return; }
+        if (c.attach && !c.blob) return back();
+        c.saving = true; camStop(); render(true);
+        try {
+          let path = c.path || null;
+          if (c.blob && !path) { const u = myUid(); if (!u) throw new Error('Please log in again.'); path = `${u}/sw-${Date.now()}.jpg`; await upload(path, c.blob); c.path = path; }
+          const ps = await getPos(), args = {p_person: c.pid, p_photo: path, p_lat: ps ? ps.lat : null, p_lng: ps ? ps.lng : null, p_acc: ps ? ps.acc : null, p_meeting: isOwner() ? (S.M && S.M.meeting.id) : null};
+          const r = await rpc(c.kind === 'in' ? 'sw_in' : 'sw_out', args), nm = p ? p.name : '';
+          if (c.kind === 'in') toast(r.photo_added ? `✓ Photo added – ${nm}` : r.already ? `Already checked in by ${r.by} at ${hm(r.at)}` : `✓ ${nm} – in ${hm(r.at)}${r.late > 0 ? ` · Late ${dur(r.late)}` : ''}${r.inside === false ? ` · your phone is ${km(r.dist)} from the Girls Home` : ''}`);
+          else toast(r.already ? `Already checked out by ${r.by} at ${hm(r.out)}` : `✓ ${nm} – out ${hm(r.out)}${r.early > 0 ? ` · left ${dur(r.early)} early` : ''}`);
+          await loadMeet(S.mid).catch(() => {}); S.q = ''; return back();
+        } catch (e) { c.saving = false; render(true); const x = $('#cerr'); if (x) x.textContent = e.message; return; } }
+      case 'unout': { const p = findP(d.id); if (!t.dataset.sure) { t.dataset.sure = '1'; t.textContent = 'Tap again to undo'; return; }
+        await rpc('sw_unout', {p_person: d.id, p_meeting: isOwner() ? (S.M && S.M.meeting.id) : null}); toast(`${p ? p.name : ''} – check-out taken back`); await loadMeet(S.mid); return updMeet(); }
+      case 'photos': S.pid = d.id; return go('photos');
+      case 'mtimes': { const a = $('#ms-' + d.id).value, b = $('#me-' + d.id).value; if (!a) { toast('Choose the start time.'); return; }
+        t.disabled = true; await rpc('sw_meeting_times', {p_id: d.id, p_start: a.slice(0, 5), p_end: b ? b.slice(0, 5) : null}); S.me = await rpc('sw_me'); await loadList(); toast('Meeting times saved ✓'); return render(true); }
       case 'mark': { t.disabled = true; const p = findP(d.id) || (S.dupHit && S.dupHit.id === d.id ? S.dupHit : null); const ps = await getPos();
         const r = await rpc('sw_mark', {p_person: d.id, p_lat: ps ? ps.lat : null, p_lng: ps ? ps.lng : null, p_acc: ps ? ps.acc : null, p_meeting: isOwner() ? (S.M && S.M.meeting.id) : null});
         if (r.already) toast(`Already marked by ${r.by} at ${hm(r.at)}`); else toast(`✓ ${p ? p.name : ''} present${r.inside === false ? ` – but your phone is ${km(r.dist)} from the Girls Home` : ''}`);
@@ -402,7 +531,9 @@ document.addEventListener('click', async ev => {
         t.disabled = true; const ps = await getPos();
         const r = await rpc('sw_add', {p_name: a.name, p_village: a.village, p_mobile: a.mobile || null, p_church: a.church || null, p_mark: true, p_lat: ps ? ps.lat : null, p_lng: ps ? ps.lng : null, p_acc: ps ? ps.acc : null});
         if (r.dup) { S.dupHit = r.dup; render(true); return; }
-        toast(`✓ ${a.name} added to the waiting list and marked present`); S.add = null; S.dupHit = null; if (S.M) await loadMeet(S.mid); return back(); }
+        toast(`✓ ${a.name} added to the waiting list and checked in`); S.add = null; S.dupHit = null; if (S.M) await loadMeet(S.mid);
+        if (S.M && findP(r.id)) { S.back.pop(); S.view = 'meet'; S.pid = r.id; go('cam', {cam: {pid: r.id, kind: 'in', face: 'environment', attach: true}}); return camStart(); }
+        return back(); }
       case 'fixsave': { const p = findP(S.pid), er = $('#ferr'); const v = {n: $('#fn').value, v: $('#fv').value, m: digits($('#fm').value), m2: digits($('#fm2').value)};
         if (v.n.trim().length < 2) { er.textContent = 'Write the name.'; return; } if (!v.v.trim()) { er.textContent = 'Write the village.'; return; }
         for (const m of [v.m, v.m2]) if (m && !/^(91)?[6-9]\d{9}$/.test(m)) { er.textContent = 'A mobile number must have 10 digits.'; return; }
