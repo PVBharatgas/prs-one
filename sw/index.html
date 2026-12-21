@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Social Workers – PRs One</title>
+<link rel="manifest" href="../manifest.json">
+<meta name="theme-color" content="#0f5132">
+<link rel="icon" href="../prs-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+/* Social Workers (Prem 21 Dec 2026): groups, meeting attendance at PV Girls Home, corrections. Same look as the departments. */
+/* PRs One departments (Prem, 12 Dec 2026): one app for Head Office, Social Workers, Medical Camps Team, Higher Education, NYSS,
+   PV Family, PMN and Finance. Each has Staff, Works, Dates & renewals and its own lists. Same look as the PRs Account. Only Prem. */
+:root{color-scheme:light;--hd:#0f5132;--gold:#f5c542;--ink:#14213d;--mute:#5b6478;--line:#dde3ee;--red:#b42318;--ok:#17703c;--amb:#8a5a00;
+  --cream:#F8F1E3;--gl:#E2AE3F;--green:#0F4D2F;--bg:#ffffff;--rowl:#ead9b0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sans","Noto Sans Telugu",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:48px}
+.pad{padding:14px}
+.card{background:var(--cream);border:1.5px solid var(--gl);border-radius:14px;padding:14px;margin:0 0 12px}
+.card h2{font-size:16px;margin:0 0 8px}
+.note{color:var(--mute);font-size:14px}
+.bar{position:sticky;top:0;z-index:5;background:var(--hd);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px}
+.bar h1{font-size:18px;margin:0;flex:1;line-height:1.2}.bar small{display:block;font-weight:400;opacity:.8;font-size:13px}
+.bar button,.bar a{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;min-height:40px;flex:none;text-decoration:none;display:inline-flex;align-items:center}
+.dh{display:flex;align-items:center;gap:14px;margin:0 0 12px}
+.dh img{width:84px;height:84px;border-radius:20px;flex:none;box-shadow:0 4px 12px rgba(0,0,0,.22)}
+.dh b{display:block;font-size:22px;line-height:1.15}.dh span{display:block;color:var(--mute);font-size:14px}
+.sec{background:var(--cream);border:1.5px solid var(--gl);border-radius:16px;padding:12px 8px 4px;margin:0 0 12px}
+.sec h3{margin:0 6px 10px;font-size:16px;display:flex;align-items:center;gap:8px}.sec h3::before{content:'';width:4px;height:18px;border-radius:2px;background:var(--green)}
+.sec h3 small{font-weight:400;color:var(--mute);font-size:13px}
+.sgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+.sb{background:none;border:0;padding:6px 2px 12px;font:inherit;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;min-height:104px;border-radius:12px;text-decoration:none;position:relative}
+.sb:active{background:#efe4c9}
+.sb i{font-style:normal;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:#FFFDF8;box-shadow:inset 0 0 0 1.5px var(--gl);color:var(--green)}
+.sb i.pic{background:none;box-shadow:none}.sb i img{width:58px;height:58px;border-radius:14px}
+.sb span{font-size:13px;font-weight:700;line-height:1.15;text-align:center}.sb small{font-size:11.5px;color:var(--mute);line-height:1.15;text-align:center}
+.sb em{position:absolute;top:2px;right:calc(50% - 38px);background:var(--red);color:#fff;font-style:normal;font-size:11px;font-weight:700;border-radius:10px;padding:1px 6px;min-width:20px;text-align:center}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:700;font-size:17px;min-height:52px;background:var(--hd);color:#fff;margin-top:14px;text-align:center;text-decoration:none}
+.btn.gold{background:var(--gold);color:#111}.btn.ghost{background:#fff;color:var(--hd);border:1.5px solid var(--hd)}.btn.red{background:#fff;color:var(--red);border:1.5px solid var(--red)}
+.btn:disabled{opacity:.5}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}label i{font-style:normal;color:var(--red)}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid #b9c3d6;border-radius:10px;background:#fff;color:var(--ink);min-height:48px}
+textarea{min-height:76px}
+input:focus,select:focus,button:focus-visible,a:focus-visible,textarea:focus{outline:3px solid #7aa2ff;outline-offset:1px}
+.err{color:var(--red);font-weight:600;min-height:1.2em;margin-top:8px}
+.hintx{color:var(--mute);font-size:13px;margin-top:4px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.seg button{flex:1 1 auto;border:1.5px solid var(--gl);background:#fff;color:var(--ink);border-radius:20px;padding:8px 10px;font:inherit;font-size:14px;font-weight:600;min-height:40px}
+.seg button.on{background:var(--hd);border-color:var(--hd);color:#fff}
+.seg.f{margin:0}
+.ln{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--rowl);padding:11px 2px;font:inherit;color:var(--ink);text-align:left}
+.ln:last-child{border-bottom:0}
+.ln .p{flex:1}.ln .p b{display:block;font-size:15px;font-weight:600;line-height:1.3}.ln .p small{display:block;color:var(--mute);font-size:12.5px;line-height:1.35;margin-top:2px}
+.ln .a{flex:none;text-align:right;font-size:14.5px;font-weight:700;line-height:1.3}.ln .a small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.ln.dim .p b{color:#7d8697}
+.bd{display:inline-block;font-size:12px;font-weight:700;border-radius:8px;padding:2px 8px;white-space:nowrap}
+.bd.g{background:#e2f4e8;color:var(--ok)}.bd.a{background:#fff1d6;color:var(--amb)}.bd.r{background:#fde8e6;color:var(--red)}.bd.x{background:#eceff4;color:#5b6478}
+.cu{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--rowl);padding:9px 2px;font:inherit;color:var(--ink);text-align:left}
+.cu:last-child{border-bottom:0}
+.cu .w{flex:none;width:86px;font-size:12.5px;font-weight:700;line-height:1.2}.cu .w small{display:block;font-weight:400;color:var(--mute)}
+.cu.r .w{color:var(--red)}.cu.a .w{color:var(--amb)}
+.cu .p{flex:1;font-size:14.5px;line-height:1.3}.cu .p small{display:block;color:var(--mute);font-size:12.5px}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px}
+.sum div{background:var(--cream);border:1.5px solid var(--gl);border-radius:12px;padding:8px;text-align:center}.sum small{display:block;font-size:12px;color:var(--mute)}.sum b{font-size:15px}
+.dl{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:14px;color:var(--mute)}.dl span{flex:1}
+.dl button{border:1.5px solid var(--hd);background:#fff;color:var(--hd);border-radius:10px;padding:6px 14px;font:inherit;font-weight:700;min-height:40px}
+.add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1.5px dashed var(--hd);background:#fff;color:var(--hd);border-radius:12px;padding:12px;font:inherit;font-weight:700;font-size:16px;min-height:50px;margin:0 0 12px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--rowl)}.kv:last-child{border-bottom:0}.kv b{text-align:right}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dlink{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--rowl);border-radius:14px;padding:12px;margin:8px 0 0;text-decoration:none;color:var(--ink);font-weight:700}
+.dlink img{width:44px;height:44px;border-radius:11px;flex:none}.dlink small{display:block;font-weight:400;color:var(--mute);font-size:13px}.dlink em{margin-left:auto;font-style:normal;color:var(--mute);font-size:22px}
+.empty{text-align:center;color:var(--mute);padding:18px 6px}
+.offline{background:#fff3cd;color:#7a5a00;text-align:center;padding:8px;font-weight:600;font-size:14px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14213d;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:50;max-width:90%;text-align:center}
+.mi{color:var(--red)}
+.lnkb{background:none;border:0;color:var(--hd);font:inherit;font-weight:700;padding:6px 0;min-height:36px}
+/* attendance + Sir's "view as" (Prem 18 Dec 10:53 pm) */
+.vabar{background:#7a1f1f;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;gap:10px;align-items:center}
+.vabar span{flex:1;font-weight:700}.vabar small{display:block;font-weight:400;opacity:.88;font-size:13px}
+.vabar button{background:#fff;color:#7a1f1f;border:0;border-radius:10px;padding:8px 16px;font:inherit;font-weight:700;min-height:44px;flex:none}
+.ap{padding:11px 2px;border-bottom:1px solid var(--rowl)}.ap:last-child{border-bottom:0}
+.ap .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ap .h b{font-size:16px;flex:1}
+.ap small{display:block;color:var(--mute);font-size:13px;line-height:1.5}.ap small b{color:var(--ink)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.mb{border:1.5px solid var(--hd);background:#fff;color:var(--hd);border-radius:10px;padding:6px 12px;font:inherit;font-size:14px;font-weight:700;min-height:42px}
+.mb.on{background:var(--hd);color:#fff}.mb.no{border-color:var(--red);color:var(--red)}
+.aph img{max-width:100%;max-height:60vh;border-radius:10px;margin-top:8px;display:block}
+.dnav{display:flex;gap:8px;align-items:center;margin:0 0 12px}.dnav input{flex:1;margin:0}.dnav button{flex:none}
+table.attm{width:100%;border-collapse:collapse;font-size:14px}.attm th,.attm td{padding:7px 4px;border-bottom:1px solid var(--rowl);text-align:left;vertical-align:top}
+.attm th{font-size:12px;color:var(--mute);font-weight:700}.attm .n{text-align:right}.attm small{display:block;color:var(--mute);font-size:11.5px}
+.lvq{padding:10px 0;border-bottom:1px solid var(--rowl)}.lvq:last-child{border-bottom:0}.lvq small{display:block;color:var(--mute);font-size:13px}
+.ask{border:2px solid #e0a800!important}
+
+.sw-grp{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--rowl);padding:11px 2px;font:inherit;color:var(--ink);text-align:left}
+.sw-grp:last-child{border-bottom:0}.sw-grp .no{flex:none;width:40px;height:40px;border-radius:12px;background:var(--hd);color:#fff;display:grid;place-items:center;font-weight:800}
+.sw-grp .p{flex:1}.sw-grp .p b{display:block;font-size:15px}.sw-grp .p small{display:block;color:var(--mute);font-size:12.5px}
+.sw-grp .a{flex:none;text-align:right;font-weight:800}.sw-grp .a small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.pr{display:flex;gap:10px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--rowl)}.pr:last-child{border-bottom:0}
+.pr.dup{background:#fff4d6;border-radius:10px;border-bottom-color:#f0d48a}
+.pr.here{background:#e7f6ec}.pr.here.dup{background:linear-gradient(90deg,#e7f6ec 70%,#fff4d6)}
+.pr .p{flex:1;min-width:0}.pr .p b{display:block;font-size:15.5px;line-height:1.25}.pr .p small{display:block;color:var(--mute);font-size:12.5px;line-height:1.4}
+.pr .p .tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:0 6px;margin-right:4px;background:#eceff4;color:#3b4456}
+.pr .p .tag.w{background:#fde8e6;color:var(--red)}.pr .p .tag.d{background:#ffe9a8;color:#7a5200}
+.pr .r{flex:none;text-align:right}
+.pbtn{border:2px solid var(--ok);background:#fff;color:var(--ok);border-radius:12px;padding:8px 12px;font:inherit;font-weight:800;font-size:15px;min-height:46px;min-width:96px}
+.pbtn:active{background:#e7f6ec}
+.pdone{font-size:12.5px;color:var(--ok);font-weight:700;line-height:1.3}.pdone small{display:block;color:var(--mute);font-weight:400}
+.undo{background:none;border:0;color:var(--red);font:inherit;font-size:12.5px;font-weight:700;padding:4px 0;min-height:32px}
+.fix{background:none;border:0;color:var(--hd);font:inherit;font-size:12.5px;font-weight:700;padding:2px 0;text-decoration:underline}
+.sticky{position:sticky;top:64px;z-index:4;background:#fff;padding:8px 0 6px}
+.big{font-size:28px;font-weight:800;line-height:1.1}
+.mcard{background:var(--hd);color:#fff;border-radius:16px;padding:16px;margin:0 0 12px;display:block;text-decoration:none;border:0;width:100%;text-align:left;font:inherit}
+.mcard b{display:block;font-size:19px}.mcard small{display:block;opacity:.9;font-size:13.5px;margin-top:4px}
+.gatebd{display:inline-block;background:#ffe9a8;color:#5a3d00;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:800}
+.legend{font-size:12.5px;color:var(--mute);display:flex;gap:12px;flex-wrap:wrap;margin:6px 2px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.paybox{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.paybox a,.paybox button{display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--hd);background:#fff;color:var(--hd);border-radius:12px;padding:10px;font:inherit;font-weight:700;font-size:14.5px;min-height:48px;text-decoration:none}
+.paybox .main{grid-column:1/-1;background:var(--hd);color:#fff;font-size:17px}
+.chg{font-size:13px;padding:6px 0;border-bottom:1px solid var(--rowl)}.chg:last-child{border-bottom:0}.chg small{color:var(--mute)}
+</style>
+</head>
+<body>
+<div id="app"><div class="bar"><h1>Social Workers<small>loading…</small></h1></div></div>
+<div id="toast"></div>
+<script>
+{
+/* ---------- settings: same site and same login as PRs One / PVBG / Girls Home ---------- */
+const SB = 'https://fxbbiftwuzvjwhtiaroa.supabase.co';
+const KEY = 'sb_publishable_tnODMV5rlcZYrTuYSqb0mg_J4DUVDeg';
+const LOCK_MIN = 15;
+const Q = new URLSearchParams(location.search);
+const FROM_HOME = Q.get('from') === 'home';
+const OUT_URL = FROM_HOME ? '../home/' : '../', OUT_NAME = FROM_HOME ? 'Girls Home' : 'PRs One';
+const TADA = 500;
+
+/* ---------- small helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+const touch = () => store.set('pvbg_active', Date.now());
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 3200); }
+const num = v => +v || 0;
+const rs = v => '₹' + num(v).toLocaleString('en-IN', {maximumFractionDigits: 2});
+const D = s => new Date(s + 'T00:00:00Z');
+const dmy = s => s ? D(s).toLocaleDateString('en-GB', {timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'}) : '';
+const hm = t => t ? new Date(t).toLocaleTimeString('en-IN', {timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit'}) : '';
+const km = m => m == null ? '' : m < 1000 ? m + ' m' : (m / 1000).toFixed(1) + ' km';
+const istToday = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Kolkata'}).format(new Date());
+const monthName = () => new Date().toLocaleDateString('en-GB', {timeZone: 'Asia/Kolkata', month: 'long', year: 'numeric'});
+const normN = s => String(s || '').toLowerCase().replace(/[^a-z]/g, '');
+const digits = s => String(s || '').replace(/\D/g, '');
+
+/* ---------- Supabase (no library, same as PVBG) ---------- */
+let session = store.get('pvbg_session', null);
+async function refresh() {
+  const r = await fetch(`${SB}/auth/v1/token?grant_type=refresh_token`, {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'}, body: JSON.stringify({refresh_token: session.refresh_token})});
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error('Please log in again.');
+  session = {access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at || (Math.floor(Date.now() / 1000) + (j.expires_in || 3600)), uid: j.user && j.user.id};
+  store.set('pvbg_session', session);
+}
+async function token() {
+  if (!session) throw new Error('Please log in again.');
+  if (Date.now() / 1000 > session.expires_at - 60) await refresh();
+  return session.access_token;
+}
+async function rpc(name, args) {
+  const t = await token(); touch();
+  const r = await fetch(`${SB}/rest/v1/rpc/${name}`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'}, body: JSON.stringify(args || {})});
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((j && (j.message || j.error)) || 'Something went wrong. Please try again.');
+  return j;
+}
+
+/* ---------- the phone's location (asked once, kept for 90 seconds) ---------- */
+let posAt = 0, pos = null, posAsk = null;
+function getPos() {
+  if (pos && Date.now() - posAt < 90000) return Promise.resolve(pos);
+  if (!navigator.geolocation) return Promise.resolve(null);
+  if (posAsk) return posAsk;
+  posAsk = new Promise(ok => {
+    const done = v => { posAsk = null; ok(v); };
+    const t = setTimeout(() => done(pos), 9000);
+    navigator.geolocation.getCurrentPosition(p => { clearTimeout(t); pos = {lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy || 0)}; posAt = Date.now(); S.locOff = false; done(pos); },
+      e => { clearTimeout(t); if (e.code === 1) S.locOff = true; done(null); }, {enableHighAccuracy: true, timeout: 8000, maximumAge: 60000});
+  });
+  return posAsk;
+}
+
+/* ---------- state ---------- */
+const S = {view: 'boot', me: null, L: null, M: null, q: '', f: 'all', gsel: '', gid: null, pid: null, lk: null, back: [], add: null, dupHit: null, chg: null, mid: null};
+const role = () => (S.me && S.me.role) || null;
+const isOwner = () => role() === 'owner', isFull = () => ['owner', 'full'].includes(role());
+
+// who looks doubtful: the same number for two people, the same name + village twice, or a note to check (yellow)
+function dupSet(list) {
+  const mob = {}, nv = {}, out = new Set();
+  for (const p of list) {
+    for (const m of [p.mobile, p.mobile2]) if (m) (mob[m] = mob[m] || []).push(p.id);
+    const k = normN(p.name) + '|' + normN(p.village); (nv[k] = nv[k] || []).push(p.id);
+  }
+  for (const a of [...Object.values(mob), ...Object.values(nv)]) if (a.length > 1) a.forEach(i => out.add(i));
+  for (const p of list) if (p.check) out.add(p.id);
+  return out;
+}
+const sameAs = (p, list) => { const o = list.filter(x => x.id !== p.id && ((p.mobile && (x.mobile === p.mobile || x.mobile2 === p.mobile)) || (p.mobile2 && (x.mobile === p.mobile2 || x.mobile2 === p.mobile2))
+  || (normN(x.name) === normN(p.name) && normN(x.village) === normN(p.village)))); return o; };
+const allPeople = () => S.M ? S.M.people : S.L ? [...S.L.groups.flatMap(g => g.people), ...S.L.nogroup, ...S.L.waiting] : [];
+const findP = id => allPeople().find(p => p.id === id);
+const where = p => p.g ? 'Group ' + p.g : p.kind === 'tada' ? 'Waiting list (TA/DA)' : 'Not in a group';
+
+/* ---------- views ---------- */
+const V = {};
+const bar = (t, sub, back) => `<div class="bar">${back === 'out' ? `<a href="${OUT_URL}">‹ ${OUT_NAME}</a>` : `<button data-act="back">‹ Back</button>`}<h1>${esc(t)}${sub ? `<small>${esc(sub)}</small>` : ''}</h1></div>`;
+const legend = () => `<div class="legend"><span><i style="background:#fff4d6;border:1px solid #f0d48a"></i>Check details (same number / listed twice / sheets differ)</span><span><i style="background:#e7f6ec"></i>Present</span></div>`;
+
+V.boot = () => `${bar('Social Workers', 'loading…', 'out')}<div class="pad"><p class="empty">Loading…</p></div>`;
+V.login = () => `${bar('Social Workers', 'సామాజిక కార్యకర్తలు', 'out')}<div class="pad"><div class="card"><h2>Please log in first</h2>
+  <p class="note">Open your app, log in with your mobile number and PIN, then come back here.</p>
+  <a class="btn" href="../?next=sw">PRs One – log in</a><a class="btn ghost" href="../home/?next=sw">Girls Home app – log in</a></div></div>`;
+V.none = () => `${bar('Social Workers', '', 'out')}<div class="pad"><div class="card"><h2>Not for this login</h2><p class="note" style="margin:0">Only the people chosen by Sir can open the social workers' list.</p></div></div>`;
+V.nomeet = () => { const n = S.me && S.me.next; return `${bar('Social Workers meeting', 'సామాజిక కార్యకర్తల సమావేశం', 'out')}<div class="pad"><div class="card"><h2>No meeting today · ఈ రోజు సమావేశం లేదు</h2>
+  <p class="note" style="margin:0">The list opens only on the meeting days Sir sets.</p></div></div>`; };
+
+// ----- Sir, Suresh, Agastian: the groups -----
+V.home = () => { const L = S.L, me = S.me; if (!L) return `${bar('Social Workers', 'సామాజిక కార్యకర్తలు', 'out')}<div class="pad"><p class="empty">Loading…</p></div>`;
+  const all = allPeople(), dup = dupSet(all), inG = L.groups.reduce((a, g) => a + g.n, 0), tot = L.groups.reduce((a, g) => a + num(g.total), 0);
+  const today = me.meeting, next = me.next, q = S.q.trim().toLowerCase(), qd = digits(S.q);
+  const hits = q.length >= 2 ? all.filter(p => (p.name + ' ' + (p.village || '')).toLowerCase().includes(q) || (qd.length >= 4 && ((p.mobile || '').includes(qd) || (p.mobile2 || '').includes(qd)))).slice(0, 40) : null;
+  return `${bar('Social Workers', 'సామాజిక కార్యకర్తలు', 'out')}<div class="pad">
+    ${today ? `<button class="mcard" data-act="meet"><b>👥 Today's meeting – mark attendance ›</b><small>${esc(dmy(today.day))} · PV Girls Home · ${today.present} present${today.tada ? ` · ${today.tada} TA/DA` : ''}</small></button>`
+      : next ? `<div class="card"><h2>Next meeting</h2><div class="kv"><span>${esc(dmy(next.day))}</span><b>PV Girls Home</b></div></div>` : ''}
+    <div class="sum"><div><small>Groups</small><b>${L.groups.length}</b></div><div><small>In groups</small><b>${inG}</b></div><div><small>A month</small><b>${rs(tot)}</b></div></div>
+    <input id="swq" type="search" placeholder="Search a name, village or number · పేరు / ఊరు" value="${esc(S.q)}" autocomplete="off" style="margin-bottom:12px">
+    ${hits ? `<div class="card"><h2>${hits.length} found</h2>${hits.length ? hits.map(p => `<button class="ln ${dup.has(p.id) ? 'dupl' : ''}" data-act="person" data-id="${p.id}" style="${dup.has(p.id) ? 'background:#fff4d6' : ''}"><span class="p"><b>${esc(p.name)}</b><small>${esc(p.village || '')} · ${esc(where(p))}${p.mobile ? ' · ' + esc(p.mobile) : ''}</small></span><span class="a">${p.amount ? rs(p.amount) : ''}</span></button>`).join('') : '<p class="note">Nobody with that name or number.</p>'}</div>` : ''}
+    <div class="card"><h2>Groups · గ్రూపులు</h2>${L.groups.map(g => { const nd = g.people.filter(p => dup.has(p.id)).length; return `<button class="sw-grp" data-act="group" data-id="${g.id}"><span class="no">${g.no}</span>
+      <span class="p"><b>${esc(g.area)}</b><small>${g.n} people${g.leader_name ? ' · money to ' + esc(g.leader_name) : ' · <span class="mi">who receives the money?</span>'}${nd ? ` · <span class="tag d" style="background:#ffe9a8;color:#7a5200;border-radius:6px;padding:0 6px;font-size:11px;font-weight:700">${nd} to check</span>` : ''}</small></span>
+      <span class="a">${rs(g.total)}<small>a month</small></span></button>`; }).join('')}</div>
+    <div class="card"><h2>Other lists</h2>
+      <button class="ln" data-act="list" data-k="nogroup"><span class="p"><b>Not in a group yet</b><small>On the master list, monthly support, no group</small></span><span class="a">${L.nogroup.length}</span></button>
+      <button class="ln" data-act="list" data-k="waiting"><span class="p"><b>Waiting list – TA/DA</b><small>${rs(TADA)} + meals when they come to a meeting</small></span><span class="a">${L.waiting.length}</span></button>
+      <button class="ln" data-act="list" data-k="check" style="background:#fff4d6"><span class="p"><b>To check · సరిచూడాలి</b><small>Same number for two people, listed twice, or the sheets differ</small></span><span class="a">${dup.size}</span></button></div>
+    ${isOwner() ? `<div class="card"><h2>Meeting days · సమావేశ రోజులు</h2>
+      ${L.meetings.length ? L.meetings.map(m => `<div class="ln"><span class="p"><b>${esc(dmy(m.day))}</b><small>${m.present} present${m.tada ? ` · ${m.tada} TA/DA (${rs(m.tada * TADA)})` : ''}${m.note ? ' · ' + esc(m.note) : ''}</small></span>
+        <span class="a">${m.day <= istToday() ? `<button class="mb" data-act="meet" data-id="${m.id}">Open</button>` : m.present ? '' : `<button class="mb no" data-act="mcancel" data-id="${m.id}">Remove</button>`}</span></div>`).join('') : '<p class="note">No meeting day yet.</p>'}
+      <div class="row2" style="margin-top:10px"><div><label for="mday">Meeting day</label><input id="mday" type="date" value="${esc(S.mday || '')}" min="${istToday()}"></div><div><label for="mnote">Note (optional)</label><input id="mnote" placeholder="e.g. 10 am" value="${esc(S.mnote || '')}"></div></div>
+      <button class="btn" data-act="mset">＋ Set the meeting day</button>
+      <p class="hintx">On a meeting day only, Jayasree (gate), Suman, Lokesh, Agastian, Suresh, Jawahar and Arul can mark attendance, add new people and correct names, villages and numbers. Other days the list is hidden from them; Suresh and Agastian always see it.</p></div>
+      <a class="dlink" href="../dept/?d=social"><img src="../icons/social-workers-512.png" alt=""><span>Department page<small>Works, visits and meetings lists</small></span><em>›</em></a>` : ''}
+    ${legend()}</div>`; };
+
+V.group = () => { const g = S.L && S.L.groups.find(x => x.id === S.gid); if (!g) return `${bar('Group', '', 'back')}<div class="pad"><p class="empty">Not found.</p></div>`;
+  const all = allPeople(), dup = dupSet(all), lead = g.people.find(p => p.id === g.leader), mon = monthName();
+  const note = `Group ${g.no} – ${mon}`;
+  const upiQ = g.upi ? `pa=${encodeURIComponent(g.upi)}&pn=${encodeURIComponent(lead ? lead.name : '')}&am=${num(g.total)}&cu=INR&tn=${encodeURIComponent(note)}` : '';
+  const app = (pkg, label) => g.upi ? `<a href="intent://pay?${upiQ}#Intent;scheme=upi;package=${pkg};end">${label}</a>` : `<a href="intent://#Intent;package=${pkg};end">${label}</a>`;
+  const wa = lead && lead.mobile ? `https://wa.me/91${lead.mobile}?text=${encodeURIComponent(`Dear ${lead.name},\n\n${note} – ${g.area}\n\n${g.people.map((p, i) => `${i + 1}. ${p.name} (${p.village || ''}) – ${rs(p.amount)}`).join('\n')}\n\nTotal: ${rs(g.total)}\nPlease give each one their amount.\n\nThank you,\nManagement\nSocial Workers`)}` : '';
+  return `${bar('Group ' + g.no, g.area, 'back')}<div class="pad">
+    <div class="sum"><div><small>People</small><b>${g.n}</b></div><div><small>A month</small><b>${rs(g.total)}</b></div><div><small>To check</small><b class="${g.people.some(p => dup.has(p.id)) ? 'mi' : ''}">${g.people.filter(p => dup.has(p.id)).length}</b></div></div>
+    <div class="card"><h2>Social workers · ${g.n}</h2>${g.people.map(p => `<div class="pr ${dup.has(p.id) ? 'dup' : ''}"><div class="p"><b>${esc(p.name)}${p.id === g.leader ? ' <span class="bd g">receives the money</span>' : ''}</b>
+      <small>${esc(p.village || '')}${p.church ? ' · ' + esc(p.church) : ''}</small>
+      <small>${p.mobile ? `<a href="tel:${esc(p.mobile)}">📞 ${esc(p.mobile)}</a>` : 'No number'}${p.mobile2 ? ` · <a href="tel:${esc(p.mobile2)}">${esc(p.mobile2)}</a>` : ''}</small>
+      ${p.check ? `<small style="color:#7a5200">⚠ ${esc(p.check)}</small>` : ''}<button class="fix" data-act="person" data-id="${p.id}">Open · correct</button></div>
+      <div class="r"><b>${rs(p.amount)}</b></div></div>`).join('')}
+      <div class="kv" style="margin-top:6px;border-top:2px solid var(--gl);padding-top:10px"><span><b>Total for the group</b></span><b class="big" style="font-size:22px">${rs(g.total)}</b></div></div>
+    ${isOwner() ? `<div class="card"><h2>💸 Pay the group · ${esc(mon)}</h2>
+      <label for="glead">Who receives the money for this group?</label><select id="glead"><option value="">– choose –</option>${g.people.map(p => `<option value="${p.id}" ${p.id === g.leader ? 'selected' : ''}>${esc(p.name)} – ${esc(p.village || '')}</option>`).join('')}</select>
+      <label for="gupi">Their UPI ID (optional)</label><input id="gupi" placeholder="like 98xxxxxxxx@ybl" value="${esc(g.upi || '')}" autocomplete="off">
+      <button class="btn ghost" data-act="gsave">Save</button>
+      ${lead ? `<div class="paybox">${g.upi ? `<a class="main" href="upi://pay?${upiQ}">Pay ${rs(g.total)} to ${esc(lead.name)} ›</a>` : `<button class="main" data-act="copy" data-v="${esc(lead.mobile || '')}">📋 Copy ${esc(lead.name)}'s number ${esc(lead.mobile || '')}</button>`}
+        ${app('com.phonepe.app', 'PhonePe')}${app('com.google.android.apps.nbu.paisa.user', 'Google Pay')}${app('net.one97.paytm', 'Paytm')}
+        <button data-act="copy" data-v="${num(g.total)}">📋 Copy amount ${rs(g.total)}</button>
+        ${wa ? `<a href="${wa}" target="_blank" rel="noopener" style="grid-column:1/-1">💬 WhatsApp the list to ${esc(lead.name)}</a>` : ''}</div>
+        <p class="hintx">${g.upi ? 'The payment app opens with the UPI ID and amount filled in – check and pay there.' : 'No UPI ID yet: the app opens – pay to the copied number.'} Saving the payment into PRs Account comes next.</p>` : '<p class="hintx">Choose who receives the money to see the Pay buttons.</p>'}</div>`
+      : `<p class="note">Money for this group goes to: <b>${esc(g.leader_name || 'not chosen yet')}</b>.</p>`}
+    ${legend()}</div>`; };
+
+V.list = () => { const L = S.L, k = S.lk; if (!L) return `${bar('Social Workers', '', 'back')}<div class="pad"><p class="empty">Loading…</p></div>`;
+  const all = allPeople(), dup = dupSet(all);
+  const list = k === 'nogroup' ? L.nogroup : k === 'waiting' ? L.waiting : all.filter(p => dup.has(p.id));
+  const t = {nogroup: 'Not in a group yet', waiting: 'Waiting list – TA/DA', check: 'To check · సరిచూడాలి'}[k];
+  return `${bar(t, list.length + ' people', 'back')}<div class="pad">${k === 'check' ? '<p class="note">These look doubtful: the same number for two people, the same name and village twice, or the two sheets differed. Open one to correct it, or tap "Checked ✓".</p>' : ''}
+    <div class="card">${list.length ? list.map(p => `<div class="pr ${dup.has(p.id) ? 'dup' : ''}"><div class="p"><b>${esc(p.name)}</b><small>${esc(p.village || '')} · ${esc(where(p))}${p.mobile ? ' · ' + esc(p.mobile) : ''}</small>
+      ${p.check ? `<small style="color:#7a5200">⚠ ${esc(p.check)}</small>` : ''}${k === 'check' ? (() => { const o = sameAs(p, all); return o.length ? `<small style="color:#7a5200">Same as: ${o.map(x => esc(x.name) + ' (' + esc(where(x)) + ')').join(', ')}</small>` : ''; })() : ''}
+      <button class="fix" data-act="person" data-id="${p.id}">Open · correct</button></div><div class="r">${p.amount ? '<b>' + rs(p.amount) + '</b>' : ''}</div></div>`).join('') : '<p class="note">Nobody here.</p>'}</div></div>`; };
+
+V.person = () => { const p = findP(S.pid); if (!p) return `${bar('Person', '', 'back')}<div class="pad"><p class="empty">Not found.</p></div>`;
+  const all = allPeople(), o = sameAs(p, all), G = S.L ? S.L.groups : [];
+  return `${bar(p.name, where(p), 'back')}<div class="pad">
+    ${p.check || o.length ? `<div class="card" style="background:#fff4d6;border-color:#f0d48a"><h2>⚠ To check</h2>${p.check ? `<p style="margin:0 0 6px">${esc(p.check)}</p>` : ''}${o.length ? `<p style="margin:0">Same number or name as: ${o.map(x => `<b>${esc(x.name)}</b> (${esc(x.village || '')}, ${esc(where(x))})`).join(', ')}</p>` : ''}
+      ${isOwner() && p.check ? '<button class="mb" data-act="checked" style="margin-top:8px">Checked ✓ – remove this note</button>' : ''}</div>` : ''}
+    <div class="card"><h2>Correct details · వివరాలు సరిచేయండి</h2>
+      <label for="fn">Name</label><input id="fn" value="${esc(p.name)}" autocomplete="off">
+      <label for="fv">Village</label><input id="fv" value="${esc(p.village || '')}" autocomplete="off">
+      <div class="row2"><div><label for="fm">Mobile</label><input id="fm" inputmode="tel" value="${esc(p.mobile || '')}" autocomplete="off"></div><div><label for="fm2">Second number</label><input id="fm2" inputmode="tel" value="${esc(p.mobile2 || '')}" autocomplete="off"></div></div>
+      <div id="ferr" class="err"></div><button class="btn" data-act="fixsave">Save corrections</button>
+      ${p.fixed ? `<p class="hintx">Last corrected by ${esc(p.fixed.by)} · ${esc(new Date(p.fixed.at).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}))} ${esc(hm(p.fixed.at))}</p>` : ''}</div>
+    ${isFull() ? `<div class="card"><h2>Details</h2>
+      <div class="kv"><span>Monthly support</span><b>${p.amount ? rs(p.amount) : '—'}</b></div><div class="kv"><span>Church</span><b>${esc(p.church || '—')}</b></div>
+      <div class="kv"><span>List</span><b>${esc(where(p))}</b></div>${p.sno ? `<div class="kv"><span>S. No on the master list</span><b>${p.sno}</b></div>` : ''}
+      ${p.added_by ? `<div class="kv"><span>Added</span><b>by ${esc(p.added_by)}</b></div>` : ''}</div>` : ''}
+    ${isOwner() ? `<div class="card"><h2>Sir: group & amount</h2>
+      <label for="pk">List</label><select id="pk"><option value="support" ${p.kind === 'support' ? 'selected' : ''}>Monthly support</option><option value="tada" ${p.kind === 'tada' ? 'selected' : ''}>Waiting list – TA/DA</option></select>
+      <label for="pg">Group</label><select id="pg"><option value="">– no group –</option>${G.map(g => `<option value="${g.id}" ${g.id === p.group ? 'selected' : ''}>Group ${g.no} – ${esc(g.area)}</option>`).join('')}</select>
+      <div class="row2"><div><label for="pa">Amount a month</label><input id="pa" type="number" inputmode="numeric" value="${esc(p.amount == null ? '' : num(p.amount))}"></div><div><label for="pc">Church</label><input id="pc" value="${esc(p.church || '')}"></div></div>
+      <label for="pn">Note</label><input id="pn" value="${esc(p.note || '')}">
+      <div id="perr" class="err"></div><button class="btn" data-act="psave">Save</button>
+      <button class="btn red" data-act="premove">Remove from the list</button></div>` : ''}
+    ${isFull() ? `<div class="card"><h2>Changes</h2>${S.chg == null ? '<p class="note">Loading…</p>' : S.chg.length ? S.chg.map(c => `<div class="chg"><b>${esc({name: 'Name', village: 'Village', mobile: 'Mobile', mobile2: 'Second number'}[c.what] || c.what)}</b>: ${esc(c.old || '—')} → <b>${esc(c.new || '—')}</b><br><small>${esc(c.by)} · ${esc(new Date(c.at).toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'}))} ${esc(hm(c.at))}</small></div>`).join('') : '<p class="note" style="margin:0">No changes yet.</p>'}</div>` : ''}
+  </div>`; };
+
+// ----- the meeting: everyone chosen by Sir, on the meeting day -----
+const ATT = () => { const m = {}; for (const a of (S.M ? S.M.att : [])) m[a.p] = a; return m; };
+function meetList() {
+  const M = S.M, att = ATT(), dup = dupSet(M.people), q = S.q.trim().toLowerCase(), qd = digits(S.q), f = S.f, gs = S.gsel;
+  let list = M.people.filter(p => (!q || (p.name + ' ' + (p.village || '')).toLowerCase().includes(q) || (qd.length >= 3 && ((p.mobile || '').includes(qd) || (p.mobile2 || '').includes(qd))) || (/^\d{1,2}$/.test(q) && String(p.g) === q))
+    && (f === 'all' || (f === 'not' && !att[p.id]) || (f === 'here' && att[p.id]) || (f === 'wait' && p.kind === 'tada'))
+    && (!gs || (gs === 'none' ? !p.g : p.group === gs)));
+  if (f === 'here') list = list.slice().sort((a, b) => (att[b.id].at > att[a.id].at ? 1 : -1));
+  const canUndo = a => isOwner() || (a.mine && Date.now() - new Date(a.at).getTime() < 30 * 60000);
+  return list.length ? list.slice(0, 220).map(p => { const a = att[p.id], d = dup.has(p.id);
+    return `<div class="pr ${a ? 'here' : ''} ${d ? 'dup' : ''}"><div class="p"><b>${esc(p.name)}</b>
+      <small>${esc(p.village || '')} · ${p.kind === 'tada' ? '<span class="tag w">TA/DA</span>' : ''}${esc(where(p))}</small>
+      <small>${p.mobile ? '📞 ' + esc(p.mobile) : 'No number'}${p.mobile2 ? ' · ' + esc(p.mobile2) : ''}${d ? ' <span class="tag d">check</span>' : ''}</small>
+      <button class="fix" data-act="fixp" data-id="${p.id}">Correct details</button></div>
+      <div class="r">${a ? `<div class="pdone">✓ ${esc(hm(a.at))}<small>${a.gate ? '🚪 ' : ''}${esc(a.by || '')}</small>${a.inside === false ? `<small class="mi">📍 ${esc(km(a.dist))} away</small>` : ''}</div>${canUndo(a) ? `<button class="undo" data-act="unmark" data-id="${p.id}">Undo</button>` : ''}`
+        : `<button class="pbtn" data-act="mark" data-id="${p.id}">Present ✓</button>`}</div></div>`; }).join('') + (list.length > 220 ? '<p class="note">Type a name to see the rest.</p>' : '')
+    : '<p class="empty">Nobody found. Not on the list? Tap “＋ New person”.</p>';
+}
+function meetCounts() {
+  const M = S.M, att = ATT(), P = M.people;
+  const sup = P.filter(p => p.kind === 'support'), supIn = sup.filter(p => att[p.id]).length, ta = P.filter(p => p.kind === 'tada' && att[p.id]).length;
+  return `<div class="sum"><div><small>Present</small><b>${M.att.length}</b></div><div><small>Monthly list</small><b>${supIn} of ${sup.length}</b></div><div><small>TA/DA</small><b>${ta}</b></div></div>
+    ${isFull() && ta ? `<p class="note" style="margin:-4px 0 10px">TA/DA to give: <b>${ta} × ${rs(TADA)} = ${rs(ta * TADA)}</b> (and meals)</p>` : ''}`;
+}
+V.meet = () => { const M = S.M; if (!M) return `${bar('Meeting', 'loading…', role() === 'marker' ? 'out' : 'back')}<div class="pad"><p class="empty">Loading…</p></div>`;
+  const G = M.groups, today = M.meeting.day === M.today;
+  return `${bar('Social Workers meeting', `${dmy(M.meeting.day)} · PV Girls Home${M.gate ? ' · Gate' : ''}`, role() === 'marker' ? 'out' : 'back')}<div class="pad">
+    ${M.gate ? '<p style="margin:0 0 8px"><span class="gatebd">🚪 Gate – mark each one as they come in</span></p>' : ''}
+    ${!today ? `<p class="note">This meeting was on ${esc(dmy(M.meeting.day))}.${isOwner() ? ' Sir can still mark or undo.' : ''}</p>` : ''}
+    ${S.locOff ? '<div class="card ask"><p style="margin:0">📍 Location is off. Turn it on and allow it for this app, so the marks show they were made at the Girls Home.</p></div>' : ''}
+    <div id="mcount">${meetCounts()}</div>
+    <div class="sticky"><input id="mq" type="search" placeholder="Name, village, number or group no. · పేరు / ఊరు" value="${esc(S.q)}" autocomplete="off">
+      <div class="seg f" style="margin-top:8px">${[['all', 'All'], ['not', 'Not yet'], ['here', 'Present'], ['wait', 'TA/DA']].map(([k, n]) => `<button class="${S.f === k ? 'on' : ''}" data-act="mf" data-k="${k}">${n}</button>`).join('')}</div>
+      <select id="mg" style="margin-top:8px;min-height:42px;padding:8px"><option value="">All groups</option>${G.map(g => `<option value="${g.id}" ${S.gsel === g.id ? 'selected' : ''}>Group ${g.no} – ${esc(g.area)}</option>`).join('')}<option value="none" ${S.gsel === 'none' ? 'selected' : ''}>No group / TA/DA</option></select></div>
+    <button class="add" data-act="addp" style="margin-top:6px">＋ New person (not on the list) · కొత్త వ్యక్తి</button>
+    <div class="card" id="mlist" style="padding:6px">${meetList()}</div>${legend()}
+    <p class="hintx">Any one of the chosen people can mark; it shows in everyone's app at once. Undo works for your own mark for 30 minutes.</p></div>`; };
+
+V.add = () => { const a = S.add || {}, d = S.dupHit;
+  return `${bar('New person', 'కొత్త వ్యక్తి', 'back')}<div class="pad"><div class="card">
+    <p class="note" style="margin-top:0">Only for someone who is not on the list. Search the list first. He goes to the waiting list (TA/DA) and is marked present.</p>
+    <label for="an">Name <i>*</i></label><input id="an" value="${esc(a.name || '')}" autocomplete="off">
+    <label for="av">Village <i>*</i></label><input id="av" value="${esc(a.village || '')}" autocomplete="off">
+    <label for="am">Mobile number</label><input id="am" inputmode="tel" value="${esc(a.mobile || '')}" autocomplete="off">
+    <label for="ac">Church (optional)</label><input id="ac" value="${esc(a.church || '')}" autocomplete="off">
+    ${d ? `<div class="card ask" style="margin-top:12px"><b>Already on the list:</b> ${esc(d.name)} – ${esc(d.village || '')} (${esc(where(d))})${d.mobile ? ' · ' + esc(d.mobile) : ''}
+      <button class="btn" data-act="mark" data-id="${d.id}" data-back="1">Mark ${esc(d.name)} present</button></div>` : ''}
+    <div id="aerr" class="err"></div><button class="btn" data-act="addsave">Add and mark present</button></div></div>`; };
+
+/* ---------- render / navigation ---------- */
+function render(keep) { const y = window.scrollY; $('#app').innerHTML = V[S.view](); window.scrollTo(0, keep ? y : 0); }
+function go(view, set) { S.back.push({view: S.view}); Object.assign(S, set || {}); S.view = view; render(); try { history.pushState({n: S.back.length}, ''); } catch (e) {} }
+function back() { const b = S.back.pop(); if (!b) { location.href = OUT_URL; return; } if (['home', 'group', 'list'].includes(b.view)) S.M = null; S.view = b.view; render(); }
+window.addEventListener('popstate', () => { if (S.back.length) back(); });
+function updMeet() { if (S.view !== 'meet' || !S.M) return; const l = $('#mlist'), c = $('#mcount'); if (l) l.innerHTML = meetList(); if (c) c.innerHTML = meetCounts(); }
+async function loadList() { S.L = await rpc('sw_list'); }
+async function loadMeet(id) { S.M = await rpc('sw_meeting', {p_id: id || null}); }
+
+document.addEventListener('input', ev => {
+  if (ev.target.id === 'mq') { S.q = ev.target.value; updMeet(); }
+  if (ev.target.id === 'swq') { S.q = ev.target.value; const el = ev.target, pos = el.selectionStart; render(true); const n = $('#swq'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } }
+});
+document.addEventListener('change', ev => { if (ev.target.id === 'mg') { S.gsel = ev.target.value; updMeet(); } });
+
+document.addEventListener('click', async ev => {
+  const t = ev.target.closest('[data-act]'); if (!t) return; const d = t.dataset;
+  touch();
+  try {
+    switch (d.act) {
+      case 'back': return history.length > 1 && S.back.length ? history.back() : back();
+      case 'group': S.gid = d.id; return go('group');
+      case 'list': S.lk = d.k; return go('list');
+      case 'person': case 'fixp': S.pid = d.id; S.chg = null; go('person'); if (isFull()) { S.chg = await rpc('sw_changes_of', {p_id: d.id}).catch(() => []); if (S.view === 'person') render(true); } return;
+      case 'meet': S.q = ''; S.f = 'all'; S.gsel = ''; S.M = null; S.mid = d.id || null; go('meet'); await loadMeet(S.mid); render(); getPos(); return;
+      case 'mf': S.f = d.k; document.querySelectorAll('[data-act="mf"]').forEach(b => b.classList.toggle('on', b.dataset.k === d.k)); return updMeet();
+      case 'mark': { t.disabled = true; const p = findP(d.id) || (S.dupHit && S.dupHit.id === d.id ? S.dupHit : null); const ps = await getPos();
+        const r = await rpc('sw_mark', {p_person: d.id, p_lat: ps ? ps.lat : null, p_lng: ps ? ps.lng : null, p_acc: ps ? ps.acc : null, p_meeting: isOwner() ? (S.M && S.M.meeting.id) : null});
+        if (r.already) toast(`Already marked by ${r.by} at ${hm(r.at)}`); else toast(`✓ ${p ? p.name : ''} present${r.inside === false ? ` – but your phone is ${km(r.dist)} from the Girls Home` : ''}`);
+        await loadMeet(S.mid); if (d.back) { S.dupHit = null; S.add = null; return back(); } return updMeet(); }
+      case 'unmark': { const p = findP(d.id); if (!t.dataset.sure) { t.dataset.sure = '1'; t.textContent = 'Tap again to undo'; return; }
+        await rpc('sw_unmark', {p_person: d.id, p_meeting: isOwner() ? (S.M && S.M.meeting.id) : null}); toast(`${p ? p.name : ''} – mark taken back`); await loadMeet(S.mid); return updMeet(); }
+      case 'addp': S.add = {name: S.q && !/\d/.test(S.q) ? S.q : ''}; S.dupHit = null; getPos(); return go('add');
+      case 'addsave': { const a = S.add = {name: $('#an').value, village: $('#av').value, mobile: $('#am').value, church: $('#ac').value}; const er = $('#aerr');
+        if (a.name.trim().length < 2) { er.textContent = 'Write the name.'; return; } if (!a.village.trim()) { er.textContent = 'Write the village.'; return; }
+        if (a.mobile.trim() && !/^(\+?91)?[6-9]\d{9}$/.test(digits(a.mobile))) { er.textContent = 'Write the 10-digit mobile number (or leave it empty).'; return; }
+        t.disabled = true; const ps = await getPos();
+        const r = await rpc('sw_add', {p_name: a.name, p_village: a.village, p_mobile: a.mobile || null, p_church: a.church || null, p_mark: true, p_lat: ps ? ps.lat : null, p_lng: ps ? ps.lng : null, p_acc: ps ? ps.acc : null});
+        if (r.dup) { S.dupHit = r.dup; render(true); return; }
+        toast(`✓ ${a.name} added to the waiting list and marked present`); S.add = null; S.dupHit = null; if (S.M) await loadMeet(S.mid); return back(); }
+      case 'fixsave': { const p = findP(S.pid), er = $('#ferr'); const v = {n: $('#fn').value, v: $('#fv').value, m: digits($('#fm').value), m2: digits($('#fm2').value)};
+        if (v.n.trim().length < 2) { er.textContent = 'Write the name.'; return; } if (!v.v.trim()) { er.textContent = 'Write the village.'; return; }
+        for (const m of [v.m, v.m2]) if (m && !/^(91)?[6-9]\d{9}$/.test(m)) { er.textContent = 'A mobile number must have 10 digits.'; return; }
+        t.disabled = true; const r = await rpc('sw_fix', {p_id: S.pid, p_name: v.n, p_village: v.v, p_mobile: v.m, p_mobile2: v.m2});
+        Object.assign(p, r.person); toast(r.same ? `Saved ✓ – note: ${r.same.name} (${r.same.village || ''}) has the same number` : 'Saved ✓');
+        if (S.L) await loadList(); if (S.M) await loadMeet(S.mid); if (isFull()) S.chg = await rpc('sw_changes_of', {p_id: S.pid}).catch(() => S.chg); return render(true); }
+      case 'checked': await rpc('sw_person_save', {p_id: S.pid, p: {checked: true}}); await loadList(); toast('Note removed ✓'); return render(true);
+      case 'psave': { const er = $('#perr'), amt = $('#pa').value.trim();
+        if (amt && !(+amt >= 0 && +amt <= 100000)) { er.textContent = 'Check the amount.'; return; }
+        t.disabled = true; await rpc('sw_person_save', {p_id: S.pid, p: {kind: $('#pk').value, group: $('#pg').value || null, amount: amt === '' ? null : +amt, church: $('#pc').value, note: $('#pn').value}});
+        await loadList(); toast('Saved ✓'); return render(true); }
+      case 'premove': { if (!t.dataset.sure) { t.dataset.sure = '1'; t.textContent = 'Tap again to remove from the list'; return; }
+        await rpc('sw_person_save', {p_id: S.pid, p: {active: false}}); await loadList(); toast('Removed from the list'); return back(); }
+      case 'gsave': { const lead = $('#glead').value || null, upi = $('#gupi').value.trim();
+        if (upi && !/^[A-Za-z0-9._-]{2,64}@[A-Za-z0-9.-]{2,64}$/.test(upi)) { toast('The UPI ID looks wrong (like name@ybl).'); return; }
+        t.disabled = true; await rpc('sw_group_save', {p_id: S.gid, p: {leader: lead, upi}}); await loadList(); toast('Saved ✓'); return render(true); }
+      case 'copy': { const v = d.v; try { await navigator.clipboard.writeText(v); toast('Copied: ' + v); } catch (e) { toast(v); } return; }
+      case 'mset': { S.mday = $('#mday').value; S.mnote = $('#mnote').value; if (!S.mday) { toast('Choose the meeting day.'); return; }
+        t.disabled = true; await rpc('sw_meeting_set', {p_day: S.mday, p_note: S.mnote || null}); S.me = await rpc('sw_me'); await loadList(); S.mday = ''; S.mnote = ''; toast('Meeting day saved ✓'); return render(true); }
+      case 'mcancel': { if (!t.dataset.sure) { t.dataset.sure = '1'; t.textContent = 'Tap again'; return; }
+        await rpc('sw_meeting_cancel', {p_id: d.id}); S.me = await rpc('sw_me'); await loadList(); toast('Meeting day removed'); return render(true); }
+    }
+  } catch (e) { t.disabled = false; toast(e.message); }
+});
+
+// others' marks show here too: refresh the meeting list every 15 seconds
+setInterval(async () => { if (S.view !== 'meet' || !S.M || document.hidden || S.busy) return; S.busy = true;
+  try { await loadMeet(S.mid); updMeet(); } catch (e) {} S.busy = false; }, 15000);
+
+/* ---------- start ---------- */
+(async () => {
+  const last = store.get('pvbg_active', 0);
+  if (!session || Date.now() - last > LOCK_MIN * 60000) { S.view = 'login'; render(); return; }
+  try {
+    S.me = await rpc('sw_me');
+    if (!role()) { S.view = 'none'; return render(); }
+    if (role() === 'marker') { if (!S.me.meeting) { S.view = 'nomeet'; return render(); } S.view = 'meet'; render(); await loadMeet(); render(); getPos(); return; }
+    S.view = 'home'; render(); await loadList(); render();
+    const gq = Q.get('g'); if (/^[0-9a-f-]{36}$/.test(gq || '') && S.L.groups.some(g => g.id === gq)) { S.gid = gq; go('group'); }
+    else if (Q.get('meet') === '1' && S.me.meeting) { S.view = 'meet'; S.back = [{view: 'home'}]; render(); await loadMeet(); render(); getPos(); }
+  } catch (e) { if (/log in/i.test(e.message)) { S.view = 'login'; return render(); } $('#app').innerHTML = V.boot(); toast(e.message); }
+})();
+}
+</script>
+
+</body>
+</html>

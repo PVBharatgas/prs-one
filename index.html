@@ -35,6 +35,9 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sa
 .hw button,.bar button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;min-height:40px;flex:none}
 .bar{position:sticky;top:0;z-index:5;background:var(--hd);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px}
 .bar h1{font-size:18px;margin:0;flex:1;line-height:1.2}.bar small{display:block;font-weight:400;opacity:.8;font-size:13px}
+.swmeet{display:block;background:#0f5132;color:#fff;border-radius:16px;padding:14px 16px;margin:0 0 12px;text-decoration:none;box-shadow:0 3px 10px rgba(15,81,50,.25)}
+.sb small.ok{color:#0f5132;font-weight:700}
+.swmeet b{display:block;font-size:18px}.swmeet small{display:block;opacity:.92;font-size:13.5px;margin-top:3px}
 .sec{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 8px 4px;margin:0 0 12px;box-shadow:0 1px 2px rgba(20,33,61,.05)}
 .sec h3{margin:0 6px 10px;font-size:16px;display:flex;align-items:center;gap:8px}.sec h3::before{content:'';width:4px;height:18px;border-radius:2px;background:var(--sc)}
 .sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}.sgrid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -194,6 +197,8 @@ async function loadMe() {
     const [pj, at] = await Promise.all([rpc('my_projects').catch(() => []), rpc('my_att_today').catch(() => null)]);
     S.prj = Array.isArray(pj) ? pj : []; S.att0 = at && at.dept ? at : null;
     if (S.att0) loadMyWorks().then(() => { if (S.view === 'home') render(true); }).catch(() => {}); }
+  // Prem 21 Dec: the people who mark the social workers' attendance see a "meeting today" card (only on meeting days)
+  S.sw = await rpc('sw_me').catch(() => null);
   const all = store.get('pvbg_people', []), old = all.find(p => p.mobile === S.me.mobile) || {}, people = all.filter(p => p.mobile !== S.me.mobile);
   people.unshift({mobile: S.me.mobile, name: S.me.name, len: S.pinTyped ? S.pinTyped.length : old.len, lang: S.me.lang || old.lang || 'te'});
   store.set('pvbg_people', people.slice(0, 8));
@@ -247,6 +252,7 @@ const IC = (() => {
 })();
 // Prem's departments (12 Dec 2026). Each one is its own app at ./dept/?d=<key> (Staff, Works, Dates and its own lists).
 const DEPT_URL = './dept/?d=';
+const SW_URL = './sw/';   // Social Workers groups and meeting attendance (Prem 21 Dec)
 const DEPTS = [
   {k: 'office', icon: 'head-office', name: 'Head Office', te: 'ప్రధాన కార్యాలయం'},
   {k: 'social', icon: 'social-workers', name: 'Social Workers', te: 'సామాజిక కార్యకర్తలు'},
@@ -268,17 +274,18 @@ V.home = () => {
   const proj = staffView() && (S.prj || []).length, as = S.va ? 'as=' + S.va.id : '';
   const mine = [proj ? tile('t-pvbg', PVBG_URL + '?' + (as || 'p=1'), 'icon-pvbg-gold.png', 'Bharatgas', 'భారత్‌గ్యాస్', '<small>My work · నా పని</small>')
     : S.va ? tile('t-pvbg', PVBG_URL + '?' + as, 'icon-pvbg-gold.png', 'PVBG', 'పీవీ భారత్‌గ్యాస్', '') : tile('t-pvbg', PVBG_URL, 'icon-pvbg-gold.png', 'PVBG', 'పీవీ భారత్‌గ్యాస్', '')];
-  if (proj) S.prj.map(p => DEPTS.find(x => x.k === p.k)).filter(Boolean).forEach(x => mine.push(tile('t-dept t-' + x.k, DEPT_URL + x.k + (as ? '&' + as : ''), 'icon-' + x.icon + '.png', x.k === 'medical' ? 'Medical Camps' : x.name, x.te, '')));
+  const swFull = !S.va && S.sw && S.sw.role === 'full';
+  if (proj) S.prj.map(p => DEPTS.find(x => x.k === p.k)).filter(Boolean).forEach(x => mine.push(tile('t-dept t-' + x.k, x.k === 'social' && swFull ? SW_URL : DEPT_URL + x.k + (as ? '&' + as : ''), 'icon-' + x.icon + '.png', x.k === 'medical' ? 'Medical Camps' : x.name, x.te, x.k === 'social' && swFull ? 'Groups · గ్రూపులు' : '')));
   if (S.helper) mine.push(tile('t-acc', ACCOUNT_URL, 'icon-prs-account.png', 'Sir’s expenses', 'సార్ ఖర్చులు', 'Enter only · నమోదు'));
   if (isOwner() && !S.va) mine.push(tile('t-home', HOME_URL, 'icon-joyful-home.png', 'PV Girls Home', 'బాలికల గృహం', 'Staff · సిబ్బంది'), tile('t-school', SCHOOL_URL, 'icon-pv-schools.png', 'PV Schools', 'పీవీ పాఠశాలలు', 'Attendance · హాజరు'), tile('t-acc', ACCOUNT_URL, 'icon-prs-account.png', 'PRs Account', 'PRs ఖాతా', 'Income · Payments'),
     tile('t-staff', 'staffall', 'icon-staff.png', 'All Staff', 'సిబ్బంది', staffSub()),
-    ...DEPTS.map(x => tile('t-dept t-' + x.k, DEPT_URL + x.k, 'icon-' + x.icon + '.png', x.name, x.te, attSub(x.k) + deptSub(x.k))));
+    ...DEPTS.map(x => tile('t-dept t-' + x.k, x.k === 'social' ? SW_URL : DEPT_URL + x.k, 'icon-' + x.icon + '.png', x.name, x.te, x.k === 'social' ? swSub() : attSub(x.k) + deptSub(x.k))));
   const later = '';
   return `${vaBar()}<div class="hero hw"><div class="hrow"><div class="hl"><img src="prs-192.png" alt=""></div>
       <div class="hn"><b>PRs <em>One</em></b><span class="tag">One Life – Many Ways</span></div>
       <div class="hg"><span>Welcome,</span><b style="--nf:${nf}">${esc(first)}!</b></div></div>
     <div class="hfoot"><small>${esc(todayText())}</small>${S.va ? '' : '<button data-act="switch">Switch user</button>'}</div></div>${offline()}
-    <div class="pad">${myDay()}<div class="sec sec-green"><h3>${proj ? 'My Projects <span class="te">నా ప్రాజెక్టులు</span>' : 'My Departments <span class="te">నా విభాగాలు</span>'}</h3><div class="sgrid ${mine.length > 3 ? 'four' : ''}">${mine.join('')}</div></div>${later}
+    <div class="pad">${swCard()}${myDay()}<div class="sec sec-green"><h3>${proj ? 'My Projects <span class="te">నా ప్రాజెక్టులు</span>' : 'My Departments <span class="te">నా విభాగాలు</span>'}</h3><div class="sgrid ${mine.length > 3 ? 'four' : ''}">${mine.join('')}</div></div>${later}
     <p class="note" style="text-align:center">Tap a tile to open it · తెరవడానికి నొక్కండి</p></div>`;
 };
 const vaBar = () => S.va ? `<div class="vabar"><span>👁 Viewing ${esc(S.va.name)}'s app – view only<small>This is what ${esc(S.va.name)} sees. Nothing can be saved here.</small></span><button data-act="vaexit">Exit</button></div>` : '';
@@ -327,6 +334,10 @@ function attCard() {
    More icons will come later. ---------- */
 const WCLOSED = ['Done', 'Cancelled', 'Closed'];
 const stp = (num, icon, name, te, sub, o = {}) => `<button class="sb ${o.on ? 'on' : ''} ${o.done ? 'done' : ''}" ${o.attrs || ''}><i>${IC(icon)}${num ? `<b class="num">${num}</b>` : ''}${o.badge ? `<em class="cnt">${o.badge}</em>` : ''}</i><span>${name}</span><small>${te}</small>${sub ? `<small class="sub">${sub}</small>` : ''}</button>`;
+// a social workers' meeting today: the people who mark attendance get a big button (not in Sir's "view as")
+function swCard() { const w = S.sw; if (S.va || !w || !w.role || !w.meeting) return '';
+  return `<a class="swmeet" href="${SW_URL}" data-pvbg="1"><b>👥 Social Workers meeting today</b><small>సామాజిక కార్యకర్తల సమావేశం · PV Girls Home · ${w.meeting.present} present – tap to mark attendance ›</small></a>`; }
+const swSub = () => { const w = S.sw; return w && w.meeting ? `<small class="ok">👥 Meeting today · ${w.meeting.present} in</small>` : w && w.next ? `<small>Meeting ${dmy(w.next.day).slice(0, 5)}</small>` : '<small>Groups</small>'; };
 function myDay() {
   const A = S.att0; if (!staffView() || !A || !A.dept) return '';
   const dn = ATT_DEPT[A.dept] || ['', '', ''], i = A.in, o = A.out, aw = A.away, full = aw && ABS_FULL.includes(aw.kind) && !i, W = S.myw, open = W ? W.filter(x => !WCLOSED.includes(x.status)).length : 0;
@@ -390,7 +401,7 @@ V.mymoney = () => { const {m, items, pd} = S.mm || {}, L = m ? (m.lines || []).f
 const SA_SECS = [['pvbg', 'Bharatgas', 'భారత్‌గ్యాస్', PVBG_URL], ['office', 'Head Office', 'ప్రధాన కార్యాలయం', DEPT_URL + 'office'], ['tirupati', 'Tirupati Office', 'తిరుపతి కార్యాలయం', DEPT_URL + 'tirupati'], ['medical', 'Medical Camps Team', 'వైద్య శిబిరాల బృందం', DEPT_URL + 'medical'],
   ['nyss', 'NYSS', 'సేవా సంఘం', DEPT_URL + 'nyss'], ['school', 'PV Schools', 'పీవీ పాఠశాలలు', SCHOOL_URL], ['home', 'PV Girls Home', 'బాలికల గృహం', HOME_URL],
   ['higher', 'Higher Education', 'ఉన్నత విద్య', DEPT_URL + 'higher'], ['pvfamily', 'PV Family', 'పీవీ కుటుంబం', DEPT_URL + 'pvfamily'], ['pmn', 'PMN', '', DEPT_URL + 'pmn'], ['finance', 'Finance', 'ఆర్థికం', DEPT_URL + 'finance'],
-  ['social', 'Social Workers', 'సామాజిక కార్యకర్తలు', DEPT_URL + 'social']];   // Prem 21 Dec: Social Workers at the bottom
+  ['social', 'Social Workers', 'సామాజిక కార్యకర్తలు', SW_URL]];   // Prem 21 Dec: Social Workers at the bottom
 const SA_ROLE = {commercial: 'Commercial', branch_incharge: 'In-charge', staff: 'Office', godown: 'Godown', delivery: 'Delivery', tirupati: 'Tirupati', desk: 'Desk', accounts: 'Accounts'};
 const SA_AWAY = {leave: 'Leave', absent_informed: 'Absent (told)', absent_uninformed: 'Absent', half_day: '½ day', permission: 'Permission', absent: 'Absent', on_duty: 'On duty'};
 const SA_FIL = [['all', 'All'], ['notin', 'Not in'], ['late', 'Late'], ['wait', 'Waiting OK'], ['leave', 'Leave']];
@@ -404,10 +415,10 @@ function saAtt(p) {
   if (p.duty) return ['On duty', 'ok', 'in'];
   return ['Not in', 'bad', 'notin'];
 }
-const saLink = p => p.kind === 'pvbg' ? (p.sec === 'pvbg' ? PVBG_URL + '?staff=' + p.id : DEPT_URL + p.sec + '&tp=' + p.id) : p.kind === 'sec' ? (p.sec === 'school' ? SCHOOL_URL : HOME_URL) : DEPT_URL + p.sec;
+const saLink = p => p.kind === 'swg' ? SW_URL + '?g=' + p.id : p.kind === 'pvbg' ? (p.sec === 'pvbg' ? PVBG_URL + '?staff=' + p.id : DEPT_URL + p.sec + '&tp=' + p.id) : p.kind === 'sec' ? (p.sec === 'school' ? SCHOOL_URL : HOME_URL) : DEPT_URL + p.sec;
 // Prem 21 Dec: "Pay" goes straight to where that person's balance is seen and paid –
 // PVBG staff page › Salary & payments; School / Home › Salary & advances; PRs Account › the person (Pay salary)
-const saPay = p => p.kind === 'pvbg' ? PVBG_URL + '?pay=' + p.id : p.kind === 'sec' ? (p.sec === 'school' ? SCHOOL_URL : HOME_URL) + '?pay=' + p.id
+const saPay = p => p.kind === 'swg' ? SW_URL + '?g=' + p.id : p.kind === 'pvbg' ? PVBG_URL + '?pay=' + p.id : p.kind === 'sec' ? (p.sec === 'school' ? SCHOOL_URL : HOME_URL) + '?pay=' + p.id
   : p.kind === 'prs' ? ACCOUNT_URL + '?sec=' + p.sec + (p.name_id ? '&per=' + p.name_id : '') : '';
 const saJob = p => p.kind === 'pvbg' ? [(p.roles || []).map(r => SA_ROLE[r] || r).join(', '), p.sec === 'pvbg' ? p.place : ''].filter(Boolean).join(' · ') : [p.job, p.place].filter(Boolean).join(' · ');
 const staffSub = () => { const P = (S.sa && S.sa.people) || []; if (!P.length) return 'Attendance · Works';
@@ -622,6 +633,7 @@ async function enter() {
   if (S.me.must_change_pin) return go('newpin', true);
   // came from the PRs Account after the lock: go back there
   { const q = new URLSearchParams(location.search); if ((isOwner() || S.helper) && q.get('next') === 'account') { touch(); location.replace(ACCOUNT_URL + (/^[a-z]+$/.test(q.get('sec') || '') ? '?sec=' + q.get('sec') + (/^[0-9a-f-]{36}$/.test(q.get('per') || '') ? '&per=' + q.get('per') : '') : '')); return; }
+    if (q.get('next') === 'sw' && S.sw && S.sw.role) { touch(); location.replace(SW_URL); return; }
     if (isOwner() && q.get('next') === 'dept' && DEPTS.some(x => x.k === q.get('d'))) { touch(); location.replace(DEPT_URL + q.get('d') + (/^[0-9a-f-]{36}$/.test(q.get('as') || '') ? '&as=' + q.get('as') : '')); return; }
     // Sir: "?as=<staff id>" shows that person's PRs One (from PVBG › Staff › View as)
     if (isOwner() && /^[0-9a-f-]{36}$/.test(q.get('as') || '')) { try { await startVa(q.get('as')); return go('home', true); } catch (e) { S.va = null; toast(e.message); } } }
