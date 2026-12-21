@@ -3566,11 +3566,19 @@ async function loadDay() {
   S.list = L;
   if (isOwner() || (S.me && S.me.approver)) { S.wk = null; await Promise.all([loadWeek().catch(() => {}), HOME ? null : loadCls().catch(() => {})]); }
 }
+// one person's Salary & advances page: what is still to pay, advances, and Pay
+async function smOpen(id) { S.pm = null; S.smp = null; S.smk = null; S.smF = null; S.smDone = null; S.smx = null; S.salEd = false; S.pb = null; S.pdEd = false; S.pdF = {}; S.smpd = null;
+  rpc('staff_pay_details_get', {p_kind: 'sec', p_id: id}).then(G => { S.smpd = G; if (S.view === 'salaryp') render(true); }).catch(() => {}); S.earn = null; S.smid = id; go('salaryp'); S.smp = await rpc('staff_money_person', {p_kind: 'sec', p_id: id}).catch(e => { toast(e.message); return null; }); render(true);
+  if (S.smp && (S.smp.monthly || (S.smp.pays || []).length)) loadEarn(S.smp); else if (S.smp && !S.smp.monthly) { S.salEd = true; render(true); } }
+// Prem 21 Dec: PRs One › All Staff › "Pay" opens this app at that person's Salary & advances (?pay=<id>)
+let PAY_Q = (() => { try { const v = new URLSearchParams(location.search).get('pay'); if (/^[0-9a-f-]{36}$/.test(v || '')) { history.replaceState(history.state, '', location.pathname); return v; } } catch (e) {} return null; })();
 async function enter() {
   await loadMe(); pushKeep();
   S.day = todayISO();
   if (isStaff() && S.me.must_change_pin) return go('newpin', true);
-  if (isOwner() && !isStaff()) { S.list = null; go('home', true); await loadDay().catch(e => toast(e.message)); if (S.view === 'home') render(); return; }
+  if (isOwner() && !isStaff()) { S.list = null; go('home', true); await loadDay().catch(e => toast(e.message));
+    if (PAY_Q && !isViewer()) { const id = PAY_Q; PAY_Q = null; return smOpen(id); }
+    if (S.view === 'home') render(); return; }
   go('home', true);
   const pm = store.get(MARKP, null); store.del(MARKP);
   if (pm && Date.now() - pm.at < 10 * 60000 && !(pm.for && !(S.me.others || []).some(x => x.id === pm.for))) {
@@ -3726,9 +3734,7 @@ document.addEventListener('click', async ev => {
       catch (e) { toast(e.message); t.disabled = false; } return; }
     case 'srcrm': SRC.files.splice(+d.i, 1); return render(true);
     case 'later': return toast(d.msg || 'Coming soon · త్వరలో');
-    case 'smopen': { S.pm = null; S.smp = null; S.smk = null; S.smF = null; S.smDone = null; S.smx = null; S.salEd = false; S.pb = null; S.pdEd = false; S.pdF = {}; S.smpd = null;
-      rpc('staff_pay_details_get', {p_kind: 'sec', p_id: d.id}).then(G => { S.smpd = G; if (S.view === 'salaryp') render(true); }).catch(() => {}); S.earn = null; S.smid = d.id; go('salaryp'); S.smp = await rpc('staff_money_person', {p_kind: 'sec', p_id: d.id}).catch(e => { toast(e.message); return null; }); render(true);
-      if (S.smp && (S.smp.monthly || (S.smp.pays || []).length)) loadEarn(S.smp); else if (S.smp && !S.smp.monthly) { S.salEd = true; render(true); } return; }
+    case 'smopen': return smOpen(d.id);
     case 'smk': S.smk = d.v; smF(); return render(true);
     case 'paypick': if (d.v === 'sal') { const c = $('#pmcard'); if (c && c.firstElementChild) c.scrollIntoView({block: 'start', behavior: 'smooth'}); else toast('No salary waiting · జీతం బాకీ లేదు'); return; }
       S.smk = d.v; smF(); render(true); { const c = $('#smadd'); if (c) c.scrollIntoView({block: 'start', behavior: 'smooth'}); const a = $('#sm_amt'); if (a) setTimeout(() => a.focus(), 350); } return;

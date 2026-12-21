@@ -952,7 +952,7 @@ V.olds = () => { const O = S.olds, head = bar('Old entries · పాత నమ�
     ${O.lines.length ? dlBar('olds') : ''}
     <div class="card" style="padding:4px 12px">${O.lines.map(x => secLine({...x, sub: [x.sname, x.sub].filter(Boolean).join(' › ')})).join('') || '<div class="empty">No old entries yet.</div>'}</div></div>`; };
 /* ---------- each person: any period, totals ---------- */
-V.person = () => { const P = S.per, head = bar(P ? esc(P.name) : 'Person', 'All payments · any period', 'heads') + `<div class="pad">${periodSeg(S.perP, 'perp')}`;
+V.person = () => { const P = S.per, head = bar(P ? esc(P.name) : 'Person', 'All payments · any period', S.perBack || 'heads') + `<div class="pad">${periodSeg(S.perP, 'perp')}`;
   if (!P) return head + loading() + '</div>';
   const pp = P.people || [], ed = S.pe;
   return head + `<div class="tot" style="grid-template-columns:1fr 1fr"><div><small>Paid to · ఇచ్చినది</small><b class="mi">${rs(P.paid)}</b></div><div><small>Received from · వచ్చినది</small><b class="pl">${rs(P.received)}</b></div></div>
@@ -964,7 +964,8 @@ V.person = () => { const P = S.per, head = bar(P ? esc(P.name) : 'Person', 'All 
         <div id="peerr" class="err"></div><div class="two"><button class="btn gold" data-act="pesave" data-id="${q.id}">Save</button><button class="btn ghost" data-act="pex">Cancel</button></div>
         <button class="lnkb" data-act="peoff" data-id="${q.id}" style="color:var(--red)">Take off the ${esc(q.sname)} list…</button>`
       : `<div class="kv"><span>Mobile</span><b>${q.mobile ? `<a href="tel:${esc(q.mobile)}" data-out="1">${esc(q.mobile)}</a>` : '–'}</b></div><div class="kv"><span>Village / area</span><b>${esc(q.place || '–')}</b></div><div class="kv"><span>Monthly salary</span><b>${num(q.salary) ? rs(q.salary) : '–'}</b></div>
-        <button class="lnkb" data-act="peedit" data-id="${q.id}">Change details…</button>`}</div>`).join('')}
+        <button class="lnkb" data-act="peedit" data-id="${q.id}">Change details…</button>
+        <button class="btn outb" data-act="perpay" data-sec="${esc(q.section)}" style="margin-top:10px">${IC('minus', 20)} Pay salary · జీతం చెల్లించు</button>`}</div>`).join('')}
     ${P.loan_id ? `<button class="btn ghost" data-act="loan" data-id="${P.loan_id}" style="margin:0 0 12px">Open the loan account ›</button>` : ''}
     ${dlBar('person')}
     <div class="card" style="padding:4px 12px">${P.lines.map(x => secLine({...x, sub: [x.head, x.sub || x.in_head].filter(Boolean).join(' › '), who: ''})).join('') || '<div class="empty">Nothing in these days.</div>'}</div>
@@ -1224,7 +1225,11 @@ document.addEventListener('click', async ev => {
       try { await rpc(d.k === 'hist' ? 'prs_history_cancel' : 'prs_helper_cancel', {p_id: d.id, p_reason: r}); toast('Cancelled ✓'); S.hcx = null;
         if (S.role === 'helper') return hhome(); await loadLoan(); return render(true); }
       catch (e) { toast(e.message); t.disabled = false; } return; }
-    case 'person': S.perId = d.id; S.perP = 'month'; go('person'); return loadPer().then(() => render(true)).catch(e => toast(e.message));
+    case 'person': S.perId = d.id; S.perP = 'month'; S.perBack = S.view === 'sec' ? 'sec' : 'heads'; go('person'); return loadPer().then(() => render(true)).catch(e => toast(e.message));
+    case 'perpay': { const sk = d.sec; t.disabled = true;   // salary form with the person and the "Salaries" purpose of his list filled in
+      try { if (!S.L) await loadLists(); if (!S.sec || S.sec.key !== sk) { S.secKey = sk; S.sec = null; await loadSec(); } } catch (e) { t.disabled = false; return toast(e.message); }
+      const X = S.sec, h = (S.L.out_heads || []).find(z => z.salary && (X.heads || []).includes(z.head));
+      S.f = {kind: 'out', sec: X.key, day: today(), head: h ? h.head : '', sub: h ? String(h.id) : '', how: null, old: false, nameId: S.perId, nameTxt: (S.per && S.per.name) || ''}; S.pa = null; return go('add'); }
     case 'perp': S.perP = d.v; if (d.v === 'pick' && !S.pick) return render(true); return loadPer().then(() => render(true)).catch(e => toast(e.message));
     case 'hsave': { const id = d.id, secs = [...document.querySelectorAll(`input[data-hs="${id}"]:checked`)].map(i => i.value), hist = !!($('#hh-' + id) || {}).checked; t.disabled = true;
       try { await rpc('prs_helper_set', {p_staff: id, p_sections: secs, p_history: hist, p_active: true}); await loadLists(); render(true); toast('Saved ✓'); } catch (e) { toast(e.message); t.disabled = false; } return; }
@@ -1376,15 +1381,18 @@ document.addEventListener('click', async ev => {
 
 /* ---------- start: the same login as PRs One; only Prem ---------- */
 const SEC_Q = (q => /^[a-z]+$/.test(q || '') ? q : null)(new URLSearchParams(location.search).get('sec'));
+// Prem 21 Dec: PRs One › All Staff › "Pay" → that person's page in the section (?sec=social&per=<name id>) with "Pay salary"
+const PER_Q = (q => /^[0-9a-f-]{36}$/.test(q || '') ? q : null)(new URLSearchParams(location.search).get('per'));
 async function start() {
   const last = store.get('pvbg_active', 0);
-  if (!session || Date.now() - last > LOCK_MIN * 60000) { location.replace(HOME + '?next=account' + (SEC_Q ? '&sec=' + SEC_Q : '')); return; }
+  if (!session || Date.now() - last > LOCK_MIN * 60000) { location.replace(HOME + '?next=account' + (SEC_Q ? '&sec=' + SEC_Q : '') + (SEC_Q && PER_Q ? '&per=' + PER_Q : '')); return; }
   try {
     await token();
     const w = await rpc('prs_whoami');
     S.role = w && w.role;
     if (S.role === 'owner') { touch(); await home(true);
-      if (SEC_Q && S.O && (S.O.sections || []).some(x => x.key === SEC_Q)) { try { history.replaceState({}, '', location.pathname); } catch (e) {} S.secKey = SEC_Q; S.sec = null; go('sec'); try { await loadSec(); } catch (e) { toast(e.message); } render(true); }
+      if (SEC_Q && S.O && (S.O.sections || []).some(x => x.key === SEC_Q)) { try { history.replaceState({}, '', location.pathname); } catch (e) {} S.secKey = SEC_Q; S.sec = null; go('sec'); try { await loadSec(); } catch (e) { toast(e.message); } render(true);
+        if (PER_Q) { S.perId = PER_Q; S.perP = 'month'; S.perBack = 'sec'; go('person'); try { await loadPer(); } catch (e) { toast(e.message); } render(true); } }
       return; }
     if (S.role === 'helper') { touch(); return hhome(); }
     return go('no', true);
