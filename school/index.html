@@ -2987,13 +2987,18 @@ const REP = {
 };
 
 // ----- main office: school location and times
+// Prem 22 Dec 4:10 pm: a rough phone location (±100 m) moved the school point 185 m and every teacher was "away" – now a rough fix is refused and a big move needs a second tap
+const mDist = (a1, o1, a2, o2) => { const R = 6371000, r = x => x * Math.PI / 180, dA = r(a2 - a1), dO = r(o2 - o1);
+  return Math.round(2 * R * Math.asin(Math.sqrt(Math.sin(dA / 2) ** 2 + Math.cos(r(a1)) * Math.cos(r(a2)) * Math.sin(dO / 2) ** 2))); };
+const placeMove = () => { const p = (S.list && S.list.place) || {}, d = S.pl || {}; return d.lat != null && p.lat != null ? mDist(+p.lat, +p.lng, +d.lat, +d.lng) : 0; };
 V.place = () => {
   const p = (S.list && S.list.place) || {}, d = S.pl || {};
-  const lat = d.lat ?? p.lat, lng = d.lng ?? p.lng, has = lat != null;
+  const lat = d.lat ?? p.lat, lng = d.lng ?? p.lng, has = lat != null, mv = placeMove();
   const radius = d.radius ?? p.radius_m ?? 100;
   return bar('School location & times', 'పాఠశాల లొకేషన్, సమయాలు', 'office') + `<div class="pad">
     <div class="card"><h2>${IC('pin', 20)} School location</h2>
-      ${has ? `<div class="kv"><span>Point</span><b>${(+lat).toFixed(6)}, ${(+lng).toFixed(6)}</b></div>${d.lat != null ? '<p class="note" style="margin:6px 0 0;color:var(--late);font-weight:700">New point – not saved yet. Check the map, then Save.</p>' : ''}
+      ${has ? `<div class="kv"><span>Point</span><b>${(+lat).toFixed(6)}, ${(+lng).toFixed(6)}</b></div>${d.lat != null ? `<p class="note" style="margin:6px 0 0;color:var(--late);font-weight:700">New point – not saved yet. Check the map, then Save.${mv ? ` It is ${mv} m from the saved point.` : ''}</p>` : ''}
+        ${mv > 50 ? `<p class="err" style="margin:6px 0 0">⚠ This moves the ${HOME ? 'Home' : 'school'} ${mv} m. Staff marking at the old place will show as “away”. Save only if the map shows the right building.</p>` : ''}
         <iframe class="map" title="School on Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${lat},${lng}&z=18&output=embed"></iframe>
         <a class="btn ghost" href="https://www.google.com/maps/search/?api=1&query=${lat},${lng}" target="_blank" rel="noopener">Open in Google Maps to check</a>` : '<p class="note" style="margin-top:0">Not set yet. Choose one way below.</p>'}
       <h3 style="font-size:15px;margin:18px 0 4px">Way 1 – Choose on Google Maps</h3>
@@ -4534,18 +4539,27 @@ document.addEventListener('click', async ev => {
         catch (e) { t.disabled = false; t.textContent = 'Find this point · చూపించు'; return err(e.message, '#placeerr'); }
       }
       if (!pt) return err('No exact point in this. In Google Maps, press and hold on the school to drop a red pin, then share that pin (or copy the numbers).', '#placeerr');
-      f.lat = pt.lat; f.lng = pt.lng; return render(); }
+      f.lat = pt.lat; f.lng = pt.lng; S.plSure = false; return render(); }
     case 'herepoint': { const f = keepPlaceForm(); if (!navigator.geolocation) return err('This phone cannot give its location.', '#placeerr');
-      t.disabled = true; t.textContent = 'Finding… · వెతుకుతోంది…';
-      navigator.geolocation.getCurrentPosition(p => { f.lat = +p.coords.latitude.toFixed(7); f.lng = +p.coords.longitude.toFixed(7); render(); toast(`Found (within ${Math.round(p.coords.accuracy)} m)`); },
-        e => { t.disabled = false; t.textContent = 'Use my current location'; err(e.code === 1 ? 'Location is blocked. Allow Location for this site.' : 'Location not found. Try again outside.', '#placeerr'); },
-        {enableHighAccuracy: true, timeout: 20000, maximumAge: 0}); return; }
+      t.disabled = true; t.textContent = 'Finding the exact place… · వెతుకుతోంది…';
+      // watch up to 25 seconds and keep the best reading; only an exact one (within 30 m) is used
+      let best = null, wid = null; const done = () => { if (wid != null) navigator.geolocation.clearWatch(wid); wid = null; clearTimeout(done.t);
+        t.disabled = false; t.textContent = 'Use my current location';
+        if (!best) return err('Location not found. Try again outside.', '#placeerr');
+        const acc = Math.round(best.coords.accuracy);
+        if (acc > 30) return err(`The phone’s location is rough (± ${acc} m) – not used. Turn on GPS / “precise location”, stand in the open for a minute and try again, or use Way 1 (Google Maps).`, '#placeerr');
+        f.lat = +best.coords.latitude.toFixed(7); f.lng = +best.coords.longitude.toFixed(7); S.plSure = false; render(); toast(`Found (within ${acc} m)`); };
+      done.t = setTimeout(done, 25000);
+      wid = navigator.geolocation.watchPosition(p => { if (!best || p.coords.accuracy < best.coords.accuracy) best = p; if (p.coords.accuracy <= 12) done(); },
+        e => { if (wid != null) navigator.geolocation.clearWatch(wid); wid = null; clearTimeout(done.t); t.disabled = false; t.textContent = 'Use my current location'; err(e.code === 1 ? 'Location is blocked. Allow Location for this site.' : 'Location not found. Try again outside.', '#placeerr'); },
+        {enableHighAccuracy: true, timeout: 25000, maximumAge: 0}); return; }
     case 'saveplace': { const f = keepPlaceForm(), p = S.list.place;
       if (!f.cin) return err('Write the check-in time.', '#placeerr');
+      { const mv = placeMove(); if (mv > 50 && !S.plSure) { S.plSure = true; t.textContent = `Tap again to move the point ${mv} m · మళ్ళీ నొక్కండి`; return err(`This moves the ${HOME ? 'Home' : 'school'} point ${mv} m. Check the map – if it is right, tap Save again.`, '#placeerr'); } }
       t.disabled = true;
       try { await rpc('sec_set_place', {p_place: PLACE, p_lat: f.lat ?? null, p_lng: f.lng ?? null, p_radius: f.radius || p.radius_m, p_check_in: f.cin, p_check_out: f.cout || null, p_clear_out: !f.cout});
         const pmo = f.pmopen ?? (p.pm_open || '').slice(0, 5); if (pmo !== (p.pm_open || '').slice(0, 5)) await rpc('sec_set_pm_open', {p_place: PLACE, p_time: pmo || null});
-        S.pl = null; await loadDay(); toast('Saved · సేవ్ అయింది'); return go('home', true); }
+        S.pl = null; S.plSure = false; await loadDay(); toast('Saved · సేవ్ అయింది'); return go('home', true); }
       catch (e) { err(e.message, '#placeerr'); } finally { t.disabled = false; } return; }
   }
 });
