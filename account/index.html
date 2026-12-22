@@ -70,6 +70,11 @@ input:focus,select:focus,button:focus-visible,a:focus-visible,textarea:focus{out
 .tot{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px}
 .tot div{background:var(--cream);border:1.5px solid var(--gl);border-radius:12px;padding:8px;text-align:center}.tot small{display:block;font-size:12px;color:var(--mute)}.tot b{font-size:15px}
 .dl{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:14px;color:var(--mute)}.dl span{flex:1}
+.inw{margin:5px 2px 0;font-size:13.5px;line-height:1.35;color:var(--hd)}.inw b{display:block;font-weight:700}.inw span{display:block;color:#5b6b5f}
+.srch{padding:10px 12px}.srch input[type=search]{min-height:44px}.srch .seg{margin:8px 0 0}.srch .seg button{min-height:34px;padding:5px 8px;font-size:13px}
+.srch label{margin:8px 0 4px;font-size:13px}.srch select,.srch .two input{min-height:42px;padding:8px}
+.srch .lnk{background:none;border:0;color:var(--hd);font:inherit;font-weight:700;font-size:14px;padding:8px 0 2px;text-decoration:underline}
+.fsum{font-size:13.5px;color:var(--hd);margin:0 2px 10px;font-weight:600}
 .dl button{border:1.5px solid var(--hd);background:#fff;color:var(--hd);border-radius:10px;padding:6px 14px;font:inherit;font-weight:700;min-height:40px}
 .hint{background:#fff8e1;border:1px dashed var(--gl);border-radius:12px;padding:10px 12px;font-size:14px;color:#5b4a12;margin:10px 0 0}
 .lst{background:#fff;border:1px solid var(--rowl);border-radius:12px;max-height:220px;overflow:auto;margin-top:6px}
@@ -133,6 +138,28 @@ const monStart = s => s.slice(0, 8) + '01';
 const monAdd = (s, n) => { const d = D(monStart(s)); d.setUTCMonth(d.getUTCMonth() + n); return iso(d); };
 const monEnd = s => { const d = D(monAdd(s, 1)); d.setUTCDate(0); return iso(d); };
 const HOW = {cash: 'Cash', bank: 'Bank', upi: 'UPI / PhonePe', cheque: 'Cheque'};
+/* amount in words (Prem 22 Dec 6:44 pm) – Indian way (lakh, crore), English and Telugu */
+const EN1 = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const EN10 = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+const en99 = n => n < 20 ? EN1[n] : EN10[Math.floor(n / 10)] + (n % 10 ? '-' + EN1[n % 10] : '');
+const en999 = n => [n >= 100 ? EN1[Math.floor(n / 100)] + ' hundred' : '', n % 100 ? en99(n % 100) : ''].filter(Boolean).join(' ');
+function enWords(r) { const cr = Math.floor(r / 1e7); r %= 1e7; const lk = Math.floor(r / 1e5); r %= 1e5; const th = Math.floor(r / 1000); r %= 1000;
+  return [cr ? (cr > 999 ? enWords(cr) : en999(cr)) + ' crore' : '', lk ? en99(lk) + ' lakh' : '', th ? en99(th) + ' thousand' : '', r ? en999(r) : ''].filter(Boolean).join(' '); }
+const TE1 = ['', 'ఒక', 'రెండు', 'మూడు', 'నాలుగు', 'ఐదు', 'ఆరు', 'ఏడు', 'ఎనిమిది', 'తొమ్మిది'];
+const TE11 = ['పది', 'పదకొండు', 'పన్నెండు', 'పదమూడు', 'పద్నాలుగు', 'పదిహేను', 'పదహారు', 'పదిహేడు', 'పద్దెనిమిది', 'పందొమ్మిది'];
+const TE10 = ['', '', 'ఇరవై', 'ముప్పై', 'నలభై', 'యాభై', 'అరవై', 'డెబ్బై', 'ఎనభై', 'తొంభై'];
+const te99 = n => n < 10 ? TE1[n] : n < 20 ? TE11[n - 10] : TE10[Math.floor(n / 10)] + (n % 10 ? ' ' + TE1[n % 10] : '');
+const te999 = n => { const h = Math.floor(n / 100), r = n % 100; return [h ? (h === 1 ? (r ? 'నూట' : 'వంద') : TE1[h] + ' వందల') : '', r ? te99(r) : ''].filter(Boolean).join(' '); };
+function teWords(r) { const all = r, cr = Math.floor(r / 1e7); r %= 1e7; const lk = Math.floor(r / 1e5); r %= 1e5; const th = Math.floor(r / 1000); r %= 1000;
+  return [cr ? (cr === 1 ? 'ఒక కోటి' : (cr > 999 ? teWords(cr) : te999(cr)) + ' కోట్ల') : '', lk ? (lk === 1 ? 'ఒక లక్ష' : te99(lk) + ' లక్షల') : '',
+    th ? (th === 1 ? (all >= 1e5 ? 'ఒక వెయ్యి' : 'వెయ్యి') : te99(th) + ' వేల') : '', r ? te999(r) : ''].filter(Boolean).join(' '); }
+function inWords(v) { const n = Math.round(Math.abs(+v) * 100) / 100; if (!isFinite(n) || n <= 0 || n >= 1e12) return null;
+  const r = Math.floor(n), p = Math.round((n - r) * 100), up = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const en = up([r ? enWords(r) + (r === 1 ? ' rupee' : ' rupees') : '', p ? (r ? 'and ' : '') + en99(p) + ' paise' : ''].filter(Boolean).join(' ')) + ' only';
+  const te = [r ? teWords(r) + (r === 1 ? ' రూపాయి' : ' రూపాయలు') : '', p ? te99(p) + ' పైసలు' : ''].filter(Boolean).join(' ');
+  return {en, te}; }
+const wordsHtml = v => { const w = inWords(v); return w ? `<b>${esc(w.en)}</b><span>${esc(w.te)}</span>` : ''; };
+const WORD_IDS = ['fa', 'hha', 'fcut', 'oa', 'ta', 'ln_p', 'ln_i', 'pa_s', 'pe_s'];
 const IC = (() => {
   const P = {
     book: '<path d="M5 4.5h11.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h11.5"/><path d="M9 8.5h6M9 11.5h4"/>',
@@ -302,19 +329,55 @@ const periodSeg = (cur, act) => `<div class="seg">${[['month', 'This month'], ['
     <div><label for="pt" style="margin-top:0">To</label><input id="pt" type="date" min="${startDay()}" max="${today()}" value="${esc((S.pick || {}).to || today())}"></div></div><button class="btn" data-act="pickgo" data-for="${act}">Show</button></div>` : ''}`;
 const dlBar = which => `<div class="dl"><span>${IC('down', 18)} Download · డౌన్‌లోడ్</span><button data-act="dl" data-w="${which}" data-f="pdf">PDF</button><button data-act="dl" data-w="${which}" data-f="xlsx">Excel</button></div>`;
 
-V.stmt = () => {
-  const T = S.st, F = S.stF;
-  const head = bar('Statement · స్టేట్‌మెంట్', 'PRs Account', 'home') + `<div class="pad">${periodSeg(S.stP, 'stp')}`;
-  if (!T) return head + loading() + '</div>';
-  const keep = x => F === 'all' || (F === 'in' && num(x.in) && x.kind !== 'pair') || (F === 'out' && (num(x.out) && x.kind !== 'pair')) || (F === 'bg' && x.src === 'bg') || (F === 'pair' && x.kind === 'pair');
-  const rows = T.lines.filter(keep);
-  return head + `<div class="seg">${[['all', 'All'], ['in', 'Income'], ['out', 'Payments'], ['bg', 'PVBG lines']].map(([k, t]) => `<button data-act="stf" data-v="${k}" class="${F === k ? 'on' : ''}">${t}</button>`).join('')}</div>
-    <div class="tot"><div><small>Income</small><b class="pl">${rs(T.total_in)}</b></div><div><small>Payments</small><b class="mi">${rs(T.total_out)}</b></div><div><small>Closing</small><b>${rs(T.closing)}</b></div></div>
+/* Statement search (Prem 22 Dec 6:44 pm): any word, head, name, how paid, amount from / to */
+const stQ = () => S.sq = S.sq || {q: '', head: '', name: '', how: '', a1: '', a2: '', more: false};
+const lineMeta = x => { if (x._m) return x._m; const p = x.particulars || ''; let head = '', name = '';
+  if (x.src === 'bg' && x.kind !== 'pair') head = 'PVBG';
+  else { const heads = x.src === 'prs' && x.kind === 'in' ? (S.L && S.L.in_heads || []).map(h => h.name) : S.L ? outHeads() : [];
+    head = heads.filter(h => p === h || p.startsWith(h + ' ')).sort((a, b) => b.length - a.length)[0] || p.split(' › ')[0].split(' – ')[0].trim();
+    const i = p.lastIndexOf(' – ');
+    if (i > head.length - 1) { let n = p.slice(i + 3).replace(/\s*\((loan repaid|interest|advance cut[^)]*)\)/g, '').trim(); if (x.src === 'app') n = n.replace(/\s*\([^)]*\)\s*$/, '').trim();
+      const known = (S.L && S.L.names || []).some(z => z.name.toLowerCase() === n.toLowerCase()); if (known || x.src !== 'prs') name = n; } }
+  return x._m = {head, name}; };
+const stOn = () => { const q = stQ(); return !!(q.q.trim() || q.head || q.name || q.how || q.a1 !== '' || q.a2 !== ''); };
+const stMatch = x => { const q = stQ(), m = lineMeta(x), amt = num(x.amount) || num(x.in) || num(x.out);
+  if (q.head && m.head !== q.head) return false; if (q.name && m.name !== q.name) return false; if (q.how && (x.how || '') !== q.how) return false;
+  if (q.a1 !== '' && amt < +q.a1) return false; if (q.a2 !== '' && amt > +q.a2) return false;
+  const s = q.q.trim().toLowerCase(); if (!s) return true;
+  const hay = [x.particulars, x.sub, x.note, x.reason, m.head, m.name, x.how ? HOW[x.how] : '', dmy(x.day)].filter(Boolean).join(' ').toLowerCase();
+  const dg = s.replace(/[₹,\s]/g, ''); if (/^\d+(\.\d+)?$/.test(dg) && (amt === +dg || hay.includes(dg))) return true;
+  return s.split(/\s+/).every(w => hay.includes(w)); };
+const stDesc = () => { const q = stQ(); return [q.q.trim() ? `“${q.q.trim()}”` : '', q.head ? 'Head: ' + q.head : '', q.name ? 'Name: ' + q.name : '', q.how ? HOW[q.how] : '',
+  q.a1 !== '' || q.a2 !== '' ? 'Amount ' + (q.a1 !== '' ? rs(q.a1) : '₹0') + ' – ' + (q.a2 !== '' ? rs(q.a2) : 'any') : ''].filter(Boolean).join(' · '); };
+const stKeep = x => { const F = S.stF; return F === 'all' || (F === 'in' && num(x.in) && x.kind !== 'pair') || (F === 'out' && (num(x.out) && x.kind !== 'pair')) || (F === 'bg' && x.src === 'bg') || (F === 'pair' && x.kind === 'pair'); };
+const stRows = () => S.st.lines.filter(stKeep).filter(x => !stOn() || stMatch(x));
+function stRes() { const T = S.st, F = S.stF, on = stOn(), rows = stRows();
+  if (on) { const live = rows.filter(x => !x.cancelled), ti = live.reduce((a, x) => a + num(x.in), 0), to = live.reduce((a, x) => a + num(x.out), 0);
+    return `<p class="fsum">🔍 ${esc(stDesc())} – ${rows.length} of ${T.lines.length} lines</p>
+      <div class="tot"><div><small>Income</small><b class="pl">${rs(ti)}</b></div><div><small>Payments</small><b class="mi">${rs(to)}</b></div><div><small>Lines</small><b>${rows.length}</b></div></div>
+      ${dlBar('stmt')}<div class="card" style="padding:4px 12px">${rows.map(x => lineRow(x, false)).join('') || '<div class="empty">Nothing found. Try other words, or Clear.</div>'}</div>`; }
+  return `<div class="tot"><div><small>Income</small><b class="pl">${rs(T.total_in)}</b></div><div><small>Payments</small><b class="mi">${rs(T.total_out)}</b></div><div><small>Closing</small><b>${rs(T.closing)}</b></div></div>
     ${dlBar('stmt')}
     <div class="card" style="padding:4px 12px">
       <div class="ln" style="cursor:default"><div class="d"><b>${esc(D(T.from).getUTCDate())}</b>${esc(D(T.from).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short'}))}</div><div class="p"><b>${T.from === startDay() ? 'Opening balance' : 'Balance brought forward'}</b><small>${esc(dayTxt(T.from, 1))}</small></div><div class="a">${rs(T.before)}</div></div>
       ${rows.map(x => lineRow(x, F === 'all')).join('') || '<div class="empty">No lines in these days.</div>'}
-      <div class="ln" style="cursor:default"><div class="d"><b>${esc(D(T.to).getUTCDate())}</b>${esc(D(T.to).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short'}))}</div><div class="p"><b>Closing balance</b><small>${esc(dayTxt(T.to, 1))}</small></div><div class="a">${rs(T.closing)}</div></div></div>
+      <div class="ln" style="cursor:default"><div class="d"><b>${esc(D(T.to).getUTCDate())}</b>${esc(D(T.to).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short'}))}</div><div class="p"><b>Closing balance</b><small>${esc(dayTxt(T.to, 1))}</small></div><div class="a">${rs(T.closing)}</div></div></div>`; }
+const stUpd = () => { const r = $('#stres'); if (r && S.st) r.innerHTML = stRes(); const c = $('#stclr'); if (c) c.hidden = !stOn(); };
+function stSearch() { const q = stQ(), T = S.st, cnt = k => { const m = new Map(); T.lines.forEach(x => { const v = lineMeta(x)[k]; if (v) m.set(v, (m.get(v) || 0) + 1); }); return [...m].sort((a, b) => a[0].localeCompare(b[0])); };
+  const heads = cnt('head'), names = cnt('name');
+  return `<div class="card srch"><label for="stq" style="margin-top:0">🔍 Search · వెతకండి</label>
+    <input id="stq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Name, head, remarks, amount…" value="${esc(q.q)}">
+    ${q.more ? `<div class="two"><div><label for="sth">Head · రకం</label><select id="sth"><option value="">All heads</option>${heads.map(([h, n]) => `<option value="${esc(h)}" ${q.head === h ? 'selected' : ''}>${esc(h)} (${n})</option>`).join('')}</select></div>
+      <div><label for="stn">Name · పేరు</label><select id="stn"><option value="">All names</option>${names.map(([h, n]) => `<option value="${esc(h)}" ${q.name === h ? 'selected' : ''}>${esc(h)} (${n})</option>`).join('')}</select></div></div>
+      <label>How paid · ఎలా</label><div class="seg">${[['', 'All'], ['cash', 'Cash'], ['bank', 'Bank'], ['upi', 'UPI'], ['cheque', 'Cheque']].map(([k, t]) => `<button data-act="sthow" data-v="${k}" class="${q.how === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="two"><div><label for="sta1">Amount from (₹)</label><input id="sta1" type="number" inputmode="decimal" min="0" value="${esc(q.a1)}"></div><div><label for="sta2">to (₹)</label><input id="sta2" type="number" inputmode="decimal" min="0" value="${esc(q.a2)}"></div></div>` : ''}
+    <div style="display:flex;justify-content:space-between"><button class="lnk" data-act="stmore">${q.more ? 'Fewer options ▴' : 'Head, name, how paid, amount ▾'}</button><button class="lnk" id="stclr" data-act="stclr" ${stOn() ? '' : 'hidden'}>Clear</button></div></div>`; }
+V.stmt = () => {
+  const T = S.st, F = S.stF;
+  const head = bar('Statement · స్టేట్‌మెంట్', 'PRs Account', 'home') + `<div class="pad">${periodSeg(S.stP, 'stp')}`;
+  if (!T) return head + loading() + '</div>';
+  return head + `<div class="seg">${[['all', 'All'], ['in', 'Income'], ['out', 'Payments'], ['bg', 'PVBG lines']].map(([k, t]) => `<button data-act="stf" data-v="${k}" class="${F === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    ${stSearch()}<div id="stres">${stRes()}</div>
     <p class="note"><span class="tag bg">PVBG</span>lines come from the PVBG app by themselves (PhonePe and cash into ICICI, For Sir payments, BPCL payments, money you gave PVBG). “In & out” = PVBG paid it for you: it comes in from PVBG and goes out for that purpose.</p></div>`;
 };
 
@@ -1006,6 +1069,11 @@ V.hadd = () => { const f = S.f, H = S.HH, sec = H.sections.find(x => x.key === f
 function report(which, fmt) {
   const money = v => fmt === 'pdf' ? (num(v) ? plain(v) : '') : (num(v) ? Math.round(num(v) * 100) / 100 : '');
   const balv = v => fmt === 'pdf' ? plain(v) : Math.round(num(v) * 100) / 100;
+  if (which === 'stmt' && stOn()) { const T = S.st, live = stRows().filter(x => !x.cancelled), ti = live.reduce((a, x) => a + num(x.in), 0), to = live.reduce((a, x) => a + num(x.out), 0);
+    const rows = live.map(x => [dmy(x.day), (x.src === 'bg' ? '[PVBG] ' : '') + x.particulars + (x.sub ? ' – ' + x.sub : '') + (x.how && x.src !== 'bg' ? ' (' + HOW[x.how] + ')' : ''), money(x.in), money(x.out)]);
+    return {title: 'PRs Account – Statement (search)', sub: `${dmy(T.from)} to ${dmy(T.to)} · ${stDesc()} · ${live.length} lines · Income ${rs(ti)} · Payments ${rs(to)}`, file: `PRs Account search ${T.from} to ${T.to}`, sheet: 'Search',
+      sections: [{cols: [{h: 'Date', w: 22}, {h: 'Particulars', w: 110}, {h: 'Income', w: 26, a: 'r'}, {h: 'Debit', w: 26, a: 'r'}], rows, foot: ['', 'Total', money(ti), money(to)]}],
+      notes: ['Only the lines found by the search are shown.', '[PVBG] lines come from the PVBG app (Sir’s account).', 'Cancelled entries are left out.']}; }
   if (which === 'stmt') { const T = S.st, rows = [[dmy(T.from), T.from === startDay() ? 'Opening balance' : 'Balance brought forward', '', '', balv(T.before)]];
     T.lines.filter(x => !x.cancelled).forEach(x => rows.push([dmy(x.day), (x.src === 'bg' ? '[PVBG] ' : '') + x.particulars + (x.sub ? ' – ' + x.sub : '') + (x.how && x.src !== 'bg' ? ' (' + HOW[x.how] + ')' : ''), money(x.in), money(x.out), balv(x.bal)]));
     rows.push([dmy(T.to), 'Closing balance', '', '', balv(T.closing)]);
@@ -1052,6 +1120,12 @@ function keepForm() { const f = S.f; if (!f || (S.view !== 'add' && S.view !== '
   if (g('fn') !== undefined) f.nameQ = g('fn'); if (g('fnh') !== undefined) f.newHead = g('fnh'); if (g('fns') !== undefined) f.newSub = g('fns'); if (g('fcut') !== undefined) f.cut = g('fcut'); if (g('fwpt') !== undefined) f.wpt = g('fwpt'); if (g('fp') !== undefined) f.purp = g('fp'); if (g('fnp') !== undefined) f.newPurp = g('fnp'); if (g('fwk') !== undefined) f.wk = g('fwk'); if (g('fwp') !== undefined) f.wp = g('fwp'); if (g('fwsec') !== undefined) f.wsec = g('fwsec'); if (g('fgst') !== undefined) f.gst = g('fgst');
   if (f.padd) { S.pa = S.pa || {}; ['n', 'm', 'p', 's'].forEach(k => { const v = g('pa_' + k); if (v !== undefined) S.pa[{n: 'name', m: 'mobile', p: 'place', s: 'salary'}[k]] = v; }); } return f; }
 function wire() {
+  WORD_IDS.forEach(id => { const el = $('#' + id); if (!el) return; let w = $('#w-' + id);
+    if (!w) { w = document.createElement('div'); w.className = 'inw'; w.id = 'w-' + id; w.setAttribute('aria-live', 'polite'); el.insertAdjacentElement('afterend', w); }
+    const up = () => { w.innerHTML = wordsHtml(el.value); }; up(); el.addEventListener('input', up); });
+  const sq = $('#stq'); if (sq) sq.oninput = () => { stQ().q = sq.value; stUpd(); };
+  [['#sth', 'head'], ['#stn', 'name']].forEach(([sel, k]) => { const el = $(sel); if (el) el.onchange = () => { stQ()[k] = el.value; stUpd(); }; });
+  [['#sta1', 'a1'], ['#sta2', 'a2']].forEach(([sel, k]) => { const el = $(sel); if (el) el.oninput = () => { stQ()[k] = el.value; stUpd(); }; });
   document.querySelectorAll('input.rcin').forEach(ri => { ri.onchange = () => { const l = [...(ri.files || [])]; ri.value = ''; if (!l.length) return; if (S.view === 'bgdet') return bgAddRc(l); if (S.view === 'bgdone' || S.view === 'etell' || S.view === 'wtell') return sndAddRc(l); if (S.view === 'det') return detAddRc(l); keepForm(); rcAdd(l); }; });
   const fh = $('#fh'); if (fh) fh.onchange = () => { keepForm(); S.f.head = fh.value; S.f.sub = ''; S.f.purp = ''; S.f.wproof = null; S.f.nameQ = ''; render(true); };
   const fp = $('#fp'); if (fp) fp.onchange = () => { keepForm(); render(true); if (fp.value === '+') { const n = $('#fnp'); if (n) n.focus(); } };
@@ -1152,6 +1226,9 @@ document.addEventListener('click', async ev => {
     case 'pickgo': { const f = $('#pf').value, to = $('#pt').value; if (!f || !to || f > to) return toast('Choose the From and To dates (From before To).');
       S.pick = {from: f, to}; return (d.for === 'bgp' ? loadBg() : d.for === 'perp' ? loadPer() : loadSt()).then(() => render(true)).catch(e => toast(e.message)); }
     case 'stf': S.stF = d.v; return render(true);
+    case 'sthow': stQ().how = d.v; return render(true);
+    case 'stmore': stQ().more = !stQ().more; return render(true);
+    case 'stclr': S.sq = {q: '', head: '', name: '', how: '', a1: '', a2: '', more: stQ().more}; return render(true);
     case 'bginfo': { const id = d.id; if (!id || !/^[0-9a-f-]{36}$/.test(id)) return toast('This line comes from the PVBG app. To change it, change it in PVBG.');
       S.bgE = {id, line: allLines().find(l => String(l.id) === String(id)) || {}, back: ['home', 'sec', 'person'].includes(S.view) ? S.view : 'stmt'}; S.bgCx = false; go('bgdet');
       try { await bgLoad(); } catch (e) { toast(e.message); } return render(true); }
