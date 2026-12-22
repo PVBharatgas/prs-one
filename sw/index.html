@@ -47,6 +47,7 @@ textarea{min-height:76px}
 input:focus,select:focus,button:focus-visible,a:focus-visible,textarea:focus{outline:3px solid #7aa2ff;outline-offset:1px}
 .err{color:var(--red);font-weight:600;min-height:1.2em;margin-top:8px}
 .hintx{color:var(--mute);font-size:13px;margin-top:4px}
+.upib{background:#fff8e6;border:1.5px solid var(--g, #e0b13a);border-radius:12px;padding:10px 12px;margin:10px 0 0}.upib h3{margin:0 0 4px;font-size:15.5px;color:var(--hd)}.upib label{margin-top:4px}.upib .paybox{margin-top:8px}
 .seg{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
 .seg button{flex:1 1 auto;border:1.5px solid var(--gl);background:#fff;color:var(--ink);border-radius:20px;padding:8px 10px;font:inherit;font-size:14px;font-weight:600;min-height:40px}
 .seg button.on{background:var(--hd);border-color:var(--hd);color:#fff}
@@ -357,8 +358,6 @@ V.home = () => { const L = S.L, me = S.me; if (!L) return `${bar('Social Workers
 V.group = () => { const g = S.L && S.L.groups.find(x => x.id === S.gid); if (!g) return `${bar('Group', '', 'back')}<div class="pad"><p class="empty">Not found.</p></div>`;
   const all = allPeople(), dup = dupSet(all), lead = g.people.find(p => p.id === g.leader), mon = monthName();
   const note = `Group ${g.no} – ${mon}`;
-  const upiQ = g.upi ? `pa=${encodeURIComponent(g.upi)}&pn=${encodeURIComponent(lead ? lead.name : '')}&am=${num(g.total)}&cu=INR&tn=${encodeURIComponent(note)}` : '';
-  const app = (pkg, label) => g.upi ? `<a href="intent://pay?${upiQ}#Intent;scheme=upi;package=${pkg};end">${label}</a>` : `<a href="intent://#Intent;package=${pkg};end">${label}</a>`;
   const cutOf = p => Math.min(Math.max(num(p.due), 0), num(p.amount)), toPay = num(g.total) - g.people.reduce((a, p) => a + cutOf(p), 0), dueAll = g.people.reduce((a, p) => a + Math.max(num(p.due), 0), 0);
   const wa = lead && lead.mobile ? `https://wa.me/91${lead.mobile}?text=${encodeURIComponent(`Dear ${lead.name},\n\n${note} – ${g.area}\n\n${g.people.map((p, i) => `${i + 1}. ${p.name} (${p.village || ''}) – ` + (cutOf(p) > 0 ? `Salary ${rs(p.amount)} · Advance taken ${rs(cutOf(p))} · To pay ${rs(num(p.amount) - cutOf(p))}` : rs(p.amount))).join('\n')}\n\nTotal: ${rs(g.total)}${dueAll > 0 ? `\nAdvance taken: ${rs(g.total - toPay)}\nTo pay: ${rs(toPay)}` : ''}\nPlease give each one their amount.\n\nThank you,\nManagement\nSocial Workers`)}` : '';
   return `${bar('Group ' + g.no, g.area, 'back')}<div class="pad">
@@ -379,11 +378,8 @@ V.group = () => { const g = S.L && S.L.groups.find(x => x.id === S.gid); if (!g)
       <label for="glead">Who receives the money for this group?</label><select id="glead"><option value="">– choose –</option>${g.people.map(p => `<option value="${p.id}" ${p.id === g.leader ? 'selected' : ''}>${esc(p.name)} – ${esc(p.village || '')}</option>`).join('')}</select>
       <label for="gupi">Their UPI ID (optional)</label><input id="gupi" placeholder="like 98xxxxxxxx@ybl" value="${esc(g.upi || '')}" autocomplete="off">
       <button class="btn ghost" data-act="gsave">Save</button>
-      ${lead ? `<div class="paybox">${g.upi ? `<a class="main" href="upi://pay?${upiQ}">Pay ${rs(g.total)} to ${esc(lead.name)} ›</a>` : `<button class="main" data-act="copy" data-v="${esc(lead.mobile || '')}">📋 Copy ${esc(lead.name)}'s number ${esc(lead.mobile || '')}</button>`}
-        ${app('com.phonepe.app', 'PhonePe')}${app('com.google.android.apps.nbu.paisa.user', 'Google Pay')}${app('net.one97.paytm', 'Paytm')}
-        <button data-act="copy" data-v="${num(g.total)}">📋 Copy amount ${rs(g.total)}</button>
-        ${wa ? `<a href="${wa}" target="_blank" rel="noopener" style="grid-column:1/-1">💬 WhatsApp the list to ${esc(lead.name)}</a>` : ''}</div>
-        <p class="hintx">${g.upi ? 'The payment app opens with the UPI ID and amount filled in – check and pay there.' : 'No UPI ID yet: the app opens – pay to the copied number.'} Then save it with “Pay in PRs Account”.</p>` : '<p class="hintx">Choose who receives the money to see the Pay buttons.</p>'}</div>`
+      ${lead ? `${wa ? `<div class="paybox"><a href="${wa}" target="_blank" rel="noopener" style="grid-column:1/-1">💬 WhatsApp the list to ${esc(lead.name)}</a></div>` : ''}
+        <p class="hintx">To pay: tap <b>💰 Pay this group</b> above, then <b>UPI / PhonePe</b> – the Pay button opens the app with ${g.upi ? 'this UPI ID and ' : ''}the amount to pay (advances already cut).</p>` : '<p class="hintx">Choose who receives the money.</p>'}</div>`
       : isFull() ? '' : `<p class="note">Money for this group goes to: <b>${esc(g.leader_name || 'not chosen yet')}</b>.</p>`}
     ${legend()}</div>`; };
 
@@ -393,6 +389,11 @@ const KINDS = [['salary', '₹ Salary', 'జీతం'], ['advance', '₹ Advanc
 const KL = Object.fromEntries(KINDS.map(k => [k[0], k[1].replace(/^\S+\s/, '')]));
 const HWN = {cash: 'Cash', upi: 'UPI', bank: 'Bank', cheque: 'Cheque'};
 const kindsFor = p => p.kind === 'support' ? KINDS : KINDS.filter(k => !['salary', 'advance'].includes(k[0]));
+const advAmt = () => { const f = S.advf || {}; if (f.kind === 'salary') { const s1 = +($('#ps1') || {}).value || 0, c1 = $('#pc1') && !$('#pc1').disabled ? +$('#pc1').value || 0 : 0; return $('#ps1') ? Math.max(s1 - Math.min(c1, s1), 0) : null; } const a = $('#aa'); return a ? +a.value || 0 : null; };
+const advPay = (p, amt) => { const f = S.advf || {}; if (amt == null) { amt = advAmt(); if (amt == null) { const due = S.adv && S.adv.pid === p.id ? num(S.adv.due) : num(p.due);
+      amt = f.kind === 'salary' ? Math.max((f.sal != null ? +f.sal || 0 : num(p.amount)) - Math.min(f.cut != null ? +f.cut || 0 : Math.min(due, num(p.amount)), due), 0) : +(f.amt ?? (f.kind === 'tada' ? TADA : 0)) || 0; } }
+  return upiLinks(f.upi, p.name, p.mobile, amt, `${KL[f.kind] || 'Payment'} ${monthName()}`); };
+const advUpd = () => { const b = $('#ppay'), p = S.advf && findP(S.pid); if (b && p) b.innerHTML = advPay(p); };
 const advCard = p => { const A = S.adv && S.adv.pid === p.id ? S.adv : null, due = A ? num(A.due) : num(p.due), f = S.advf || {}, k = f.kind;
   const paid = p.paid, cut = f.cut != null ? +f.cut || 0 : Math.min(due, num(p.amount)), sal = f.sal != null ? +f.sal || 0 : num(p.amount);
   let form = '';
@@ -404,6 +405,10 @@ const advCard = p => { const A = S.adv && S.adv.pid === p.id ? S.adv : null, due
         <div class="duebox" id="pnet" style="background:#e8f3ec;border-color:#9cc9ad">Give him now: <b style="color:var(--hd)">${rs(Math.max(sal - Math.min(cut, due, sal), 0))}</b></div><div class="inw" id="w-aa">${wordsHtml(Math.max(sal - Math.min(cut, due, sal), 0))}</div>`
         : `<label for="aa" style="margin-top:0">${amtLbl}</label><input id="aa" type="number" inputmode="decimal" min="1" step="1" value="${esc(f.amt ?? (k === 'tada' ? TADA : ''))}" placeholder="e.g. 1000"><div class="inw" id="w-aa">${wordsHtml(f.amt ?? (k === 'tada' ? TADA : ''))}</div>`}
       <label>How · ఎలా</label><div class="seg" style="margin:0">${[['cash', 'Cash'], ['upi', 'UPI / PhonePe'], ['bank', 'Bank']].map(([v, t]) => `<button data-act="advhow" data-v="${v}" class="${(f.how || 'cash') === v ? 'on' : ''}">${t}</button>`).join('')}</div>
+      ${f.how === 'upi' ? `<div class="upib"><h3>1 · Pay ${esc(p.name)} now · ముందు చెల్లించండి</h3>
+        <label for="pupi">His UPI ID (if you know it)</label><input id="pupi" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="like 98xxxxxxxx@ybl" value="${esc(f.upi || '')}">
+        <div class="paybox" id="ppay">${advPay(p)}</div>
+        <p class="hintx">Check and pay in the app, then come back here for step 2.</p><h3 style="margin-top:10px">2 · Save it below ↓</h3></div>` : ''}
       <label for="an2">${k === 'other' ? 'What was it for? · దేనికి' : 'Note (optional)'}</label><input id="an2" maxlength="150" placeholder="${k === 'medical' ? 'e.g. hospital bill' : k === 'gift' ? 'e.g. Christmas' : k === 'other' ? 'e.g. house repair' : 'e.g. for travel'}" value="${esc(f.note || '')}">
       <div id="aerr2" class="err"></div><button class="btn" data-act="advsave">Save · సేవ్ ✓</button><button class="lnkb" data-act="advx" style="display:block;margin:6px auto 0">Close</button>
       <p class="hintx">Paid from Sir's main account – it goes into PRs Account by itself (NYSS › Social Workers ${esc(KL[k] === 'Other help' ? 'Other Help' : KL[k] === 'Medical help' ? 'Medical Help' : KL[k])}).${k === 'advance' ? ' It is cut from his salary.' : ''}</p>`; }
@@ -422,6 +427,28 @@ const gpRows = () => { const G = S.GP; if (!G) return []; const R = G.rows; retu
   const r = R[p.id], sal = Math.max(+r.salary || 0, 0), cut = Math.min(Math.max(+r.cut || 0, 0), due, sal); return {p, due, r, sal, cut, net: sal - cut}; }); };
 const gpTot = () => gpRows().filter(x => x.r.on).reduce((a, x) => ({n: a.n + 1, sal: a.sal + x.sal, cut: a.cut + x.cut, net: a.net + x.net}), {n: 0, sal: 0, cut: 0, net: 0});
 const gpSum = () => { const t = gpTot(); return t.n ? `${t.n} ${t.n === 1 ? 'person' : 'people'} · Salary <b>${rs(t.sal)}</b>${t.cut ? ` − advance <b class="mi">${rs(t.cut)}</b>` : ''}<br>To pay now · ఇప్పుడు ఇవ్వాల్సింది: <b class="big">${rs(t.net)}</b><div class="inw">${wordsHtml(t.net)}</div>` : 'Tick the people to pay.'; };
+// pay by UPI from here (Prem 22 Dec 9:42 pm): the payment app opens with the amount filled in; Sir/Suresh pay there, then Save.
+const UPI_RE = /^[A-Za-z0-9._-]{2,64}@[A-Za-z0-9.-]{2,64}$/;
+const UPI_APPS = [['com.phonepe.app', 'PhonePe'], ['com.google.android.apps.nbu.paisa.user', 'Google Pay'], ['net.one97.paytm', 'Paytm']];
+const upiLinks = (upi, name, mobile, amt, note) => { amt = Math.round(num(amt) * 100) / 100; if (!(amt > 0)) return '<p class="hintx" style="grid-column:1/-1">The amount is ₹0 – nothing to pay.</p>';
+  const ok = UPI_RE.test((upi || '').trim()), mob = String(mobile || '').replace(/\D/g, '').slice(-10), e = encodeURIComponent;
+  const q = ok ? `pa=${e(upi.trim())}&pn=${e(name || '')}&am=${amt}&cu=INR&tn=${e(note || '')}` : '';
+  return `${ok ? `<a class="main gpgo" href="upi://pay?${q}">Pay ${rs(amt)} to ${esc(name)} ›</a>` : mob ? `<button class="main" data-act="copy" data-v="${esc(mob)}">📋 Copy ${esc(name)}'s number ${esc(mob)}</button>` : ''}
+    ${UPI_APPS.map(([pkg, l]) => `<a class="gpgo" href="${ok ? `intent://pay?${q}#Intent;scheme=upi;package=${pkg};end` : `intent://#Intent;package=${pkg};end`}">${l}</a>`).join('')}
+    <button data-act="copy" data-v="${amt}">📋 Copy amount ${rs(amt)}</button>`; };
+const gpUpiOf = g => { const l = g.id && S.L && S.L.groups.find(x => x.id === g.id); if (l && l.upi) g.upi = l.upi; return g; };  // the saved UPI ID: Sir's list only
+const gpWho = () => { const G = S.GP; return G && G.g.people.find(p => p.id === G.to); };
+const gpUpi = () => { const G = S.GP; if (!G) return ''; if (G.upi != null) return G.upi; return G.g.id && G.to === G.g.leader ? (G.g.upi || '') : ''; };
+const gpPay = () => { const G = S.GP, w = gpWho(), t = gpTot(); if (!w) return ''; if (!t.n) return '<p class="hintx" style="grid-column:1/-1">Tick the people to pay.</p>';
+  return upiLinks(gpUpi(), w.name, w.mobile, t.net, `${G.g.no ? 'Group ' + G.g.no + ' ' : ''}salary ${monthName()}`); };
+const gpUpd = () => { const b = $('#gppay'); if (b) b.innerHTML = gpPay(); };
+// keep the unsaved group payment while Sir is in PhonePe (the phone may close the app)
+const GPK = 'sw_gp_draft';
+const gpKeep = () => { const G = S.GP; if (!G) return; G.note = ($('#gpnote') || {}).value ?? G.note;
+  try { localStorage.setItem(GPK, JSON.stringify({gid: G.g.id, rows: G.rows, to: G.to, how: G.how, note: G.note, keep: G.keep, upi: G.upi, at: Date.now()})); } catch (e) {} };
+const gpDrop = () => { try { localStorage.removeItem(GPK); } catch (e) {} };
+const gpDraft = () => { try { const D = JSON.parse(localStorage.getItem(GPK) || 'null'); if (D && Date.now() - D.at < 90 * 60000) return D; } catch (e) {} gpDrop(); return null; };
+document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('.gpgo') && S.view === 'gpay') gpKeep(); }, true);
 V.gpay = () => { const G = S.GP; if (!G) return `${bar('Pay the group', '', 'back')}<div class="pad"><p class="empty">Loading…</p></div>`; const g = G.g, rows = gpRows();
   G.to = G.to || g.leader || (rows[0] && rows[0].p.id);
   return `${bar(g.no ? 'Pay Group ' + g.no : 'Pay – not in a group', `${g.area} · ${monthName()}`, 'back')}<div class="pad"><div class="card">
@@ -434,7 +461,12 @@ V.gpay = () => { const G = S.GP; if (!G) return `${bar('Pay the group', '', 'bac
     <label for="gpto">Who takes the money today · ఈ రోజు ఎవరికి ఇస్తున్నారు</label><select id="gpto">${rows.map(x => `<option value="${x.p.id}" ${G.to === x.p.id ? 'selected' : ''}>${esc(x.p.name)} – ${esc(x.p.village || '')}${x.p.id === g.leader ? ' (usual)' : ''}</option>`).join('')}</select>
     <div class="swsum" id="gpsum">${gpSum()}</div>
     <label>How · ఎలా</label><div class="seg" style="margin:0">${[['cash', 'Cash'], ['upi', 'UPI / PhonePe'], ['bank', 'Bank']].map(([v, t]) => `<button data-act="gphow" data-v="${v}" class="${(G.how || 'cash') === v ? 'on' : ''}">${t}</button>`).join('')}</div>
-    <label for="gpnote">Note (optional)</label><input id="gpnote" maxlength="150" value="${esc(G.note || '')}">
+    ${G.how === 'upi' ? (w => `<div class="upib"><h3>1 · Pay ${esc(w ? w.name : '')} now · ముందు చెల్లించండి</h3>
+      <label for="gpupi">${esc(w ? w.name : '')}'s UPI ID${G.g.id && G.to === G.g.leader && G.g.upi ? '' : ' (if you know it)'}</label><input id="gpupi" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="like 98xxxxxxxx@ybl" value="${esc(gpUpi())}">
+      <div class="paybox" id="gppay">${gpPay()}</div>
+      <p class="hintx">With the UPI ID, PhonePe / Google Pay opens with his name and the amount filled in. Without it, the app opens – pay to the copied number. Check and pay there, then come back here for step 2.</p>
+      <h3 style="margin-top:10px">2 · Save it below ↓</h3></div>`)(gpWho()) : `<p class="hintx">To pay from here by PhonePe / Google Pay, tap <b>UPI / PhonePe</b>.</p>`}
+    <label for="gpnote">Note (optional)${G.how === 'upi' ? ' – e.g. UPI reference number' : ''}</label><input id="gpnote" maxlength="150" value="${esc(G.note || '')}">
     <div id="gperr" class="err"></div><button class="btn" data-act="gpsave">Save the payment ✓</button>
     <p class="hintx">Paid from Sir's main account – it goes into PRs Account by itself (NYSS › Social Workers Salary)${isOwner() ? '' : ' with your name'}. Advances are cut as shown.</p></div></div>`; };
 V.gpaid = () => { const r = S.gpr; if (!r) return V.home(); const m = payMsg(r), mob = (r.to.mobile || '').replace(/\D/g, '').slice(-10);
@@ -577,7 +609,7 @@ function render(keep) { const y = window.scrollY; $('#app').innerHTML = V[S.view
   if (S.view === 'cam' && stream) { const v = $('#vid'); if (v) { v.srcObject = stream; v.play().catch(() => {}); } }
   if (S.view === 'photos') document.querySelectorAll('img[data-ph]').forEach(im => { if (!im.getAttribute('src')) photoUrl(im.dataset.ph).then(u => { if (u) im.src = u; else im.alt = 'The photo could not open.'; }); }); }
 function go(view, set) { S.back.push({view: S.view}); Object.assign(S, set || {}); S.view = view; render(); try { history.pushState({n: S.back.length}, ''); } catch (e) {} }
-function back() { if (S.view === 'cam') { camStop(); S.cam = null; } const b = S.back.pop(); if (!b) { location.href = OUT_URL; return; } if (['home', 'group', 'list'].includes(b.view)) S.M = null; S.view = b.view; render(); }
+function back() { if (S.view === 'cam') { camStop(); S.cam = null; } if (S.view === 'gpay') gpDrop(); const b = S.back.pop(); if (!b) { location.href = OUT_URL; return; } if (['home', 'group', 'list'].includes(b.view)) S.M = null; S.view = b.view; render(); }
 window.addEventListener('popstate', () => { if (S.back.length) back(); });
 function updMeet() { if (S.view !== 'meet' || !S.M) return; const l = $('#mlist'), c = $('#mcount'); if (l) l.innerHTML = meetList(); if (c) c.innerHTML = meetCounts(); }
 async function loadList() { S.L = await rpc('sw_list'); }
@@ -588,14 +620,16 @@ document.addEventListener('input', ev => {
   if (ev.target.id === 'swq') { S.q = ev.target.value; const el = ev.target, pos = el.selectionStart; render(true); const n = $('#swq'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } }
 });
 document.addEventListener('input', ev => { const el = ev.target;
-  if (el.id === 'aa') { const w = $('#w-aa'); if (w) w.innerHTML = wordsHtml(el.value); if (S.advf) S.advf.amt = el.value; }
+  if (el.id === 'aa') { const w = $('#w-aa'); if (w) w.innerHTML = wordsHtml(el.value); if (S.advf) S.advf.amt = el.value; advUpd(); }
+  if (el.id === 'pupi' && S.advf) { S.advf.upi = el.value; advUpd(); }
   if (el.classList && el.classList.contains('payin') && S.advf) { const s1 = +($('#ps1') || {}).value || 0, c1 = $('#pc1') && !$('#pc1').disabled ? +$('#pc1').value || 0 : 0, n = Math.max(s1 - c1, 0);
-    const b = $('#pnet'); if (b) b.innerHTML = `Give him now: <b style="color:var(--hd)">${rs(n)}</b>`; const w = $('#w-aa'); if (w) w.innerHTML = wordsHtml(n); }
+    const b = $('#pnet'); if (b) b.innerHTML = `Give him now: <b style="color:var(--hd)">${rs(n)}</b>`; const w = $('#w-aa'); if (w) w.innerHTML = wordsHtml(n); advUpd(); }
   if (el.classList && (el.classList.contains('gps') || el.classList.contains('gpc')) && S.GP) { const r = S.GP.rows[el.dataset.id]; if (r) r[el.classList.contains('gps') ? 'salary' : 'cut'] = el.value;
-    gpRows().forEach(x => { const e = $('#gpn-' + x.p.id); if (e) e.textContent = rs(x.net); }); const sm = $('#gpsum'); if (sm) sm.innerHTML = gpSum(); } });
+    gpRows().forEach(x => { const e = $('#gpn-' + x.p.id); if (e) e.textContent = rs(x.net); }); const sm = $('#gpsum'); if (sm) sm.innerHTML = gpSum(); gpUpd(); }
+  if (el.id === 'gpupi' && S.GP) { S.GP.upi = el.value; gpUpd(); } });
 document.addEventListener('change', ev => { if (ev.target.id === 'mg') { S.gsel = ev.target.value; updMeet(); }
   if (ev.target.classList && ev.target.classList.contains('gpck') && S.GP) { const r = S.GP.rows[ev.target.dataset.id]; if (r) r.on = ev.target.checked; S.GP.to = ($('#gpto') || {}).value || S.GP.to; S.GP.note = ($('#gpnote') || {}).value || ''; render(true); }
-  if (ev.target.id === 'gpto' && S.GP) S.GP.to = ev.target.value;
+  if (ev.target.id === 'gpto' && S.GP) { S.GP.to = ev.target.value; S.GP.upi = null; if (S.GP.how === 'upi') { S.GP.note = ($('#gpnote') || {}).value || ''; render(true); } }
   if (ev.target.id === 'gpkeep' && S.GP) S.GP.keep = ev.target.checked;
   if (ev.target.id === 'camfile' && ev.target.files && ev.target.files[0]) fromFile(ev.target.files[0]); });
 
@@ -610,7 +644,7 @@ document.addEventListener('click', async ev => {
       case 'person': case 'fixp': S.pid = d.id; S.chg = null; S.adv = null; S.advf = null; S.advx = null; go('person'); if (isFull()) { advLoad(d.id); S.chg = await rpc('sw_changes_of', {p_id: d.id}).catch(() => []); if (S.view === 'person') render(true); } return;
       case 'advopen': S.advf = {kind: d.k || 'advance', how: 'cash'}; render(true); { const i = $('#aa') || $('#ps1'); if (i) i.focus(); } return;
       case 'advx': S.advf = null; return render(true);
-      case 'advhow': { const a = $('#aa'), s1 = $('#ps1'), c1 = $('#pc1'); if (a) S.advf.amt = a.value; if (s1) S.advf.sal = s1.value; if (c1) S.advf.cut = c1.value; S.advf.note = $('#an2').value; S.advf.how = d.v; return render(true); }
+      case 'advhow': { const a = $('#aa'), s1 = $('#ps1'), c1 = $('#pc1'); if (a) S.advf.amt = a.value; if (s1) S.advf.sal = s1.value; if (c1) S.advf.cut = c1.value; S.advf.note = $('#an2').value; const u = $('#pupi'); if (u) S.advf.upi = u.value; S.advf.how = d.v; return render(true); }
       case 'advsave': { const f = S.advf, k = f.kind, p = findP(S.pid), er = $('#aerr2'), note = ($('#an2').value || '').trim(); f.note = note;
         if (k === 'salary') { const A = S.adv || {}, due = Math.max(num(A.due ?? p.due), 0), sal = +$('#ps1').value, cut = $('#pc1') && !$('#pc1').disabled ? +$('#pc1').value || 0 : 0;
           f.sal = $('#ps1').value; f.cut = $('#pc1') ? $('#pc1').value : 0;
@@ -631,14 +665,17 @@ document.addEventListener('click', async ev => {
         try { await rpc(d.t === 'give' ? 'sw_give_cancel' : 'sw_adv_cancel', {p_id: d.id, p_reason: why}); S.advx = null; toast('Taken back'); await advLoad(S.pid); if (S.L) await loadList(); return render(true); }
         catch (e) { t.disabled = false; toast(e.message); return; } }
       case 'gpay': { t.disabled = true; try { const P = await rpc('sw_pay_groups', {}); const g = d.id === 'none' ? {id: null, no: null, area: 'Not in a group', leader: null, pays: [], people: P.nogroup} : P.groups.find(x => x.id === d.id);
-          t.disabled = false; if (!g) return toast('Group not found.'); S.GP = {g, rows: {}, how: 'cash', month: P.month}; return go('gpay'); } catch (e) { t.disabled = false; return toast(e.message); } }
-      case 'gphow': S.GP.how = d.v; S.GP.note = $('#gpnote').value; return render(true);
+          t.disabled = false; if (!g) return toast('Group not found.'); gpUpiOf(g); S.GP = {g, rows: {}, how: 'cash', month: P.month}; return go('gpay'); } catch (e) { t.disabled = false; return toast(e.message); } }
+      case 'gphow': S.GP.how = d.v; S.GP.note = $('#gpnote').value; S.GP.to = ($('#gpto') || {}).value || S.GP.to; return render(true);
       case 'gpsave': { const G = S.GP, rows = gpRows().filter(x => x.r.on), er = $('#gperr'); G.note = $('#gpnote').value; G.to = $('#gpto').value;
         if (!rows.length) { er.textContent = 'Tick at least one person.'; return; }
+        const upi = G.how === 'upi' ? (G.upi != null ? G.upi : gpUpi()).trim() : ''; if (upi && !UPI_RE.test(upi)) { er.textContent = 'The UPI ID looks wrong (like name@ybl).'; return; }
         for (const x of rows) { if (x.r.salary === '' || !(+x.r.salary >= 0)) { er.textContent = `Write ${x.p.name}'s salary.`; return; } if (+x.r.cut > x.due) { er.textContent = `${x.p.name}: advance to cut can be up to ${rs(x.due)}.`; return; } if (+x.r.cut > +x.r.salary) { er.textContent = `${x.p.name}: the advance cut is more than the salary.`; return; } }
         t.disabled = true;
         try { const heads = (S.L && S.L.heads) || {}, r = await rpc('sw_pay_save', {p_group: G.g.id, p_day: istToday(), p_month: null, p_to: G.to, p_how: G.how || 'cash', p_note: (G.note || '').trim() || null,
               p_head: heads.salary || (S.L && S.L.pay_head), p_lines: rows.map(x => ({p: x.p.id, salary: x.sal, cut: x.cut})), p_keep: isOwner() && !!G.keep});
+          gpDrop(); if (isOwner() && G.g.id && (!G.g.leader || G.to === G.g.leader) && (!G.g.leader || (upi && upi !== (G.g.upi || '')))) {
+            try { await rpc('sw_group_save', {p_id: G.g.id, p: Object.assign(G.g.leader ? {} : {leader: G.to}, upi ? {upi} : {})}); } catch (e) {} }
           S.gpr = r; S.GP = null; if (S.L) await loadList(); toast(`Paid ✓ ${rs(r.paid)} to ${r.to.name}`); { const b = S.back.pop(); S.view = b ? b.view : 'home'; } return go('gpaid'); }
         catch (e) { t.disabled = false; er.textContent = e.message; return; } }
       case 'paywa': { t.disabled = true; try { const r = await rpc('sw_pay_get', {p_id: d.id}); t.disabled = false; const m = payMsg(r), mob = (r.to.mobile || '').replace(/\D/g, '').slice(-10);
@@ -725,6 +762,8 @@ setInterval(async () => { if (S.view !== 'meet' || !S.M || document.hidden || S.
     if (!role()) { S.view = 'none'; return render(); }
     if (role() === 'marker') { if (!S.me.meeting) { S.view = 'nomeet'; return render(); } S.view = 'meet'; render(); await loadMeet(); render(); getPos(); return; }
     S.view = 'home'; render(); await loadList(); render();
+    const D = isFull() && gpDraft(); if (D) { try { const P = await rpc('sw_pay_groups', {}); const g = D.gid ? P.groups.find(x => x.id === D.gid) : {id: null, no: null, area: 'Not in a group', leader: null, pays: [], people: P.nogroup};
+        if (g) { gpUpiOf(g); if (D.gid) { S.gid = D.gid; go('group'); } S.GP = {g, rows: D.rows || {}, how: D.how || 'upi', to: D.to, note: D.note, keep: D.keep, upi: D.upi, month: P.month}; go('gpay'); toast('Not saved yet – after paying, tap “Save the payment ✓”.'); return; } } catch (e) {} gpDrop(); }
     const gq = Q.get('g'); if (/^[0-9a-f-]{36}$/.test(gq || '') && S.L.groups.some(g => g.id === gq)) { S.gid = gq; go('group'); }
     else if (Q.get('meet') === '1' && S.me.meeting) { S.view = 'meet'; S.back = [{view: 'home'}]; render(); await loadMeet(); render(); getPos(); }
   } catch (e) { if (/log in/i.test(e.message)) { S.view = 'login'; return render(); } $('#app').innerHTML = V.boot(); toast(e.message); }
