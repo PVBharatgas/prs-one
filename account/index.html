@@ -337,13 +337,17 @@ const periodSeg = (cur, act) => `<div class="seg">${[['month', 'This month'], ['
 const dlBar = which => `<div class="dl"><span>${IC('down', 18)} Download · డౌన్‌లోడ్</span><button data-act="dl" data-w="${which}" data-f="pdf">PDF</button><button data-act="dl" data-w="${which}" data-f="xlsx">Excel</button></div>`;
 
 /* ---------- Social Workers: pay a group / give an advance from the Payment form (Prem 22 Dec 8:18 pm) ---------- */
-const swMode = f => { if (!f || f.kind !== 'out' || f.fix || f.old || !S.L) return null; const so = (S.L.out_heads || []).find(h => String(h.id) === String(f.sub));
-  if (!so || !((so.head === 'NYSS' && /social/i.test(so.sub)) || /^social workers/i.test(so.head))) return null; if (so.head !== 'NYSS') return null;
-  return so.adv ? 'adv' : so.salary ? 'pay' : null; };
+// NYSS › Social Workers Salary / Advance / TA/DA / Gift / Medical Help / Other Help (Prem 22 Dec 8:48 pm)
+const SW_KIND = {'social workers salary': 'salary', 'social workers advance': 'advance', 'social workers ta/da': 'tada', 'social workers gift': 'gift', 'social workers medical help': 'medical', 'social workers other help': 'other'};
+const SW_KL = {salary: 'Salary', advance: 'Advance', tada: 'TA/DA', gift: 'Gift', medical: 'Medical help', other: 'Other help'};
+const swKind = f => { if (!f || f.kind !== 'out' || f.fix || f.old || !S.L) return null; const so = (S.L.out_heads || []).find(h => String(h.id) === String(f.sub));
+  return so && so.head === 'NYSS' ? SW_KIND[(so.sub || '').toLowerCase()] || null : null; };
+const swMode = f => { const k = swKind(f); return k === 'salary' ? 'pay' : k ? 'adv' : null; };
 const swOn = f => !!swMode(f) && (f.swBy || 'group') === 'group';
 const swMonth = f => { const d = new Date((f.day || today()) + 'T00:00:00Z'); if ((f.sw || {}).last) d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7) + '-01'; };
 async function swLoad(f) { const m = swMonth(f); if (S.SWP && S.SWP.month === m) return S.SWP; S.SWP = await rpc('sw_pay_groups', {p_month: m}); return S.SWP; }
-const swGroup = f => { const P = S.SWP, g = (f.sw || {}).g; if (!P || !g) return null; return g === 'none' ? {id: null, no: null, area: 'Not in a group', leader: null, pays: [], people: P.nogroup} : P.groups.find(x => x.id === g) || null; };
+const swGroup = f => { const P = S.SWP, g = (f.sw || {}).g; if (!P || !g) return null; return g === 'none' ? {id: null, no: null, area: 'Not in a group', leader: null, pays: [], people: P.nogroup}
+  : g === 'wait' ? {id: null, no: null, area: 'Waiting list – TA/DA', leader: null, pays: [], people: P.waiting || []} : P.groups.find(x => x.id === g) || null; };
 function swRows(f) { const g = swGroup(f); if (!g) return []; const R = f.sw.rows = f.sw.rows || {};
   return g.people.map(p => { const due = Math.max(num(p.due), 0); if (!R[p.id]) R[p.id] = {on: !p.paid, salary: num(p.amount), cut: Math.min(due, num(p.amount))};
     const r = R[p.id], sal = Math.max(+r.salary || 0, 0), cut = Math.min(Math.max(+r.cut || 0, 0), due, sal); return {p, due, r, sal, cut, net: sal - cut}; }); }
@@ -353,13 +357,14 @@ function swBox(f, mode) { const P = S.SWP, w = f.sw = f.sw || {};
   const by = `<label>To whom · ఎవరికి</label><div class="seg" style="margin:0"><button data-act="swby" data-v="group" class="on">By group · గ్రూప్</button><button data-act="swby" data-v="name">One name</button></div>`;
   if (!P || P.month !== swMonth(f)) { swLoad(f).then(() => { if (S.view === 'add') render(true); }).catch(e => toast(e.message)); return by + '<p class="note">Loading the groups…</p>'; }
   const gopt = P.groups.map(g => { const t = g.people.reduce((a, p) => a + num(p.amount), 0); return `<option value="${g.id}" ${w.g === g.id ? 'selected' : ''}>Group ${g.no} · ${esc(g.area)} – ${g.people.length} · ${rs(t)}${g.pays.length ? ' ✓ paid' : ''}</option>`; }).join('')
-    + (P.nogroup.length ? `<option value="none" ${w.g === 'none' ? 'selected' : ''}>Not in a group – ${P.nogroup.length}</option>` : '');
+    + (P.nogroup.length ? `<option value="none" ${w.g === 'none' ? 'selected' : ''}>Not in a group – ${P.nogroup.length}</option>` : '')
+    + (mode === 'adv' && swKind(f) !== 'advance' && (P.waiting || []).length ? `<option value="wait" ${w.g === 'wait' ? 'selected' : ''}>Waiting list – TA/DA – ${P.waiting.length}</option>` : '');
   const g = swGroup(f);
   let out = by + `<label for="fswg">Group · గ్రూప్</label><select id="fswg"><option value="">Choose the group</option>${gopt}</select>`;
   if (!g) return out;
   if (mode === 'adv') { const pp = g.people.find(p => p.id === w.p);
-    return out + `<label for="fswp">Advance to · ఎవరికి అడ్వాన్స్</label><select id="fswp"><option value="">Choose the person</option>${g.people.map(p => `<option value="${p.id}" ${w.p === p.id ? 'selected' : ''}>${esc(p.name)} – ${esc(p.village || '')}${num(p.due) > 0 ? ' · advance ' + rs(p.due) : ''}</option>`).join('')}</select>
-      ${pp ? `<p class="note" style="margin:6px 0 0">${esc(pp.name)}: salary ${rs(pp.amount)} a month${num(pp.due) > 0 ? ` · <b class="mi">${rs(pp.due)} advance not cut yet</b>` : ''}. This advance is cut from his salary when you pay the group.</p>` : ''}`; }
+    return out + `<label for="fswp">${esc(SW_KL[swKind(f)] || 'Advance')} to · ఎవరికి</label><select id="fswp"><option value="">Choose the person</option>${g.people.map(p => `<option value="${p.id}" ${w.p === p.id ? 'selected' : ''}>${esc(p.name)} – ${esc(p.village || '')}${num(p.due) > 0 ? ' · advance ' + rs(p.due) : ''}</option>`).join('')}</select>
+      ${pp ? `<p class="note" style="margin:6px 0 0">${esc(pp.name)}${pp.kind === 'support' ? `: salary ${rs(pp.amount)} a month${num(pp.due) > 0 ? ` · <b class="mi">${rs(pp.due)} advance not cut yet</b>` : ''}` : ' – waiting list'}.${swKind(f) === 'advance' ? ' This advance is cut from his salary when the group is paid.' : ''}</p>` : ''}`; }
   if (g.pays.length) out += `<div class="hint" style="margin-top:8px">✓ Already paid for ${esc(monTxt(P.month))}: ${g.pays.map(y => `${rs(y.paid)} to ${esc(y.to)} on ${esc(dmy(y.day))}`).join('; ')}. People already paid are not ticked.</div>`;
   const rows = swRows(f), lead = w.to || g.leader || (rows[0] && rows[0].p.id); w.to = lead;
   out += `<label>Salaries for · జీతం నెల</label><div class="seg" style="margin:0"><button data-act="swmon" data-v="0" class="${!w.last ? 'on' : ''}">${esc(monTxt(swMonth(Object.assign({}, f, {sw: {last: false}}))))}</button><button data-act="swmon" data-v="1" class="${w.last ? 'on' : ''}">${esc(monTxt(swMonth(Object.assign({}, f, {sw: {last: true}}))))}</button></div>
@@ -1191,7 +1196,7 @@ function wire() {
     document.querySelectorAll('.sws,.swc').forEach(el => { el.oninput = () => { const r = R()[el.dataset.id]; if (!r) return; r[el.classList.contains('sws') ? 'salary' : 'cut'] = el.value; swUpd(); }; });
     document.querySelectorAll('.swck').forEach(el => { el.onchange = () => { keepForm(); const r = R()[el.dataset.id]; if (r) r.on = el.checked; render(true); }; });
     const gs = $('#fswg'); if (gs) gs.onchange = () => { keepForm(); f.sw.g = gs.value || null; f.sw.rows = {}; f.sw.to = null; f.sw.p = null; f.amt = ''; render(true); if (swMode(f) === 'pay') swUpd(); };
-    const gp = $('#fswp'); if (gp) gp.onchange = () => { keepForm(); f.sw.p = gp.value || null; render(true); };
+    const gp = $('#fswp'); if (gp) gp.onchange = () => { keepForm(); f.sw.p = gp.value || null; if (swKind(f) === 'tada' && !f.amt) f.amt = '500'; render(true); };
     const gt = $('#fswto'); if (gt) gt.onchange = () => { f.sw.to = gt.value; };
     const gk = $('#swkeep'); if (gk) gk.onchange = () => { f.sw.keep = gk.checked; };
     if (swOn(f) && swMode(f) === 'pay' && swGroup(f)) { const t = swTot(f), v = t.net ? String(t.net) : ''; if (f.amt !== v) { f.amt = v; const fa = $('#fa'); if (fa) { fa.value = v; fa.dispatchEvent(new Event('input')); } } } }
@@ -1481,10 +1486,12 @@ document.addEventListener('click', async ev => {
       if (swOn(f)) { const mode = swMode(f), g = swGroup(f), rcs = f.rc || [];
         if (!g) return err('Choose the group.');
         const rcKeep2 = async id => { if (!rcs.length || !id) return true; try { const files = await rcUpload(f.day, rcs, 'e'); await rpc('prs_entry_rc_add', {p_id: id, p_files: files}); return true; } catch (e) { toast('Saved – but the receipt did not upload. Open the entry and add it again.'); return false; } };
-        if (mode === 'adv') { if (!f.sw.p) return err('Choose who takes the advance.'); if (!(amt > 0)) return err('Write the amount in rupees.');
+        if (mode === 'adv') { const k = swKind(f); if (!f.sw.p) return err('Choose the person.'); if (!(amt > 0)) return err('Write the amount in rupees.');
+          if (k === 'other' && !(f.note || '').trim()) return err('Write in Remarks what the help was for.');
           t.disabled = true;
-          try { const r = await rpc('sw_adv_add', {p_person: f.sw.p, p_amount: amt, p_how: f.how || null, p_note: (f.note || '').trim() || null, p_day: f.day, p_head: +f.sub});
-            await rcKeep2(r.entry); toast(`Advance ${rs(amt)} to ${r.name} saved ✓ – ${rs(r.due)} to cut from his salary`); S.SWP = null; const after = {back: f.back, sec: f.sec}; S.f = null; S.st = null; return await afterSave(after); }
+          try { const r = k === 'advance' ? await rpc('sw_adv_add', {p_person: f.sw.p, p_amount: amt, p_how: f.how || null, p_note: (f.note || '').trim() || null, p_day: f.day, p_head: +f.sub})
+                : await rpc('sw_give_add', {p_person: f.sw.p, p_kind: k, p_amount: amt, p_how: f.how || null, p_note: (f.note || '').trim() || null, p_day: f.day, p_meeting: null, p_head: +f.sub});
+            await rcKeep2(r.entry); toast(k === 'advance' ? `Advance ${rs(amt)} to ${r.name} saved ✓ – ${rs(r.due)} to cut from his salary` : `${SW_KL[k]} ${rs(amt)} to ${r.name} saved ✓`); S.SWP = null; const after = {back: f.back, sec: f.sec}; S.f = null; S.st = null; return await afterSave(after); }
           catch (e) { err(e.message); t.disabled = false; return; } }
         const rows = swRows(f).filter(x => x.r.on); if (!rows.length) return err('Tick at least one person.');
         for (const x of rows) { if (!(+x.r.salary >= 0) || x.r.salary === '') return err(`Write ${x.p.name}'s salary.`); if (+x.r.cut > x.due) return err(`${x.p.name}: advance to cut can be up to ${rs(x.due)}.`); if (+x.r.cut > +x.r.salary) return err(`${x.p.name}: the advance cut is more than the salary.`); }

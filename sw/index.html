@@ -136,6 +136,15 @@ label.lnkc{display:block;text-align:center;color:var(--hd);font-weight:700;paddi
 .chg{font-size:13px;padding:6px 0;border-bottom:1px solid var(--rowl)}.chg:last-child{border-bottom:0}.chg small{color:var(--mute)}
 .inw{margin:5px 2px 0;font-size:13.5px;line-height:1.35;color:var(--hd)}.inw b{display:block;font-weight:700}.inw span{display:block;color:#5b6b5f}
 .adv{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--rowl);font-size:14px}.adv:last-child{border-bottom:0}.adv .p{flex:1}.adv .p small{display:block;color:var(--mute);font-size:12.5px}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.kinds button{border:1.5px solid var(--hd);background:#fff;color:var(--hd);border-radius:12px;padding:10px 6px;font:inherit;font-weight:700;font-size:15px;min-height:56px}
+.kinds button small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
+.swl{margin:8px 0 0}.swr{background:#fff;border:1.5px solid var(--gl);border-radius:12px;padding:8px 10px;margin:0 0 8px}.swr.off{opacity:.55;background:#f6f6f6}
+.swr .ck{display:flex;gap:8px;align-items:flex-start;margin:0;font-weight:600;cursor:pointer}.swr .ck input{width:22px;height:22px;min-height:0;margin:2px 0 0;flex:none}
+.swr .ck small{display:block;font-weight:500;color:var(--mute);font-size:12.5px}.swr .ck small.ok{color:var(--green);font-weight:700}
+.sw3{display:grid;grid-template-columns:1fr 1fr .9fr;gap:6px;margin-top:6px}.sw3 small{display:block;font-size:11.5px;color:var(--mute);margin-bottom:2px}
+.sw3 input{min-height:40px;padding:6px 8px;font-size:15px}.sw3 b{display:block;font-size:16px;padding-top:9px}
+.swsum{background:#e8f3ec;border:1.5px solid #9cc9ad;border-radius:12px;padding:10px 12px;margin:10px 0 0;font-size:14.5px;line-height:1.5}.swsum b.big{font-size:19px;color:var(--hd)}.swsum b.mi{color:var(--red)}
+label.kp{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px;margin:10px 0 0;cursor:pointer}label.kp input{width:20px;height:20px;min-height:0;flex:none}
 .adv.x{opacity:.55}.adv.x b{text-decoration:line-through}.duebox{background:#fdecec;border:1.5px solid #f2b8b8;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:15px}.duebox b{color:var(--red);font-size:19px}
 .pr .r small{display:block;font-size:12px;font-weight:700}.pr .r small.mi{color:var(--red)}.pr .r small.ok{color:var(--green)}
 .paid{background:#e8f3ec;border:1.5px solid #9cc9ad;border-radius:12px;padding:8px 12px;margin:8px 0 0;font-size:14px;display:flex;gap:8px;align-items:center}.paid span{flex:1}
@@ -361,9 +370,12 @@ V.group = () => { const g = S.L && S.L.groups.find(x => x.id === S.gid); if (!g)
       <div class="r"><b>${rs(p.amount)}</b>${num(p.due) > 0 ? `<small class="mi">Advance ${rs(p.due)}</small><small>Pay ${rs(num(p.amount) - cutOf(p))}</small>` : ''}${p.paid ? `<small class="ok">✓ Paid ${esc(new Date(p.paid.day + 'T00:00:00Z').toLocaleDateString('en-GB', {timeZone: 'UTC', day: 'numeric', month: 'short'}))}</small>` : ''}</div></div>`).join('')}
       <div class="kv" style="margin-top:6px;border-top:2px solid var(--gl);padding-top:10px"><span><b>Total for the group</b></span><b class="big" style="font-size:22px">${rs(g.total)}</b></div>
       ${dueAll > 0 ? `<div class="kv"><span>Advances to cut</span><b class="mi">− ${rs(g.total - toPay)}</b></div><div class="kv"><span><b>To pay this month</b></span><b class="big" style="font-size:20px">${rs(toPay)}</b></div>` : ''}</div>
-    ${isOwner() ? `<div class="card"><h2>💸 Pay the group · ${esc(mon)}</h2>
-      ${(g.pays || []).map(y => `<div class="paid"><span>✓ Paid ${esc(dmy(y.day))} – <b>${rs(y.paid)}</b> to ${esc(y.to)} · ${y.n} ${y.n === 1 ? 'person' : 'people'}${num(y.cut) > 0 ? ` · advance cut ${rs(y.cut)}` : ''}</span><button data-act="paywa" data-id="${y.id}">💬 Message</button></div>`).join('')}
-      <a class="btn" href="../account/?swpay=${g.id}" data-out="1" style="margin-top:10px">💰 Pay in PRs Account ›<small style="display:block;font-weight:500;font-size:12.5px;opacity:.9">NYSS › Social Workers Salary – advances are cut by themselves</small></a>
+    ${isFull() ? `<div class="card"><h2>💸 Pay the group · ${esc(mon)}</h2>
+      ${(g.pays || []).map(y => `<div class="paid"><span>✓ Paid ${esc(dmy(y.day))} – <b>${rs(y.paid)}</b> to ${esc(y.to)} · ${y.n} ${y.n === 1 ? 'person' : 'people'}${num(y.cut) > 0 ? ` · advance cut ${rs(y.cut)}` : ''}${y.by ? ` · by ${esc(y.by)}` : ''}</span><button data-act="paywa" data-id="${y.id}">💬 Message</button></div>`).join('')}
+      <button class="btn" data-act="gpay" data-id="${g.id}" style="margin-top:10px">💰 Pay this group · జీతాలు ఇవ్వండి<small style="display:block;font-weight:500;font-size:12.5px;opacity:.9">From Sir's main account – advances are cut by themselves</small></button>
+      ${isOwner() ? `<a class="lnkb" href="../account/?swpay=${g.id}" style="display:block;text-align:center">or pay it in PRs Account (with a receipt) ›</a>` : ''}
+    </div>` : ''}
+    ${isOwner() ? `<div class="card"><h2>Who receives the money · UPI</h2>
       <label for="glead">Who receives the money for this group?</label><select id="glead"><option value="">– choose –</option>${g.people.map(p => `<option value="${p.id}" ${p.id === g.leader ? 'selected' : ''}>${esc(p.name)} – ${esc(p.village || '')}</option>`).join('')}</select>
       <label for="gupi">Their UPI ID (optional)</label><input id="gupi" placeholder="like 98xxxxxxxx@ybl" value="${esc(g.upi || '')}" autocomplete="off">
       <button class="btn ghost" data-act="gsave">Save</button>
@@ -372,23 +384,67 @@ V.group = () => { const g = S.L && S.L.groups.find(x => x.id === S.gid); if (!g)
         <button data-act="copy" data-v="${num(g.total)}">📋 Copy amount ${rs(g.total)}</button>
         ${wa ? `<a href="${wa}" target="_blank" rel="noopener" style="grid-column:1/-1">💬 WhatsApp the list to ${esc(lead.name)}</a>` : ''}</div>
         <p class="hintx">${g.upi ? 'The payment app opens with the UPI ID and amount filled in – check and pay there.' : 'No UPI ID yet: the app opens – pay to the copied number.'} Then save it with “Pay in PRs Account”.</p>` : '<p class="hintx">Choose who receives the money to see the Pay buttons.</p>'}</div>`
-      : `<p class="note">Money for this group goes to: <b>${esc(g.leader_name || 'not chosen yet')}</b>.</p>`}
+      : isFull() ? '' : `<p class="note">Money for this group goes to: <b>${esc(g.leader_name || 'not chosen yet')}</b>.</p>`}
     ${legend()}</div>`; };
 
-// advances (Prem 22 Dec 8:18 pm): Suresh / Agastian / Sir give them – paid from Sir's main account, cut from the salary when Sir pays the group
-const advCard = p => { const A = S.adv && S.adv.pid === p.id ? S.adv : null, due = A ? num(A.due) : num(p.due), f = S.advf || {};
-  return `<div class="card"><h2>Advance · అడ్వాన్స్</h2>
-    <div class="duebox">${due > 0 ? `Advance to cut from his salary: <b>${rs(due)}</b>` : 'No advance to cut.'}${p.amount ? `<small style="display:block;color:var(--mute);font-size:13px">Salary ${rs(p.amount)} a month</small>` : ''}</div>
-    ${f.open ? `<label for="aa" style="margin-top:0">Advance given now (₹) · ఇచ్చిన అడ్వాన్స్</label><input id="aa" type="number" inputmode="decimal" min="1" step="1" value="${esc(f.amt || '')}" placeholder="e.g. 1000"><div class="inw" id="w-aa">${wordsHtml(f.amt)}</div>
-      <label>How · ఎలా</label><div class="seg" style="margin:0">${[['cash', 'Cash'], ['upi', 'UPI / PhonePe'], ['bank', 'Bank']].map(([k, t]) => `<button data-act="advhow" data-v="${k}" class="${(f.how || 'cash') === k ? 'on' : ''}">${t}</button>`).join('')}</div>
-      <label for="an2">Note (optional)</label><input id="an2" maxlength="150" placeholder="e.g. for travel / medical" value="${esc(f.note || '')}">
-      <div id="aerr2" class="err"></div><button class="btn" data-act="advsave">Save the advance ✓</button><button class="lnkb" data-act="advx" style="display:block;margin:6px auto 0">Close</button>
-      <p class="hintx">It is paid from Sir's main account – it goes into PRs Account by itself (NYSS › Social Workers Advance) and is cut from his salary when Sir pays the group.</p>`
-      : `<button class="btn" data-act="advopen">＋ Give an advance</button>`}
-    ${A ? (A.adv.length ? `<h2 style="margin-top:14px">Advances given</h2>${A.adv.map(a => `<div class="adv ${a.cancelled ? 'x' : ''}"><span class="p"><b>${rs(a.amount)}</b> · ${esc(dmy(a.day))}<small>${esc(a.by || '')}${a.how ? ' · ' + esc({cash: 'Cash', upi: 'UPI', bank: 'Bank', cheque: 'Cheque'}[a.how]) : ''}${a.note ? ' · ' + esc(a.note) : ''}${a.cancelled ? ' · taken back' + (a.reason ? ': ' + esc(a.reason) : '') : ''}</small></span>
-        ${!a.cancelled && (isOwner() || (a.mine && a.day === istToday())) ? (S.advx === a.id ? `<span style="display:flex;flex-direction:column;gap:4px;width:150px"><input id="axr" placeholder="Why?" style="min-height:36px;padding:6px"><button class="mb no" data-act="advcx" data-id="${a.id}">Take back</button></span>` : `<button class="undo" data-act="advxask" data-id="${a.id}">Take back</button>`) : ''}</div>`).join('')}` : '')
-      + (A.cuts && A.cuts.length ? `<h2 style="margin-top:14px">Salaries paid</h2>${A.cuts.map(c => `<div class="adv"><span class="p"><b>${rs(c.paid)}</b> paid · ${esc(dmy(c.day))}<small>Salary ${rs(c.salary)}${num(c.cut) > 0 ? ' · advance cut ' + rs(c.cut) : ''} · money to ${esc(c.to || '')}</small></span></div>`).join('')}` : '')
+// money for one person (Prem 22 Dec 8:48 pm): Sir, Suresh and Agastian pay salary, advance, TA/DA, gift, medical help, other help –
+// from Sir's main account (PRs Account, NYSS › Social Workers …). Agastian's PVBG “For Sir” payments come here by themselves.
+const KINDS = [['salary', '₹ Salary', 'జీతం'], ['advance', '₹ Advance', 'అడ్వాన్స్'], ['tada', '🚌 TA/DA', 'ప్రయాణ ఖర్చు'], ['gift', '🎁 Gift', 'బహుమతి'], ['medical', '🏥 Medical help', 'వైద్య సహాయం'], ['other', '🤝 Other help', 'ఇతర సహాయం']];
+const KL = Object.fromEntries(KINDS.map(k => [k[0], k[1].replace(/^\S+\s/, '')]));
+const HWN = {cash: 'Cash', upi: 'UPI', bank: 'Bank', cheque: 'Cheque'};
+const kindsFor = p => p.kind === 'support' ? KINDS : KINDS.filter(k => !['salary', 'advance'].includes(k[0]));
+const advCard = p => { const A = S.adv && S.adv.pid === p.id ? S.adv : null, due = A ? num(A.due) : num(p.due), f = S.advf || {}, k = f.kind;
+  const paid = p.paid, cut = f.cut != null ? +f.cut || 0 : Math.min(due, num(p.amount)), sal = f.sal != null ? +f.sal || 0 : num(p.amount);
+  let form = '';
+  if (k) { const amtLbl = {salary: 'Salary this month (₹) · జీతం', advance: 'Advance given now (₹) · ఇచ్చిన అడ్వాన్స్', tada: 'TA/DA given (₹) · ప్రయాణ ఖర్చు'}[k] || `${KL[k]} given (₹)`;
+    form = `<h2 style="margin-top:2px">${esc(KL[k])} · ${esc(p.name)}</h2>
+      ${k === 'salary' && paid ? `<div class="hint" style="margin:0 0 8px">✓ Already paid for this month: ${rs(paid.paid)} on ${esc(dmy(paid.day))}${paid.to && paid.to !== p.name ? ' (money to ' + esc(paid.to) + ')' : ''}.</div>` : ''}
+      ${k === 'salary' ? `<div class="row2"><div><label for="ps1" style="margin-top:0">${amtLbl}</label><input id="ps1" class="payin" type="number" inputmode="decimal" min="0" value="${esc(f.sal ?? num(p.amount))}"></div>
+          <div><label for="pc1" style="margin-top:0">Advance cut (of ${rs(due)})</label><input id="pc1" class="payin" type="number" inputmode="decimal" min="0" max="${due}" value="${esc(f.cut ?? Math.min(due, num(p.amount)))}" ${due > 0 ? '' : 'disabled'}></div></div>
+        <div class="duebox" id="pnet" style="background:#e8f3ec;border-color:#9cc9ad">Give him now: <b style="color:var(--hd)">${rs(Math.max(sal - Math.min(cut, due, sal), 0))}</b></div><div class="inw" id="w-aa">${wordsHtml(Math.max(sal - Math.min(cut, due, sal), 0))}</div>`
+        : `<label for="aa" style="margin-top:0">${amtLbl}</label><input id="aa" type="number" inputmode="decimal" min="1" step="1" value="${esc(f.amt ?? (k === 'tada' ? TADA : ''))}" placeholder="e.g. 1000"><div class="inw" id="w-aa">${wordsHtml(f.amt ?? (k === 'tada' ? TADA : ''))}</div>`}
+      <label>How · ఎలా</label><div class="seg" style="margin:0">${[['cash', 'Cash'], ['upi', 'UPI / PhonePe'], ['bank', 'Bank']].map(([v, t]) => `<button data-act="advhow" data-v="${v}" class="${(f.how || 'cash') === v ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <label for="an2">${k === 'other' ? 'What was it for? · దేనికి' : 'Note (optional)'}</label><input id="an2" maxlength="150" placeholder="${k === 'medical' ? 'e.g. hospital bill' : k === 'gift' ? 'e.g. Christmas' : k === 'other' ? 'e.g. house repair' : 'e.g. for travel'}" value="${esc(f.note || '')}">
+      <div id="aerr2" class="err"></div><button class="btn" data-act="advsave">Save · సేవ్ ✓</button><button class="lnkb" data-act="advx" style="display:block;margin:6px auto 0">Close</button>
+      <p class="hintx">Paid from Sir's main account – it goes into PRs Account by itself (NYSS › Social Workers ${esc(KL[k] === 'Other help' ? 'Other Help' : KL[k] === 'Medical help' ? 'Medical Help' : KL[k])}).${k === 'advance' ? ' It is cut from his salary.' : ''}</p>`; }
+  const H = A ? [...A.adv.map(a => ({t: 'adv', id: a.id, day: a.day, at: a.at, label: 'Advance', amt: a.amount, by: a.by, how: a.how, note: a.note, x: a.cancelled, reason: a.reason, mine: a.mine, bg: a.bg})),
+      ...(A.cuts || []).map(c => ({t: 'sal', id: c.pay, day: c.day, label: 'Salary', amt: c.paid, by: c.by, note: `Salary ${rs(c.salary)}${num(c.cut) > 0 ? ' · advance cut ' + rs(c.cut) : ''}${c.to && c.to !== p.name ? ' · money to ' + c.to : ''}`, bg: c.bg})),
+      ...(A.gives || []).map(v => ({t: 'give', id: v.id, day: v.day, label: v.label, amt: v.amount, by: v.by, how: v.how, note: v.note, x: v.cancelled, reason: v.reason, mine: v.mine, bg: v.bg}))].sort((a, b) => (b.day > a.day ? 1 : b.day < a.day ? -1 : 0)) : null;
+  return `<div class="card"><h2>Pay · చెల్లింపు</h2>
+    ${p.kind === 'support' ? `<div class="duebox">${due > 0 ? `Advance to cut from his salary: <b>${rs(due)}</b>` : 'No advance to cut.'}<small style="display:block;color:var(--mute);font-size:13px">Salary ${p.amount ? rs(p.amount) : '—'} a month${paid ? ` · ✓ paid ${rs(paid.paid)} on ${esc(dmy(paid.day))}` : ''}</small></div>` : '<p class="note" style="margin-top:0">Waiting list – TA/DA when he comes to a meeting.</p>'}
+    ${k ? form : `<div class="kinds">${kindsFor(p).map(([v, t, te]) => `<button data-act="advopen" data-k="${v}">${t}<small>${te}</small></button>`).join('')}</div>`}
+    ${H ? (H.length ? `<h2 style="margin-top:14px">Paid to him · చెల్లించినవి</h2>${H.map(h => `<div class="adv ${h.x ? 'x' : ''}"><span class="p"><b>${rs(h.amt)}</b> ${esc(h.label)} · ${esc(dmy(h.day))}<small>${esc(h.by || '')}${h.how ? ' · ' + esc(HWN[h.how] || h.how) : ''}${h.note ? ' · ' + esc(h.note) : ''}${h.x ? ' · taken back' + (h.reason ? ': ' + esc(h.reason) : '') : ''}</small></span>
+        ${h.t !== 'sal' && !h.x && !h.bg && (isOwner() || (h.mine && h.day === istToday())) ? (S.advx === h.id ? `<span style="display:flex;flex-direction:column;gap:4px;width:150px"><input id="axr" placeholder="Why?" style="min-height:36px;padding:6px"><button class="mb no" data-act="advcx" data-id="${h.id}" data-t="${h.t}">Take back</button></span>` : `<button class="undo" data-act="advxask" data-id="${h.id}">Take back</button>`) : ''}</div>`).join('')}` : '<p class="note" style="margin-top:10px">Nothing paid yet.</p>')
       : '<p class="note">Loading…</p>'}</div>`; };
+// pay a whole group (Sir, Suresh, Agastian): each one's salary, advance cut and pay; who takes the money today
+const gpRows = () => { const G = S.GP; if (!G) return []; const R = G.rows; return G.g.people.map(p => { const due = Math.max(num(p.due), 0);
+  if (!R[p.id]) R[p.id] = {on: !p.paid, salary: num(p.amount), cut: Math.min(due, num(p.amount))};
+  const r = R[p.id], sal = Math.max(+r.salary || 0, 0), cut = Math.min(Math.max(+r.cut || 0, 0), due, sal); return {p, due, r, sal, cut, net: sal - cut}; }); };
+const gpTot = () => gpRows().filter(x => x.r.on).reduce((a, x) => ({n: a.n + 1, sal: a.sal + x.sal, cut: a.cut + x.cut, net: a.net + x.net}), {n: 0, sal: 0, cut: 0, net: 0});
+const gpSum = () => { const t = gpTot(); return t.n ? `${t.n} ${t.n === 1 ? 'person' : 'people'} · Salary <b>${rs(t.sal)}</b>${t.cut ? ` − advance <b class="mi">${rs(t.cut)}</b>` : ''}<br>To pay now · ఇప్పుడు ఇవ్వాల్సింది: <b class="big">${rs(t.net)}</b><div class="inw">${wordsHtml(t.net)}</div>` : 'Tick the people to pay.'; };
+V.gpay = () => { const G = S.GP; if (!G) return `${bar('Pay the group', '', 'back')}<div class="pad"><p class="empty">Loading…</p></div>`; const g = G.g, rows = gpRows();
+  G.to = G.to || g.leader || (rows[0] && rows[0].p.id);
+  return `${bar(g.no ? 'Pay Group ' + g.no : 'Pay – not in a group', `${g.area} · ${monthName()}`, 'back')}<div class="pad"><div class="card">
+    ${g.pays && g.pays.length ? `<div class="hint" style="margin:0 0 8px">✓ Already paid this month: ${g.pays.map(y => `${rs(y.paid)} to ${esc(y.to)} on ${esc(dmy(y.day))}`).join('; ')}. People already paid are not ticked.</div>` : ''}
+    <div class="swl">${rows.map(x => `<div class="swr ${x.r.on ? '' : 'off'}"><label class="ck"><input type="checkbox" class="gpck" data-id="${x.p.id}" ${x.r.on ? 'checked' : ''}><span>${esc(x.p.name)}<small>${esc(x.p.village || '')}</small>${x.p.paid ? `<small class="ok">✓ paid ${esc(dmy(x.p.paid.day))} · ${rs(x.p.paid.paid)}</small>` : ''}</span></label>
+      <div class="sw3"><div><small>Salary · జీతం</small><input class="gps" data-id="${x.p.id}" type="number" inputmode="decimal" min="0" value="${esc(x.r.salary)}" aria-label="Salary of ${esc(x.p.name)}"></div>
+        ${x.due > 0 ? `<div><small>Advance cut (of ${rs(x.due)})</small><input class="gpc" data-id="${x.p.id}" type="number" inputmode="decimal" min="0" max="${x.due}" value="${esc(x.r.cut)}" aria-label="Advance to cut for ${esc(x.p.name)}"></div>` : '<div><small>Advance</small><b style="color:var(--mute)">—</b></div>'}
+        <div><small>Pay · ఇవ్వాలి</small><b id="gpn-${x.p.id}">${rs(x.net)}</b></div></div></div>`).join('')}</div>
+    ${isOwner() ? `<label class="kp"><input type="checkbox" id="gpkeep" ${G.keep ? 'checked' : ''}> Also make changed salaries their salary from now on</label>` : '<p class="hintx">A changed salary is for this month only – Sir changes the monthly salary.</p>'}
+    <label for="gpto">Who takes the money today · ఈ రోజు ఎవరికి ఇస్తున్నారు</label><select id="gpto">${rows.map(x => `<option value="${x.p.id}" ${G.to === x.p.id ? 'selected' : ''}>${esc(x.p.name)} – ${esc(x.p.village || '')}${x.p.id === g.leader ? ' (usual)' : ''}</option>`).join('')}</select>
+    <div class="swsum" id="gpsum">${gpSum()}</div>
+    <label>How · ఎలా</label><div class="seg" style="margin:0">${[['cash', 'Cash'], ['upi', 'UPI / PhonePe'], ['bank', 'Bank']].map(([v, t]) => `<button data-act="gphow" data-v="${v}" class="${(G.how || 'cash') === v ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <label for="gpnote">Note (optional)</label><input id="gpnote" maxlength="150" value="${esc(G.note || '')}">
+    <div id="gperr" class="err"></div><button class="btn" data-act="gpsave">Save the payment ✓</button>
+    <p class="hintx">Paid from Sir's main account – it goes into PRs Account by itself (NYSS › Social Workers Salary)${isOwner() ? '' : ' with your name'}. Advances are cut as shown.</p></div></div>`; };
+V.gpaid = () => { const r = S.gpr; if (!r) return V.home(); const m = payMsg(r), mob = (r.to.mobile || '').replace(/\D/g, '').slice(-10);
+  return `${bar('Paid ✓', r.group ? `Group ${r.group.no} · ${r.group.area}` : 'Social Workers', 'back')}<div class="pad"><div class="card">
+    <h2>${rs(r.paid)} to ${esc(r.to.name)}</h2>
+    <div class="kv"><span>People</span><b>${(r.lines || []).length}</b></div><div class="kv"><span>Total salary</span><b>${rs(r.salary)}</b></div>
+    ${num(r.cut) > 0 ? `<div class="kv"><span>Advance cut</span><b class="mi">${rs(r.cut)}</b></div>` : ''}<div class="kv"><span>Paid now</span><b>${rs(r.paid)}</b></div>
+    <pre style="white-space:pre-wrap;font:inherit;font-size:13.5px;background:#fff;border:1px solid var(--rowl);border-radius:10px;padding:10px;margin:10px 0 0">${esc(m)}</pre>
+    ${mob.length === 10 ? `<a class="btn" style="background:#1faa59" href="https://wa.me/91${mob}?text=${encodeURIComponent(m)}" target="_blank" rel="noopener">💬 WhatsApp to ${esc(r.to.name)} · పంపండి</a>` : `<p class="note">No mobile number for ${esc(r.to.name)} – copy the message.</p>`}
+    <button class="btn ghost" data-act="copy" data-v="${esc(m)}">📋 Copy the message</button></div></div>`; };
 const monTxt2 = m => new Date(m + 'T00:00:00Z').toLocaleDateString('en-GB', {timeZone: 'UTC', month: 'long', year: 'numeric'});
 function payMsg(r) { const L = r.lines || [], head = r.group ? `Group ${r.group.no} – ${r.group.area}` : 'Social workers (not in a group)', HW = {cash: 'Cash', bank: 'Bank', upi: 'UPI / PhonePe', cheque: 'Cheque'};
   return `Dear ${r.to.name},\n\n${head}\nSalaries for ${monTxt2(r.month)} · జీతాలు – paid on ${dmy(r.day)}${r.how ? ' (' + HW[r.how] + ')' : ''}\n\n`
@@ -400,7 +456,7 @@ V.list = () => { const L = S.L, k = S.lk; if (!L) return `${bar('Social Workers'
   const all = allPeople(), dup = dupSet(all);
   const list = k === 'nogroup' ? L.nogroup : k === 'waiting' ? L.waiting : all.filter(p => dup.has(p.id));
   const t = {nogroup: 'Not in a group yet', waiting: 'Waiting list – TA/DA', check: 'To check · సరిచూడాలి'}[k];
-  return `${bar(t, list.length + ' people', 'back')}<div class="pad">${k === 'nogroup' && isOwner() && list.length ? '<a class="btn" href="../account/?swpay=none" data-out="1" style="margin-bottom:12px">💰 Pay them in PRs Account ›</a>' : ''}${k === 'check' ? '<p class="note">These look doubtful: the same number for two people, the same name and village twice, or the two sheets differed. Open one to correct it, or tap "Checked ✓".</p>' : ''}
+  return `${bar(t, list.length + ' people', 'back')}<div class="pad">${k === 'nogroup' && isFull() && list.length ? '<button class="btn" data-act="gpay" data-id="none" style="margin:0 0 12px">💰 Pay their salaries ›</button>' : ''}${k === 'check' ? '<p class="note">These look doubtful: the same number for two people, the same name and village twice, or the two sheets differed. Open one to correct it, or tap "Checked ✓".</p>' : ''}
     <div class="card">${list.length ? list.map(p => `<div class="pr ${dup.has(p.id) ? 'dup' : ''}"><div class="p"><b>${esc(p.name)}</b><small>${esc(p.village || '')} · ${esc(where(p))}${p.mobile ? ' · ' + esc(p.mobile) : ''}</small>
       ${p.check ? `<small style="color:#7a5200">⚠ ${esc(p.check)}</small>` : ''}${k === 'check' ? (() => { const o = sameAs(p, all); return o.length ? `<small style="color:#7a5200">Same as: ${o.map(x => esc(x.name) + ' (' + esc(where(x)) + ')').join(', ')}</small>` : ''; })() : ''}
       <button class="fix" data-act="person" data-id="${p.id}">Open · correct</button></div><div class="r">${p.amount ? '<b>' + rs(p.amount) + '</b>' : ''}</div></div>`).join('') : '<p class="note">Nobody here.</p>'}</div></div>`; };
@@ -410,7 +466,7 @@ V.person = () => { const p = findP(S.pid); if (!p) return `${bar('Person', '', '
   return `${bar(p.name, where(p), 'back')}<div class="pad">
     ${p.check || o.length ? `<div class="card" style="background:#fff4d6;border-color:#f0d48a"><h2>⚠ To check</h2>${p.check ? `<p style="margin:0 0 6px">${esc(p.check)}</p>` : ''}${o.length ? `<p style="margin:0">Same number or name as: ${o.map(x => `<b>${esc(x.name)}</b> (${esc(x.village || '')}, ${esc(where(x))})`).join(', ')}</p>` : ''}
       ${isOwner() && p.check ? '<button class="mb" data-act="checked" style="margin-top:8px">Checked ✓ – remove this note</button>' : ''}</div>` : ''}
-    ${isFull() && p.kind === 'support' ? advCard(p) : ''}
+    ${isFull() ? advCard(p) : ''}
     <div class="card"><h2>Correct details · వివరాలు సరిచేయండి</h2>
       <label for="fn">Name</label><input id="fn" value="${esc(p.name)}" autocomplete="off">
       <label for="fv">Village</label><input id="fv" value="${esc(p.village || '')}" autocomplete="off">
@@ -447,7 +503,7 @@ function meetList() {
     return `<div class="pr ${a ? (a.out ? 'gone' : 'here') : ''} ${d ? 'dup' : ''}"><div class="p"><b>${esc(p.name)}</b>
       <small>${esc(p.village || '')} · ${p.kind === 'tada' ? '<span class="tag w">TA/DA</span>' : ''}${esc(where(p))}</small>
       <small>${p.mobile ? '📞 ' + esc(p.mobile) : 'No number'}${p.mobile2 ? ' · ' + esc(p.mobile2) : ''}${d ? ' <span class="tag d">check</span>' : ''}</small>
-      <button class="fix" data-act="fixp" data-id="${p.id}">${isFull() && p.kind === 'support' ? 'Details · advance' : 'Correct details'}</button></div>
+      <button class="fix" data-act="fixp" data-id="${p.id}">${isFull() ? 'Details · pay' : 'Correct details'}</button></div>
       <div class="r">${a ? `<div class="pdone"><span>In ${esc(hm(a.at))}${a.ph ? ' 📷' : ''}</span>${a.late > 0 ? `<em class="late">Late ${dur(a.late)}</em>` : ''}<small>${a.gate ? '🚪 ' : ''}${esc(a.by || '')}</small>${a.inside === false ? `<small class="mi">📍 ${esc(km(a.dist))} away</small>` : ''}
           ${a.out ? `<span class="o">Out ${esc(hm(a.out))}${a.out_ph ? ' 📷' : ''}</span>${a.early > 0 ? `<em class="late">Left ${dur(a.early)} early</em>` : ''}<small>${a.out_gate ? '🚪 ' : ''}${esc(a.out_by || '')}</small>${a.out_inside === false ? `<small class="mi">📍 ${esc(km(a.out_dist))} away</small>` : ''}` : ''}</div>
           ${!a.out ? `<button class="pbtn out" data-act="cout" data-id="${p.id}">Check out</button>` : ''}
@@ -531,8 +587,16 @@ document.addEventListener('input', ev => {
   if (ev.target.id === 'mq') { S.q = ev.target.value; updMeet(); }
   if (ev.target.id === 'swq') { S.q = ev.target.value; const el = ev.target, pos = el.selectionStart; render(true); const n = $('#swq'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } }
 });
-document.addEventListener('input', ev => { if (ev.target.id === 'aa') { const w = $('#w-aa'); if (w) w.innerHTML = wordsHtml(ev.target.value); if (S.advf) S.advf.amt = ev.target.value; } });
+document.addEventListener('input', ev => { const el = ev.target;
+  if (el.id === 'aa') { const w = $('#w-aa'); if (w) w.innerHTML = wordsHtml(el.value); if (S.advf) S.advf.amt = el.value; }
+  if (el.classList && el.classList.contains('payin') && S.advf) { const s1 = +($('#ps1') || {}).value || 0, c1 = $('#pc1') && !$('#pc1').disabled ? +$('#pc1').value || 0 : 0, n = Math.max(s1 - c1, 0);
+    const b = $('#pnet'); if (b) b.innerHTML = `Give him now: <b style="color:var(--hd)">${rs(n)}</b>`; const w = $('#w-aa'); if (w) w.innerHTML = wordsHtml(n); }
+  if (el.classList && (el.classList.contains('gps') || el.classList.contains('gpc')) && S.GP) { const r = S.GP.rows[el.dataset.id]; if (r) r[el.classList.contains('gps') ? 'salary' : 'cut'] = el.value;
+    gpRows().forEach(x => { const e = $('#gpn-' + x.p.id); if (e) e.textContent = rs(x.net); }); const sm = $('#gpsum'); if (sm) sm.innerHTML = gpSum(); } });
 document.addEventListener('change', ev => { if (ev.target.id === 'mg') { S.gsel = ev.target.value; updMeet(); }
+  if (ev.target.classList && ev.target.classList.contains('gpck') && S.GP) { const r = S.GP.rows[ev.target.dataset.id]; if (r) r.on = ev.target.checked; S.GP.to = ($('#gpto') || {}).value || S.GP.to; S.GP.note = ($('#gpnote') || {}).value || ''; render(true); }
+  if (ev.target.id === 'gpto' && S.GP) S.GP.to = ev.target.value;
+  if (ev.target.id === 'gpkeep' && S.GP) S.GP.keep = ev.target.checked;
   if (ev.target.id === 'camfile' && ev.target.files && ev.target.files[0]) fromFile(ev.target.files[0]); });
 
 document.addEventListener('click', async ev => {
@@ -544,18 +608,39 @@ document.addEventListener('click', async ev => {
       case 'group': S.gid = d.id; return go('group');
       case 'list': S.lk = d.k; return go('list');
       case 'person': case 'fixp': S.pid = d.id; S.chg = null; S.adv = null; S.advf = null; S.advx = null; go('person'); if (isFull()) { advLoad(d.id); S.chg = await rpc('sw_changes_of', {p_id: d.id}).catch(() => []); if (S.view === 'person') render(true); } return;
-      case 'advopen': S.advf = {open: true, how: 'cash'}; render(true); { const i = $('#aa'); if (i) i.focus(); } return;
+      case 'advopen': S.advf = {kind: d.k || 'advance', how: 'cash'}; render(true); { const i = $('#aa') || $('#ps1'); if (i) i.focus(); } return;
       case 'advx': S.advf = null; return render(true);
-      case 'advhow': S.advf.amt = $('#aa').value; S.advf.note = $('#an2').value; S.advf.how = d.v; return render(true);
-      case 'advsave': { const f = S.advf, amt = +$('#aa').value, er = $('#aerr2'); f.amt = $('#aa').value; f.note = $('#an2').value;
-        if (!(amt > 0)) { er.textContent = 'Write the amount in rupees.'; return; } t.disabled = true;
-        try { const r = await rpc('sw_adv_add', {p_person: S.pid, p_amount: amt, p_how: f.how || 'cash', p_note: f.note.trim() || null});
-          S.advf = null; toast(`✓ Advance ${rs(amt)} to ${r.name} – ${rs(r.due)} to cut from his salary`); await advLoad(S.pid); if (S.L) { await loadList(); } return render(true); }
+      case 'advhow': { const a = $('#aa'), s1 = $('#ps1'), c1 = $('#pc1'); if (a) S.advf.amt = a.value; if (s1) S.advf.sal = s1.value; if (c1) S.advf.cut = c1.value; S.advf.note = $('#an2').value; S.advf.how = d.v; return render(true); }
+      case 'advsave': { const f = S.advf, k = f.kind, p = findP(S.pid), er = $('#aerr2'), note = ($('#an2').value || '').trim(); f.note = note;
+        if (k === 'salary') { const A = S.adv || {}, due = Math.max(num(A.due ?? p.due), 0), sal = +$('#ps1').value, cut = $('#pc1') && !$('#pc1').disabled ? +$('#pc1').value || 0 : 0;
+          f.sal = $('#ps1').value; f.cut = $('#pc1') ? $('#pc1').value : 0;
+          if (!(sal > 0)) { er.textContent = 'Write the salary.'; return; } if (cut < 0 || cut > due) { er.textContent = 'Advance to cut: from ₹0 to ' + rs(due) + '.'; return; } if (cut > sal) { er.textContent = 'The advance cut is more than the salary.'; return; }
+          t.disabled = true;
+          try { const heads = (S.L && S.L.heads) || {}, r = await rpc('sw_pay_save', {p_group: p.group || null, p_day: istToday(), p_month: null, p_to: p.id, p_how: f.how || 'cash', p_note: note || null, p_head: heads.salary || (S.L && S.L.pay_head), p_lines: [{p: p.id, salary: sal, cut}], p_keep: false});
+            S.advf = null; toast(`✓ Salary – ${rs(r.paid)} to ${p.name}${num(r.cut) > 0 ? ' (advance cut ' + rs(r.cut) + ')' : ''}`); await advLoad(S.pid); if (S.L) await loadList(); return render(true); }
+          catch (e) { t.disabled = false; er.textContent = e.message; return; } }
+        const amt = +$('#aa').value; f.amt = $('#aa').value;
+        if (!(amt > 0)) { er.textContent = 'Write the amount in rupees.'; return; } if (k === 'other' && !note) { er.textContent = 'Write what the help was for.'; return; }
+        t.disabled = true;
+        try { const r = k === 'advance' ? await rpc('sw_adv_add', {p_person: S.pid, p_amount: amt, p_how: f.how || 'cash', p_note: note || null})
+              : await rpc('sw_give_add', {p_person: S.pid, p_kind: k, p_amount: amt, p_how: f.how || 'cash', p_note: note || null});
+          S.advf = null; toast(k === 'advance' ? `✓ Advance ${rs(amt)} to ${r.name} – ${rs(r.due)} to cut from his salary` : `✓ ${KL[k]} ${rs(amt)} to ${r.name}`); await advLoad(S.pid); if (S.L) { await loadList(); } return render(true); }
         catch (e) { t.disabled = false; er.textContent = e.message; return; } }
       case 'advxask': S.advx = d.id; render(true); { const i = $('#axr'); if (i) i.focus(); } return;
       case 'advcx': { const why = ($('#axr').value || '').trim(); if (why.length < 3) { toast('Write why (a few words).'); return; } t.disabled = true;
-        try { await rpc('sw_adv_cancel', {p_id: d.id, p_reason: why}); S.advx = null; toast('Advance taken back'); await advLoad(S.pid); if (S.L) await loadList(); return render(true); }
+        try { await rpc(d.t === 'give' ? 'sw_give_cancel' : 'sw_adv_cancel', {p_id: d.id, p_reason: why}); S.advx = null; toast('Taken back'); await advLoad(S.pid); if (S.L) await loadList(); return render(true); }
         catch (e) { t.disabled = false; toast(e.message); return; } }
+      case 'gpay': { t.disabled = true; try { const P = await rpc('sw_pay_groups', {}); const g = d.id === 'none' ? {id: null, no: null, area: 'Not in a group', leader: null, pays: [], people: P.nogroup} : P.groups.find(x => x.id === d.id);
+          t.disabled = false; if (!g) return toast('Group not found.'); S.GP = {g, rows: {}, how: 'cash', month: P.month}; return go('gpay'); } catch (e) { t.disabled = false; return toast(e.message); } }
+      case 'gphow': S.GP.how = d.v; S.GP.note = $('#gpnote').value; return render(true);
+      case 'gpsave': { const G = S.GP, rows = gpRows().filter(x => x.r.on), er = $('#gperr'); G.note = $('#gpnote').value; G.to = $('#gpto').value;
+        if (!rows.length) { er.textContent = 'Tick at least one person.'; return; }
+        for (const x of rows) { if (x.r.salary === '' || !(+x.r.salary >= 0)) { er.textContent = `Write ${x.p.name}'s salary.`; return; } if (+x.r.cut > x.due) { er.textContent = `${x.p.name}: advance to cut can be up to ${rs(x.due)}.`; return; } if (+x.r.cut > +x.r.salary) { er.textContent = `${x.p.name}: the advance cut is more than the salary.`; return; } }
+        t.disabled = true;
+        try { const heads = (S.L && S.L.heads) || {}, r = await rpc('sw_pay_save', {p_group: G.g.id, p_day: istToday(), p_month: null, p_to: G.to, p_how: G.how || 'cash', p_note: (G.note || '').trim() || null,
+              p_head: heads.salary || (S.L && S.L.pay_head), p_lines: rows.map(x => ({p: x.p.id, salary: x.sal, cut: x.cut})), p_keep: isOwner() && !!G.keep});
+          S.gpr = r; S.GP = null; if (S.L) await loadList(); toast(`Paid ✓ ${rs(r.paid)} to ${r.to.name}`); { const b = S.back.pop(); S.view = b ? b.view : 'home'; } return go('gpaid'); }
+        catch (e) { t.disabled = false; er.textContent = e.message; return; } }
       case 'paywa': { t.disabled = true; try { const r = await rpc('sw_pay_get', {p_id: d.id}); t.disabled = false; const m = payMsg(r), mob = (r.to.mobile || '').replace(/\D/g, '').slice(-10);
           if (mob.length === 10) window.open(`https://wa.me/91${mob}?text=${encodeURIComponent(m)}`, '_blank', 'noopener'); else { try { await navigator.clipboard.writeText(m); toast('No number – message copied'); } catch (e) { toast('No number for ' + r.to.name); } } }
         catch (e) { t.disabled = false; toast(e.message); } return; }
