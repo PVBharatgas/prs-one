@@ -75,6 +75,13 @@ input:focus,select:focus,button:focus-visible,a:focus-visible,textarea:focus{out
 .srch label{margin:8px 0 4px;font-size:13px}.srch select,.srch .two input{min-height:42px;padding:8px}
 .srch .lnk{background:none;border:0;color:var(--hd);font:inherit;font-weight:700;font-size:14px;padding:8px 0 2px;text-decoration:underline}
 .fsum{font-size:13.5px;color:var(--hd);margin:0 2px 10px;font-weight:600}
+.swl{margin:8px 0 0}.swr{background:#fff;border:1.5px solid var(--gl);border-radius:12px;padding:8px 10px;margin:0 0 8px}.swr.off{opacity:.55;background:#f6f6f6}
+.swr .ck{display:flex;gap:8px;align-items:flex-start;margin:0;font-weight:600;cursor:pointer}.swr .ck input{width:22px;height:22px;min-height:0;margin:2px 0 0;flex:none}
+.swr .ck small{display:block;font-weight:500;color:var(--mute);font-size:12.5px}.swr .ck small.ok{color:var(--green);font-weight:700}
+.sw3{display:grid;grid-template-columns:1fr 1fr .9fr;gap:6px;margin-top:6px}.sw3 small{display:block;font-size:11.5px;color:var(--mute);margin-bottom:2px}
+.sw3 input{min-height:40px;padding:6px 8px;font-size:15px}.sw3 b{display:block;font-size:16px;padding-top:9px}.sw3 .mi{color:var(--red)}
+.swsum{background:#e8f3ec;border:1.5px solid #9cc9ad;border-radius:12px;padding:10px 12px;margin:10px 0 0;font-size:14.5px;line-height:1.5}.swsum b.big{font-size:19px;color:var(--hd)}
+label.kp{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px;margin:10px 0 0;cursor:pointer}label.kp input{width:20px;height:20px;min-height:0;flex:none}
 .dl button{border:1.5px solid var(--hd);background:#fff;color:var(--hd);border-radius:10px;padding:6px 14px;font:inherit;font-weight:700;min-height:40px}
 .hint{background:#fff8e1;border:1px dashed var(--gl);border-radius:12px;padding:10px 12px;font-size:14px;color:#5b4a12;margin:10px 0 0}
 .lst{background:#fff;border:1px solid var(--rowl);border-radius:12px;max-height:220px;overflow:auto;margin-top:6px}
@@ -328,6 +335,61 @@ const periodSeg = (cur, act) => `<div class="seg">${[['month', 'This month'], ['
   ${cur === 'pick' ? `<div class="card"><div class="two"><div><label for="pf" style="margin-top:0">From</label><input id="pf" type="date" min="${startDay()}" max="${today()}" value="${esc((S.pick || {}).from || monStart(today()))}"></div>
     <div><label for="pt" style="margin-top:0">To</label><input id="pt" type="date" min="${startDay()}" max="${today()}" value="${esc((S.pick || {}).to || today())}"></div></div><button class="btn" data-act="pickgo" data-for="${act}">Show</button></div>` : ''}`;
 const dlBar = which => `<div class="dl"><span>${IC('down', 18)} Download · డౌన్‌లోడ్</span><button data-act="dl" data-w="${which}" data-f="pdf">PDF</button><button data-act="dl" data-w="${which}" data-f="xlsx">Excel</button></div>`;
+
+/* ---------- Social Workers: pay a group / give an advance from the Payment form (Prem 22 Dec 8:18 pm) ---------- */
+const swMode = f => { if (!f || f.kind !== 'out' || f.fix || f.old || !S.L) return null; const so = (S.L.out_heads || []).find(h => String(h.id) === String(f.sub));
+  if (!so || !((so.head === 'NYSS' && /social/i.test(so.sub)) || /^social workers/i.test(so.head))) return null; if (so.head !== 'NYSS') return null;
+  return so.adv ? 'adv' : so.salary ? 'pay' : null; };
+const swOn = f => !!swMode(f) && (f.swBy || 'group') === 'group';
+const swMonth = f => { const d = new Date((f.day || today()) + 'T00:00:00Z'); if ((f.sw || {}).last) d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7) + '-01'; };
+async function swLoad(f) { const m = swMonth(f); if (S.SWP && S.SWP.month === m) return S.SWP; S.SWP = await rpc('sw_pay_groups', {p_month: m}); return S.SWP; }
+const swGroup = f => { const P = S.SWP, g = (f.sw || {}).g; if (!P || !g) return null; return g === 'none' ? {id: null, no: null, area: 'Not in a group', leader: null, pays: [], people: P.nogroup} : P.groups.find(x => x.id === g) || null; };
+function swRows(f) { const g = swGroup(f); if (!g) return []; const R = f.sw.rows = f.sw.rows || {};
+  return g.people.map(p => { const due = Math.max(num(p.due), 0); if (!R[p.id]) R[p.id] = {on: !p.paid, salary: num(p.amount), cut: Math.min(due, num(p.amount))};
+    const r = R[p.id], sal = Math.max(+r.salary || 0, 0), cut = Math.min(Math.max(+r.cut || 0, 0), due, sal); return {p, due, r, sal, cut, net: sal - cut}; }); }
+const swTot = f => swRows(f).filter(x => x.r.on).reduce((a, x) => ({n: a.n + 1, sal: a.sal + x.sal, cut: a.cut + x.cut, net: a.net + x.net}), {n: 0, sal: 0, cut: 0, net: 0});
+const swSumHtml = f => { const t = swTot(f); return t.n ? `${t.n} ${t.n === 1 ? 'person' : 'people'} · Salary <b>${rs(t.sal)}</b>${t.cut ? ` − advance <b class="mi">${rs(t.cut)}</b>` : ''}<br>To pay now · ఇప్పుడు ఇవ్వాల్సింది: <b class="big">${rs(t.net)}</b>` : 'Tick the people to pay.'; };
+function swBox(f, mode) { const P = S.SWP, w = f.sw = f.sw || {};
+  const by = `<label>To whom · ఎవరికి</label><div class="seg" style="margin:0"><button data-act="swby" data-v="group" class="on">By group · గ్రూప్</button><button data-act="swby" data-v="name">One name</button></div>`;
+  if (!P || P.month !== swMonth(f)) { swLoad(f).then(() => { if (S.view === 'add') render(true); }).catch(e => toast(e.message)); return by + '<p class="note">Loading the groups…</p>'; }
+  const gopt = P.groups.map(g => { const t = g.people.reduce((a, p) => a + num(p.amount), 0); return `<option value="${g.id}" ${w.g === g.id ? 'selected' : ''}>Group ${g.no} · ${esc(g.area)} – ${g.people.length} · ${rs(t)}${g.pays.length ? ' ✓ paid' : ''}</option>`; }).join('')
+    + (P.nogroup.length ? `<option value="none" ${w.g === 'none' ? 'selected' : ''}>Not in a group – ${P.nogroup.length}</option>` : '');
+  const g = swGroup(f);
+  let out = by + `<label for="fswg">Group · గ్రూప్</label><select id="fswg"><option value="">Choose the group</option>${gopt}</select>`;
+  if (!g) return out;
+  if (mode === 'adv') { const pp = g.people.find(p => p.id === w.p);
+    return out + `<label for="fswp">Advance to · ఎవరికి అడ్వాన్స్</label><select id="fswp"><option value="">Choose the person</option>${g.people.map(p => `<option value="${p.id}" ${w.p === p.id ? 'selected' : ''}>${esc(p.name)} – ${esc(p.village || '')}${num(p.due) > 0 ? ' · advance ' + rs(p.due) : ''}</option>`).join('')}</select>
+      ${pp ? `<p class="note" style="margin:6px 0 0">${esc(pp.name)}: salary ${rs(pp.amount)} a month${num(pp.due) > 0 ? ` · <b class="mi">${rs(pp.due)} advance not cut yet</b>` : ''}. This advance is cut from his salary when you pay the group.</p>` : ''}`; }
+  if (g.pays.length) out += `<div class="hint" style="margin-top:8px">✓ Already paid for ${esc(monTxt(P.month))}: ${g.pays.map(y => `${rs(y.paid)} to ${esc(y.to)} on ${esc(dmy(y.day))}`).join('; ')}. People already paid are not ticked.</div>`;
+  const rows = swRows(f), lead = w.to || g.leader || (rows[0] && rows[0].p.id); w.to = lead;
+  out += `<label>Salaries for · జీతం నెల</label><div class="seg" style="margin:0"><button data-act="swmon" data-v="0" class="${!w.last ? 'on' : ''}">${esc(monTxt(swMonth(Object.assign({}, f, {sw: {last: false}}))))}</button><button data-act="swmon" data-v="1" class="${w.last ? 'on' : ''}">${esc(monTxt(swMonth(Object.assign({}, f, {sw: {last: true}}))))}</button></div>
+    <div class="swl">${rows.map(x => `<div class="swr ${x.r.on ? '' : 'off'}"><label class="ck"><input type="checkbox" class="swck" data-id="${x.p.id}" ${x.r.on ? 'checked' : ''}><span>${esc(x.p.name)}<small>${esc(x.p.village || '')}</small>${x.p.paid ? `<small class="ok">✓ paid ${esc(dmy(x.p.paid.day))} · ${rs(x.p.paid.paid)}</small>` : ''}</span></label>
+      <div class="sw3"><div><small>Salary · జీతం</small><input class="sws" data-id="${x.p.id}" type="number" inputmode="decimal" min="0" step="1" value="${esc(x.r.salary)}" aria-label="Salary of ${esc(x.p.name)}"></div>
+        ${x.due > 0 ? `<div><small>Advance cut (of ${rs(x.due)})</small><input class="swc" data-id="${x.p.id}" type="number" inputmode="decimal" min="0" max="${x.due}" step="1" value="${esc(x.r.cut)}" aria-label="Advance to cut for ${esc(x.p.name)}"></div>` : '<div><small>Advance</small><b style="color:var(--mute)">—</b></div>'}
+        <div><small>Pay · ఇవ్వాలి</small><b id="swn-${x.p.id}">${rs(x.net)}</b></div></div></div>`).join('')}</div>
+    <label class="kp"><input type="checkbox" id="swkeep" ${w.keep ? 'checked' : ''}> Also make changed salaries their salary from now on</label>
+    <label for="fswto">Who takes the money today · ఈ రోజు ఎవరికి ఇస్తున్నారు</label><select id="fswto">${rows.map(x => `<option value="${x.p.id}" ${lead === x.p.id ? 'selected' : ''}>${esc(x.p.name)} – ${esc(x.p.village || '')}${x.p.id === g.leader ? ' (usual)' : ''}</option>`).join('')}</select>
+    <div class="swsum" id="swsum">${swSumHtml(f)}</div>`;
+  return out; }
+function swUpd() { const f = S.f; if (!f || !f.sw) return; swRows(f).forEach(x => { const e = $('#swn-' + x.p.id); if (e) e.textContent = rs(x.net); });
+  const t = swTot(f); f.amt = t.net ? String(t.net) : ''; const s = $('#swsum'); if (s) s.innerHTML = swSumHtml(f);
+  const fa = $('#fa'); if (fa) { fa.value = f.amt; fa.dispatchEvent(new Event('input')); } }
+// the group's WhatsApp message: each one's salary, advance taken (cut) and paid today
+function swMsg(r) { const L = r.lines || [], head = r.group ? `Group ${r.group.no} – ${r.group.area}` : 'Social workers (not in a group)';
+  return `Dear ${r.to.name},\n\n${head}\nSalaries for ${monTxt(r.month)} · జీతాలు – paid on ${dmy(r.day)}${r.how ? ' (' + HOW[r.how] + ')' : ''}\n\n`
+    + L.map((x, i) => `${i + 1}. ${x.name}${x.village ? ' (' + x.village + ')' : ''}\n   ` + (num(x.cut) > 0 ? `Salary ${rs(x.salary)} · Advance taken ${rs(x.cut)} · Paid today ${rs(x.paid)}` : `Paid today ${rs(x.paid)}`)).join('\n')
+    + `\n\nTotal salary: ${rs(r.salary)}${num(r.cut) > 0 ? `\nAdvance taken: ${rs(r.cut)}` : ''}\nPaid today · ఈ రోజు ఇచ్చినది: ${rs(r.paid)}\n\nPlease give each one the amount shown.\n\nThank you,\nManagement\nSocial Workers`; }
+V.swpaid = () => { const r = S.swr; if (!r) return V.home(); const mob = (r.to.mobile || '').replace(/\D/g, '').slice(-10);
+  return bar('Paid ✓', r.group ? `Group ${r.group.no} · ${r.group.area}` : 'Social Workers', 'home') + `<div class="pad"><div class="card">
+    <h2>${rs(r.paid)} to ${esc(r.to.name)}</h2>
+    <div class="kv"><span>Salaries for</span><b>${esc(monTxt(r.month))}</b></div><div class="kv"><span>People</span><b>${(r.lines || []).length}</b></div>
+    <div class="kv"><span>Total salary</span><b>${rs(r.salary)}</b></div>${num(r.cut) > 0 ? `<div class="kv"><span>Advance cut</span><b class="mi">${rs(r.cut)}</b></div>` : ''}
+    <div class="kv"><span>Paid now</span><b class="mi">${rs(r.paid)}</b></div>
+    <pre style="white-space:pre-wrap;font:inherit;font-size:13.5px;background:#fff;border:1px solid #dfe3ea;border-radius:10px;padding:10px;margin:10px 0 0">${esc(swMsg(r))}</pre>
+    ${mob.length === 10 ? `<a class="btn wa" href="https://wa.me/91${mob}?text=${encodeURIComponent(swMsg(r))}" target="_blank" rel="noopener" data-out="1">💬 WhatsApp to ${esc(r.to.name)} · పంపండి</a>` : `<p class="note">No mobile number for ${esc(r.to.name)} – copy the message instead.</p>`}
+    <button class="btn ghost" data-act="swcopy">📋 Copy the message</button>
+    <a class="btn ghost" href="../sw/?g=${esc(r.gid || '')}" data-out="1">Open the group in Social Workers ›</a>
+    <button class="btn ghost" data-act="go" data-v="home">Done</button></div></div>`; };
 
 /* Statement search (Prem 22 Dec 6:44 pm): any word, head, name, how paid, amount from / to */
 const stQ = () => S.sq = S.sq || {q: '', head: '', name: '', how: '', a1: '', a2: '', more: false};
@@ -829,15 +891,16 @@ V.add = () => {
           ${f.sub === '+' ? `<div class="row2" style="margin-top:8px"><input id="fns" maxlength="60" placeholder="New ${SUBL[f.head] ? SUBL[f.head][0].toLowerCase() : 'purpose'} under ${esc(f.head)}" value="${esc(f.newSub || '')}"><button data-act="addsub">Add</button></div>` : ''}
           ${purps.length ? `<label for="fp">${SUBL[f.head] ? 'Purpose · ఉద్దేశం' : 'For what · దేనికి'}</label><select id="fp"><option value="">Choose</option>${purps.map(p => `<option value="${p.id}" ${f.purp === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}<option value="+" ${f.purp === '+' ? 'selected' : ''}>+ New…</option></select>
             ${f.purp === '+' ? `<div class="row2" style="margin-top:8px"><input id="fnp" maxlength="60" placeholder="e.g. Medical bills" value="${esc(f.newPurp || '')}"><button data-act="addpurp">Add</button></div>` : ''}` : ''}` : ''}`}
-    ${noWho ? '' : gift ? giftWho(f, namePick) : `<label for="fn">${inn ? 'From whom · ఎవరి నుండి' : 'To whom · ఎవరికి'} <span class="te">(optional)</span></label>${namePick}`}
+    ${swMode(f) && (f.swBy || 'group') === 'group' ? swBox(f, swMode(f)) : noWho ? '' : gift ? giftWho(f, namePick) : `${swMode(f) ? `<label>To whom · ఎవరికి</label><div class="seg" style="margin:0 0 8px"><button data-act="swby" data-v="group">By group · గ్రూప్</button><button data-act="swby" data-v="name" class="on">One name</button></div>` : `<label for="fn">${inn ? 'From whom · ఎవరి నుండి' : 'To whom · ఎవరికి'} <span class="te">(optional)</span></label>`}${namePick}`}
     ${!inn && f.head === 'Loans' && lender ? `<label>This payment is · ఇది</label><div class="seg" style="margin:0"><button data-act="fpart" data-v="interest" class="${(f.part || 'interest') === 'interest' ? 'on' : ''}">Interest · వడ్డీ</button><button data-act="fpart" data-v="principal" class="${f.part === 'principal' ? 'on' : ''}">Loan amount (repaid) · అసలు</button></div>` : ''}
     ${appHint ? `<div class="hint">Salaries, advances and help paid in the ${esc(X.name)} app (Salary &amp; advances) come here by themselves. Enter here only what was paid outside that app.<a class="btn ghost" style="margin-top:8px" href="../${esc(X.app_place)}/" data-out="1">Open the ${esc(X.name)} app</a></div>` : ''}
     ${canOld ? `<label>Entry · నమోదు</label><div class="seg two2" style="margin:0"><button data-act="fold" data-v="0" class="${!f.old ? 'on' : ''}">${isAdv ? 'New advance' : 'New entry'}<small>from main account</small></button><button data-act="fold" data-v="1" class="${f.old ? 'on' : ''}">${isAdv ? 'Old advance' : 'Old entry'}<small>record only</small></button></div>
       <p class="note" style="margin:6px 0 0">${f.old ? (isAdv ? 'Given before – only written down. The main account does not change. It is still counted against his salary.' : 'Paid before – only written down. The main account does not change. Any old date.')
         : isAdv ? 'Paid now from the main account. It will be cut from his next salary.' : 'Paid now from the main account.'}</p>` : ''}
-    ${isSal && due > 0 ? `<div class="hint"><b>${esc(nm.name)} has ${rs(due)} advance to cut.</b><label for="fcut">Advance to cut from this salary (₹)</label><input id="fcut" type="number" inputmode="decimal" min="0" max="${due}" step="0.01" value="${esc(f.cut != null ? f.cut : due)}">
+    ${isSal && due > 0 && !swOn(f) ? `<div class="hint"><b>${esc(nm.name)} has ${rs(due)} advance to cut.</b><label for="fcut">Advance to cut from this salary (₹)</label><input id="fcut" type="number" inputmode="decimal" min="0" max="${due}" step="0.01" value="${esc(f.cut != null ? f.cut : due)}">
       <small>Write here only what you pay him now. His salary = paid now + advance cut. Write 0 to cut nothing this month.</small></div>` : ''}
-    <label for="fa">${isSal && due > 0 ? 'Paid now (₹) · ఇప్పుడు ఇచ్చినది' : 'Amount (₹) · మొత్తం'}</label><input id="fa" type="number" inputmode="decimal" min="1" step="0.01" placeholder="e.g. 5000" value="${esc(f.amt || '')}">
+    ${swOn(f) && swMode(f) === 'pay' ? `<label for="fa">Paid now (₹) · ఇప్పుడు ఇచ్చినది <span class="te">(from the list above)</span></label><input id="fa" type="number" readonly value="${esc(f.amt || '')}" style="background:#f3f5f8">`
+      : `<label for="fa">${isSal && due > 0 && !swOn(f) ? 'Paid now (₹) · ఇప్పుడు ఇచ్చినది' : 'Amount (₹) · మొత్తం'}</label><input id="fa" type="number" inputmode="decimal" min="1" step="0.01" placeholder="e.g. 5000" value="${esc(f.amt || '')}">`}
     <label>How · ఎలా</label><div class="seg" style="margin:0">${Object.entries(HOW).map(([k, t]) => `<button data-act="fhow" data-v="${k}" class="${f.how === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     <label for="fnote">Remarks · వివరాలు <span class="te">(optional)</span></label><input id="fnote" maxlength="300" placeholder="${f.head === 'Family' ? 'e.g. Rice, dal and oil for the month' : 'Details'}" value="${esc(f.note || '')}">
     <label>${f.fix ? 'Add a receipt' : 'Receipt'} <span class="te">(optional)</span> · రసీదు</label>${rcThumbs(f.rc || [], true)}<div style="margin-top:6px">${rcPick()}</div>
@@ -1124,6 +1187,14 @@ function wire() {
     if (!w) { w = document.createElement('div'); w.className = 'inw'; w.id = 'w-' + id; w.setAttribute('aria-live', 'polite'); el.insertAdjacentElement('afterend', w); }
     const up = () => { w.innerHTML = wordsHtml(el.value); }; up(); el.addEventListener('input', up); });
   const sq = $('#stq'); if (sq) sq.oninput = () => { stQ().q = sq.value; stUpd(); };
+  if (S.view === 'add' && S.f && S.f.sw) { const f = S.f, R = () => f.sw.rows || {};
+    document.querySelectorAll('.sws,.swc').forEach(el => { el.oninput = () => { const r = R()[el.dataset.id]; if (!r) return; r[el.classList.contains('sws') ? 'salary' : 'cut'] = el.value; swUpd(); }; });
+    document.querySelectorAll('.swck').forEach(el => { el.onchange = () => { keepForm(); const r = R()[el.dataset.id]; if (r) r.on = el.checked; render(true); }; });
+    const gs = $('#fswg'); if (gs) gs.onchange = () => { keepForm(); f.sw.g = gs.value || null; f.sw.rows = {}; f.sw.to = null; f.sw.p = null; f.amt = ''; render(true); if (swMode(f) === 'pay') swUpd(); };
+    const gp = $('#fswp'); if (gp) gp.onchange = () => { keepForm(); f.sw.p = gp.value || null; render(true); };
+    const gt = $('#fswto'); if (gt) gt.onchange = () => { f.sw.to = gt.value; };
+    const gk = $('#swkeep'); if (gk) gk.onchange = () => { f.sw.keep = gk.checked; };
+    if (swOn(f) && swMode(f) === 'pay' && swGroup(f)) { const t = swTot(f), v = t.net ? String(t.net) : ''; if (f.amt !== v) { f.amt = v; const fa = $('#fa'); if (fa) { fa.value = v; fa.dispatchEvent(new Event('input')); } } } }
   [['#sth', 'head'], ['#stn', 'name']].forEach(([sel, k]) => { const el = $(sel); if (el) el.onchange = () => { stQ()[k] = el.value; stUpd(); }; });
   [['#sta1', 'a1'], ['#sta2', 'a2']].forEach(([sel, k]) => { const el = $(sel); if (el) el.oninput = () => { stQ()[k] = el.value; stUpd(); }; });
   document.querySelectorAll('input.rcin').forEach(ri => { ri.onchange = () => { const l = [...(ri.files || [])]; ri.value = ''; if (!l.length) return; if (S.view === 'bgdet') return bgAddRc(l); if (S.view === 'bgdone' || S.view === 'etell' || S.view === 'wtell') return sndAddRc(l); if (S.view === 'det') return detAddRc(l); keepForm(); rcAdd(l); }; });
@@ -1177,6 +1248,9 @@ document.addEventListener('click', async ev => {
     return go(v); }
   switch (d.act) {
     case 'new': S.f = {kind: d.k, day: today(), head: '', sub: '', how: null}; return go('add');
+    case 'swby': keepForm(); S.f.swBy = d.v; S.f.sw = S.f.sw || {}; if (d.v === 'group') { S.f.nameId = null; S.f.nameTxt = ''; } else S.f.amt = ''; return render(true);
+    case 'swmon': keepForm(); S.f.sw.last = d.v === '1'; S.f.sw.rows = {}; S.f.amt = ''; S.SWP = null; return render(true);
+    case 'swcopy': { try { await navigator.clipboard.writeText(swMsg(S.swr)); toast('Message copied ✓'); } catch (e) { toast('Could not copy – long-press the message to copy it.'); } return; }
     case 'sec': S.secKey = d.k; S.sec = null; S.secSub = false; go('sec'); try { await loadSec(); } catch (e) { toast(e.message); } return render(true);
     case 'secm': S.secSub = false; try { await loadSec(d.v); } catch (e) { toast(e.message); } return render(true);
     case 'secpay': { const X = S.sec, h = d.h ? X.purposes.find(z => String(z.id) === d.h) : null, heads = [...new Set(X.purposes.map(z => z.head))];
@@ -1404,6 +1478,22 @@ document.addEventListener('click', async ev => {
       try { const id = await rpc('prs_head_add', {p_kind: 'out', p_head: S.f.head, p_sub: s}); await loadLists(); S.f.sub = String(id); S.f.newSub = ''; render(true); toast('Purpose added ✓'); } catch (e) { err(e.message); t.disabled = false; } return; }
     case 'save': { const f = keepForm(), inn = f.kind === 'in', amt = +f.amt;
       if (!f.day) return err('Choose the date.');
+      if (swOn(f)) { const mode = swMode(f), g = swGroup(f), rcs = f.rc || [];
+        if (!g) return err('Choose the group.');
+        const rcKeep2 = async id => { if (!rcs.length || !id) return true; try { const files = await rcUpload(f.day, rcs, 'e'); await rpc('prs_entry_rc_add', {p_id: id, p_files: files}); return true; } catch (e) { toast('Saved – but the receipt did not upload. Open the entry and add it again.'); return false; } };
+        if (mode === 'adv') { if (!f.sw.p) return err('Choose who takes the advance.'); if (!(amt > 0)) return err('Write the amount in rupees.');
+          t.disabled = true;
+          try { const r = await rpc('sw_adv_add', {p_person: f.sw.p, p_amount: amt, p_how: f.how || null, p_note: (f.note || '').trim() || null, p_day: f.day, p_head: +f.sub});
+            await rcKeep2(r.entry); toast(`Advance ${rs(amt)} to ${r.name} saved ✓ – ${rs(r.due)} to cut from his salary`); S.SWP = null; const after = {back: f.back, sec: f.sec}; S.f = null; S.st = null; return await afterSave(after); }
+          catch (e) { err(e.message); t.disabled = false; return; } }
+        const rows = swRows(f).filter(x => x.r.on); if (!rows.length) return err('Tick at least one person.');
+        for (const x of rows) { if (!(+x.r.salary >= 0) || x.r.salary === '') return err(`Write ${x.p.name}'s salary.`); if (+x.r.cut > x.due) return err(`${x.p.name}: advance to cut can be up to ${rs(x.due)}.`); if (+x.r.cut > +x.r.salary) return err(`${x.p.name}: the advance cut is more than the salary.`); }
+        if (!f.sw.to) return err('Choose who takes the money today.');
+        t.disabled = true;
+        try { const r = await rpc('sw_pay_save', {p_group: g.id, p_day: f.day, p_month: swMonth(f), p_to: f.sw.to, p_how: f.how || null, p_note: (f.note || '').trim() || null, p_head: +f.sub,
+              p_lines: rows.map(x => ({p: x.p.id, salary: x.sal, cut: x.cut})), p_keep: !!f.sw.keep});
+          await rcKeep2(r.entry); r.gid = g.id; S.swr = r; S.SWP = null; S.f = null; S.st = null; loadHome().catch(() => {}); toast(`Paid ✓ ${rs(r.paid)} to ${r.to.name}`); return go('swpaid', true); }
+        catch (e) { err(e.message); t.disabled = false; return; } }
       const head = inn ? f.head : f.sub;
       if (!head || head === '+') return err(inn ? 'Choose the income head.' : 'Choose the head and the purpose.');
       if (!(amt > 0)) return err('Write the amount in rupees.');
@@ -1460,14 +1550,19 @@ document.addEventListener('click', async ev => {
 const SEC_Q = (q => /^[a-z]+$/.test(q || '') ? q : null)(new URLSearchParams(location.search).get('sec'));
 // Prem 21 Dec: PRs One › All Staff › "Pay" → that person's page in the section (?sec=social&per=<name id>) with "Pay salary"
 const PER_Q = (q => /^[0-9a-f-]{36}$/.test(q || '') ? q : null)(new URLSearchParams(location.search).get('per'));
+// Prem 22 Dec: Social Workers › group › "Pay in PRs Account" → the payment form with NYSS › Social Workers Salary and that group (?swpay=<group id> or none)
+const SWPAY_Q = (q => /^([0-9a-f-]{36}|none)$/.test(q || '') ? q : null)(new URLSearchParams(location.search).get('swpay'));
 async function start() {
   const last = store.get('pvbg_active', 0);
-  if (!session || Date.now() - last > LOCK_MIN * 60000) { location.replace(HOME + '?next=account' + (SEC_Q ? '&sec=' + SEC_Q : '') + (SEC_Q && PER_Q ? '&per=' + PER_Q : '')); return; }
+  if (!session || Date.now() - last > LOCK_MIN * 60000) { location.replace(HOME + '?next=account' + (SEC_Q ? '&sec=' + SEC_Q : '') + (SEC_Q && PER_Q ? '&per=' + PER_Q : '') + (SWPAY_Q ? '&swpay=' + SWPAY_Q : '')); return; }
   try {
     await token();
     const w = await rpc('prs_whoami');
     S.role = w && w.role;
     if (S.role === 'owner') { touch(); await home(true);
+      if (SWPAY_Q) { try { history.replaceState({}, '', location.pathname); } catch (e) {} if (!S.L) await loadLists();
+        const h = (S.L.out_heads || []).find(z => z.head === 'NYSS' && /social/i.test(z.sub) && z.salary);
+        if (h) { S.f = {kind: 'out', day: today(), head: h.head, sub: String(h.id), how: null, old: false, swBy: 'group', sw: {g: SWPAY_Q}}; return go('add'); } }
       if (SEC_Q && S.O && (S.O.sections || []).some(x => x.key === SEC_Q)) { try { history.replaceState({}, '', location.pathname); } catch (e) {} S.secKey = SEC_Q; S.sec = null; go('sec'); try { await loadSec(); } catch (e) { toast(e.message); } render(true);
         if (PER_Q) { S.perId = PER_Q; S.perP = 'month'; S.perBack = 'sec'; go('person'); try { await loadPer(); } catch (e) { toast(e.message); } render(true); } }
       return; }

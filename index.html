@@ -632,7 +632,7 @@ async function enter() {
   await loadMe();
   if (S.me.must_change_pin) return go('newpin', true);
   // came from the PRs Account after the lock: go back there
-  { const q = new URLSearchParams(location.search); if ((isOwner() || S.helper) && q.get('next') === 'account') { touch(); location.replace(ACCOUNT_URL + (/^[a-z]+$/.test(q.get('sec') || '') ? '?sec=' + q.get('sec') + (/^[0-9a-f-]{36}$/.test(q.get('per') || '') ? '&per=' + q.get('per') : '') : '')); return; }
+  { const q = new URLSearchParams(location.search); if ((isOwner() || S.helper) && q.get('next') === 'account') { touch(); location.replace(ACCOUNT_URL + (/^[a-z]+$/.test(q.get('sec') || '') ? '?sec=' + q.get('sec') + (/^[0-9a-f-]{36}$/.test(q.get('per') || '') ? '&per=' + q.get('per') : '') : /^([0-9a-f-]{36}|none)$/.test(q.get('swpay') || '') ? '?swpay=' + q.get('swpay') : '')); return; }
     if (q.get('next') === 'sw' && S.sw && S.sw.role) { touch(); location.replace(SW_URL); return; }
     if (isOwner() && q.get('next') === 'dept' && DEPTS.some(x => x.k === q.get('d'))) { touch(); location.replace(DEPT_URL + q.get('d') + (/^[0-9a-f-]{36}$/.test(q.get('as') || '') ? '&as=' + q.get('as') : '')); return; }
     // Sir: "?as=<staff id>" shows that person's PRs One (from PVBG › Staff › View as)
