@@ -199,6 +199,8 @@ async function loadMe() {
     if (S.att0) loadMyWorks().then(() => { if (S.view === 'home') render(true); }).catch(() => {}); }
   // Prem 21 Dec: the people who mark the social workers' attendance see a "meeting today" card (only on meeting days)
   S.sw = await rpc('sw_me').catch(() => null);
+  // Prem 23 Dec 8:11 am: rice bags – Sir and the people he chose see a card
+  S.rice = await rpc('rice_me').catch(() => null);
   const all = store.get('pvbg_people', []), old = all.find(p => p.mobile === S.me.mobile) || {}, people = all.filter(p => p.mobile !== S.me.mobile);
   people.unshift({mobile: S.me.mobile, name: S.me.name, len: S.pinTyped ? S.pinTyped.length : old.len, lang: S.me.lang || old.lang || 'te'});
   store.set('pvbg_people', people.slice(0, 8));
@@ -285,7 +287,7 @@ V.home = () => {
       <div class="hn"><b>PRs <em>One</em></b><span class="tag">One Life – Many Ways</span></div>
       <div class="hg"><span>Welcome,</span><b style="--nf:${nf}">${esc(first)}!</b></div></div>
     <div class="hfoot"><small>${esc(todayText())}</small>${S.va ? '' : '<button data-act="lockm" aria-expanded="' + (S.lk ? 'true' : 'false') + '">🔒 Lock</button><button data-act="switch">Switch user</button>'}</div></div>${offline()}
-    <div class="pad">${S.lk && !S.va ? lockCard() : ''}${swCard()}${myDay()}<div class="sec sec-green"><h3>${proj ? 'My Projects <span class="te">నా ప్రాజెక్టులు</span>' : 'My Departments <span class="te">నా విభాగాలు</span>'}</h3><div class="sgrid ${mine.length > 3 ? 'four' : ''}">${mine.join('')}</div></div>${later}
+    <div class="pad">${S.lk && !S.va ? lockCard() : ''}${riceCard()}${swCard()}${myDay()}<div class="sec sec-green"><h3>${proj ? 'My Projects <span class="te">నా ప్రాజెక్టులు</span>' : 'My Departments <span class="te">నా విభాగాలు</span>'}</h3><div class="sgrid ${mine.length > 3 ? 'four' : ''}">${mine.join('')}</div></div>${later}
     <p class="note" style="text-align:center">Tap a tile to open it · తెరవడానికి నొక్కండి</p></div>`;
 };
 // 🔒 Lock (Prem 23 Dec 7:04 am): lock now, and how long the apps on this phone stay open without use
@@ -342,6 +344,8 @@ function attCard() {
 const WCLOSED = ['Done', 'Cancelled', 'Closed'];
 const stp = (num, icon, name, te, sub, o = {}) => `<button class="sb ${o.on ? 'on' : ''} ${o.done ? 'done' : ''}" ${o.attrs || ''}><i>${IC(icon)}${num ? `<b class="num">${num}</b>` : ''}${o.badge ? `<em class="cnt">${o.badge}</em>` : ''}</i><span>${name}</span><small>${te}</small>${sub ? `<small class="sub">${sub}</small>` : ''}</button>`;
 // a social workers' meeting today: the people who mark attendance get a big button (not in Sir's "view as")
+function riceCard() { const r = S.rice; if (S.va || !r || !r.role) return '';
+  return `<a class="swmeet" href="./rice/" style="background:#7a4b00"><b>🍚 Rice bags · బియ్యం సంచులు</b><small>${r.given != null ? `${r.given} of ${r.total} given · ` : ''}${r.role === 'owner' ? 'the list, who gets them, who hands over ›' : 'search the name, photo, Given ›'}</small></a>`; }
 function swCard() { const w = S.sw; if (S.va || !w || !w.role || !w.meeting) return '';
   return `<a class="swmeet" href="${SW_URL}" data-pvbg="1"><b>👥 Social Workers meeting today</b><small>సామాజిక కార్యకర్తల సమావేశం · PV Girls Home · ${w.meeting.present} present – tap to mark attendance ›</small></a>`; }
 const swSub = () => { const w = S.sw; return w && w.meeting ? `<small class="ok">👥 Meeting today · ${w.meeting.present} in</small>` : w && w.next ? `<small>Meeting ${dmy(w.next.day).slice(0, 5)}</small>` : '<small>Groups</small>'; };
@@ -641,6 +645,7 @@ async function enter() {
   // came from the PRs Account after the lock: go back there
   { const q = new URLSearchParams(location.search); if ((isOwner() || S.helper) && q.get('next') === 'account') { touch(); location.replace(ACCOUNT_URL + (/^[a-z]+$/.test(q.get('sec') || '') ? '?sec=' + q.get('sec') + (/^[0-9a-f-]{36}$/.test(q.get('per') || '') ? '&per=' + q.get('per') : '') : /^([0-9a-f-]{36}|none)$/.test(q.get('swpay') || '') ? '?swpay=' + q.get('swpay') : '')); return; }
     if (q.get('next') === 'sw' && S.sw && S.sw.role) { touch(); location.replace(SW_URL); return; }
+    if (q.get('next') === 'rice' && S.rice && S.rice.role) { touch(); location.replace('./rice/'); return; }
     if (isOwner() && q.get('next') === 'dept' && DEPTS.some(x => x.k === q.get('d'))) { touch(); location.replace(DEPT_URL + q.get('d') + (/^[0-9a-f-]{36}$/.test(q.get('as') || '') ? '&as=' + q.get('as') : '')); return; }
     // Sir: "?as=<staff id>" shows that person's PRs One (from PVBG › Staff › View as)
     if (isOwner() && /^[0-9a-f-]{36}$/.test(q.get('as') || '')) { try { await startVa(q.get('as')); return go('home', true); } catch (e) { S.va = null; toast(e.message); } } }
