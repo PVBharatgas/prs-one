@@ -319,20 +319,23 @@ V.none = () => `${bar('Rice bags', '', 'out')}<div class="pad"><div class="card"
 // search: a few letters of the name, village, sub-category or "takes it" name
 const normW = s => String(s || '').toLowerCase().replace(/[^a-z0-9\u0C00-\u0C7F]+/g, ' ').trim();
 const qWords = () => normW(S.q).split(' ').filter(Boolean);
-const iScore = (i, W) => { if (!W.length) return 1; const nw = normW(i.name).split(' '), ow = normW([i.village, i.sub, i.via, i.cat, i.taken_by, i.note].join(' ')).split(' '), all = normW([i.name, i.village, i.sub, i.via, i.cat, i.note].join(' '));
+const iScore = (i, W) => { if (!W.length) return 1; const nw = normW(i.name).split(' '), ow = normW([i.village, i.sub, i.via, i.cat, i.taken_by, i.note, ...(i.also || []).map(a => a.cat + ' ' + (a.sub || ''))].join(' ')).split(' '), all = normW([i.name, i.village, i.sub, i.via, i.cat, i.note].join(' '));
   let sc = 0; for (const w of W) { const h = nw.some(x => x.startsWith(w)) ? 3 : ow.some(x => x.startsWith(w)) ? 2 : (w.length >= 3 && all.includes(w)) ? 1 : 0; if (!h) return 0; sc += h; }
   return sc + (normW(i.name).startsWith(W.join(' ')) ? 2 : 0); };
 const hiName = (name, W) => { const h = esc(name); if (!W.length) return h; const re = new RegExp('\\b(' + W.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi'); return h.replace(re, '<mark>$1</mark>'); };
+// one bag per person (Prem 23 Dec 8:33 am): his other lists, and a possible double still to check
+const alsoTxt = i => (i.also || []).length ? `<small style="color:#5b3d8a;font-weight:600">also: ${esc(i.also.map(a => a.cat + (a.sub ? ' › ' + a.sub : '')).join(', '))} – one bag</small>` : '';
+const chkTxt = i => (i.checks || []).length ? `<small style="color:var(--amb);font-weight:700">⚠ Same person as ${esc(i.checks.map(c => c.name + ' (' + c.cat + (c.sub ? ' › ' + c.sub : '') + ')').join(', '))}? – check</small>` : '';
 const giveBtn = i => i.given_at ? '' : `<button class="pbtn" data-act="give" data-id="${i.id}">📷 Give</button>`;
 const status = i => i.given_at ? `<small class="ok">✓ Given ${esc(hm(i.given_at))} · ${esc(i.given_by || '')}${i.taken_by && i.taken_by !== i.name ? ' · to ' + esc(i.taken_by) : ''}</small>` : '';
 const row = (i, W) => `<div class="pr ${i.given_at ? 'here' : ''}"><div class="p"><b>${hiName(i.name, W || [])}${num(i.bags) > 1 ? ` <span class="tag">${i.bags} bags</span>` : ''}</b>
     <small>${esc([i.village, i.group ? 'Group ' + i.group : ''].filter(Boolean).join(' · '))}${i.via ? `${i.village || i.group ? ' · ' : ''}takes it: <b style="display:inline;font-size:12.5px">${esc(i.via)}</b>` : ''}${i.note ? ' · ' + esc(i.note) : ''}</small>
-    ${status(i)}${isFull() || i.given_mine ? `<button class="phb" style="margin:0" data-act="item" data-id="${i.id}">${i.given_at ? '📷 Photo · details' : isFull() ? 'Details · who takes it' : ''}</button>` : ''}</div>
+    ${alsoTxt(i)}${chkTxt(i)}${status(i)}${isFull() || i.given_mine ? `<button class="phb" style="margin:0" data-act="item" data-id="${i.id}">${i.given_at ? '📷 Photo · details' : isFull() ? 'Details · who takes it' : ''}</button>` : ''}</div>
     <div class="r">${giveBtn(i)}</div></div>`;
 function sugBox() { const q = S.q.trim(), W = qWords(); if (!q || W.join('').length < 2) return '';
   const hits = items().map(i => [i, iScore(i, W)]).filter(x => x[1] > 0).sort((a, b) => (!!a[0].given_at - !!b[0].given_at) || b[1] - a[1] || a[0].name.localeCompare(b[0].name));
   if (!hits.length) return `<div class="msug"><div class="more">Nobody with “${esc(q)}” on the list.${isFull() ? ' Add the name with “＋ Add names”.' : ' Ask Sir or Agastian to add the name.'}</div></div>`;
-  return `<div class="msug">${hits.slice(0, 6).map(([i]) => `<div class="sg"><div class="p"><b>${hiName(i.name, W)}${num(i.bags) > 1 ? ` · ${i.bags} bags` : ''}</b><small>${esc(i.cat)}${i.sub ? ' › ' + esc(i.sub) : ''}${i.via ? ' · takes it: ' + esc(i.via) : ''}</small>
+  return `<div class="msug">${hits.slice(0, 6).map(([i]) => `<div class="sg"><div class="p"><b>${hiName(i.name, W)}${num(i.bags) > 1 ? ` · ${i.bags} bags` : ''}</b><small>${esc(i.cat)}${i.sub ? ' › ' + esc(i.sub) : ''}${i.via ? ' · takes it: ' + esc(i.via) : ''}</small>${alsoTxt(i)}${chkTxt(i)}
       ${i.given_at ? `<span class="st" style="color:var(--ok)">✓ Given ${esc(hm(i.given_at))} · ${esc(i.given_by || '')}</span>` : ''}</div>${giveBtn(i)}</div>`).join('')}
     ${hits.length > 6 ? `<div class="more">+ ${hits.length - 6} more – type more letters</div>` : ''}</div>`; }
 const counts = () => { const L = S.L, all = items(), T = num(L.total), P = sumB(all), G = sumB(given(all));
@@ -354,8 +357,10 @@ V.home = () => { const L = S.L; if (!L) return V.boot();
     <div class="sticky"><input id="rq" type="search" enterkeyhint="search" placeholder="Type a name, village or group · పేరు / ఊరు" value="${esc(S.q)}" autocomplete="off" autocorrect="off" spellcheck="false">
       <div id="rsug">${sugBox()}</div>
       <div class="seg f" style="margin-top:8px">${[['todo', 'To give · ఇవ్వాల్సినవి'], ['done', 'Given ✓'], ['all', 'All']].map(([k, n]) => `<button class="${S.f === k ? 'on' : ''}" data-act="rf" data-k="${k}">${n}</button>`).join('')}</div></div>
+    ${isFull() && num(S.L.checks) ? `<button class="btn" data-act="pairs" style="background:#8a5a00;margin:10px 0 0">⚠ ${S.L.checks} to check – same person? · ఒకరేనా?</button>` : ''}
     ${isFull() ? `<div class="two" style="margin:10px 0 12px"><button class="add" style="margin:0" data-act="addopen">＋ Add names</button><button class="add" style="margin:0" data-act="csv">⬇ Excel list</button></div>` : '<div style="height:10px"></div>'}
     <div id="rlist">${listHtml()}</div>
+    ${isFull() ? `<button class="btn ghost" data-act="pairs">👥 One bag per person – the doubles · రెండుసార్లు ఉన్నవారు</button>` : ''}
     ${isOwner() ? `<button class="btn ghost" data-act="people">👥 Who hands over the bags · ఎవరు ఇస్తారు</button>` : ''}
     <p class="hintx">Every bag: tap <b>📷 Give</b>, take the photo of the person holding the bag, then Save. Without the photo it cannot be saved. It shows in everyone's list at once.</p></div>`; };
 function updList() { if (S.view !== 'home') return; const a = $('#rlist'), b = $('#rsug'), c = $('#rcount'); if (a) a.innerHTML = listHtml(); if (b) b.innerHTML = sugBox(); if (c) c.innerHTML = counts(); }
@@ -366,6 +371,10 @@ V.cam = () => { const c = S.cam, i = c && findI(c.id); if (!c || !i) return `${b
   return `${bar('Give the bag · సంచి ఇవ్వండి', `${i.cat}${i.sub ? ' › ' + i.sub : ''}`, 'back')}<div class="pad"><div class="card">
     <div class="who"><b>${esc(i.name)}${num(i.bags) > 1 ? ` – ${i.bags} bags` : ''}</b><small>${esc(i.cat)}${i.sub ? ' › ' + esc(i.sub) : ''}${i.village ? ' · ' + esc(i.village) : ''}</small></div>
     ${i.via ? `<p class="note" style="margin:6px 0 0">Takes it: <b>${esc(i.via)}</b></p>` : ''}
+    ${(i.also || []).length ? `<p class="note" style="margin:6px 0 0;color:#5b3d8a">Also on: ${esc(i.also.map(a => a.cat + (a.sub ? ' › ' + a.sub : '')).join(', '))} – <b>one bag only</b></p>` : ''}
+    ${(i.checks || []).map(c => `<div class="card ask" style="margin:10px 0 0;background:${c.given_at ? '#fde8e6' : '#fff8e6'}"><b>${c.given_at ? '⛔' : '⚠'} Same person as ${esc(c.name)}?</b><small style="display:block;color:var(--mute)">${esc(c.cat)}${c.sub ? ' › ' + esc(c.sub) : ''} · ${esc(c.why)}${c.given_at ? ` · <b style="color:var(--red)">got a bag at ${esc(hm(c.given_at))} from ${esc(c.given_by || '')}</b>` : ''}</small>
+      ${isFull() ? `<div class="two" style="margin-top:8px"><button class="mb" data-act="pairset" data-a="${i.id}" data-b="${c.other}" data-v="same">Same person – one bag</button><button class="mb" data-act="pairset" data-a="${i.id}" data-b="${c.other}" data-v="diff">Different people</button></div>`
+        : `<small style="display:block;margin-top:4px">${c.given_at ? 'Stop – ask Sir or Agastian before giving.' : 'If it is the same person, give only one bag. Ask Sir or Agastian.'}</small>`}</div>`).join('')}
     <label for="tk">Who is taking the bag now · ఎవరు తీసుకుంటున్నారు</label><input id="tk" value="${esc(c.taken ?? (i.via || i.name))}" autocomplete="off" maxlength="80">
     ${i.via ? `<div class="seg f" style="margin-top:6px"><button data-act="tkset" data-v="${esc(i.name)}">${esc(i.name)}</button><button data-act="tkset" data-v="${esc(i.via)}">${esc(i.via)}</button></div>` : ''}
     <p class="tnow">Time: <b>${esc(nowT)}</b> · photo of the person holding the bag <i style="color:var(--red);font-style:normal">*</i></p>
@@ -415,7 +424,7 @@ V.add = () => { const A = S.add || (S.add = {cat: 'Social Workers', mode: 'sw'})
       <div class="row2"><div><label for="ab">Bags for each</label><input id="ab" type="number" min="1" max="50" inputmode="numeric" value="${esc(A.bags || 1)}"></div><div></div></div>${dl()}
       <div id="aerr" class="err"></div><button class="btn" data-act="addtype">＋ Add these names</button>`;
   else if (A.mode === 'sw') { const G = S.swl ? [...new Map(S.swl.filter(p => p.g).map(p => [p.gid, {id: p.gid, no: p.g, area: p.area}])).values()].sort((a, b) => a.no - b.no) : null;
-    const onList = new Set(all.filter(i => i.sw).map(i => i.sw)), sel = A.groups || {};
+    const onList = new Set([...all.filter(i => i.sw).map(i => i.sw), ...all.flatMap(i => (i.also || []).map(a => String(a.key || '').replace(/^sw:/, '')))]), sel = A.groups || {};
     body = !G ? '<p class="note">Loading the social workers…</p>' : `<p class="note" style="margin-top:0">Each social worker gets one line under <b>Social Workers › Group N</b>. People already on the list are not added again.</p>
       <label class="kp" style="display:flex;gap:8px;align-items:center;font-weight:700;margin:6px 0 10px"><input type="checkbox" id="atoday" ${A.today ? 'checked' : ''} style="width:22px;height:22px;min-height:0"> Only those who checked in at today's meeting${S.met ? ` (${S.met.size})` : ''}</label>
       <div style="display:flex;gap:8px;margin:0 0 6px"><button class="mb" data-act="aall">Tick all groups</button><button class="mb" data-act="anone">Clear</button></div>
@@ -424,11 +433,26 @@ V.add = () => { const A = S.add || (S.add = {cat: 'Social Workers', mode: 'sw'})
         <label style="display:flex;gap:10px;align-items:center;font-weight:600;margin:0;padding:6px 4px"><input type="checkbox" data-ag="nog" ${sel.nog ? 'checked' : ''} style="width:22px;height:22px;min-height:0"><span style="flex:1">Not in a group (monthly)</span></label>
         <label style="display:flex;gap:10px;align-items:center;font-weight:600;margin:0;padding:6px 4px"><input type="checkbox" data-ag="wait" ${sel.wait ? 'checked' : ''} style="width:22px;height:22px;min-height:0"><span style="flex:1">Waiting list (TA/DA)</span></label></div>
       <div id="aerr" class="err"></div><button class="btn" data-act="addsw">＋ Add the social workers</button>`; }
-  else { const T = S.staff, sel = A.st || {}, onList = new Set(all.filter(i => i.staff).map(i => i.staff));
+  else { const T = S.staff, sel = A.st || {}, onList = new Set([...all.filter(i => i.staff).map(i => i.staff), ...all.flatMap(i => (i.also || []).map(a => String(a.key || '').split(':')[1])).filter(Boolean)]);
     body = !T ? '<p class="note">Loading the staff…</p>' : `<p class="note" style="margin-top:0">Each one goes under <b>Staff › PVBG / PV Schools / PV Girls Home</b>.</p>
       ${[...new Set(T.map(s => s.grp))].map(g => `<h2 style="margin:12px 0 4px;font-size:15px">${esc(g)}</h2>${T.filter(s => s.grp === g).map(s => `<label style="display:flex;gap:10px;align-items:center;font-weight:600;margin:0;padding:6px 4px;border-bottom:1px solid var(--rowl)"><input type="checkbox" data-as="${s.id}" ${sel[s.id] ? 'checked' : ''} ${onList.has(s.id) ? 'disabled' : ''} style="width:22px;height:22px;min-height:0"><span style="flex:1">${esc(s.name)}</span>${onList.has(s.id) ? '<small class="note">on the list</small>' : ''}</label>`).join('')}`).join('')}
       <div id="aerr" class="err"></div><button class="btn" data-act="addstaff">＋ Add the staff ticked</button>`; }
   return `${bar('Add names · పేర్లు చేర్చండి', 'Category › Sub-category › Name', 'back')}<div class="pad"><div class="seg">${tab('sw', 'Social workers')}${tab('staff', 'Staff')}${tab('type', 'Type names')}</div><div class="card">${body}</div></div>`; };
+
+// ----- one bag per person: possible doubles (same mobile / same name) – Sir and Agastian decide -----
+const pSide = (x, t) => `<div style="flex:1;min-width:0"><b style="display:block">${esc(x.name)}</b><small style="display:block;color:var(--mute)">${esc(x.cat)}${x.sub ? ' › ' + esc(x.sub) : ''}${x.village ? ' · ' + esc(x.village) : ''}${x.mob ? ' · 📞 …' + esc(x.mob) : ''}</small>
+  ${x.given_at ? `<small style="color:var(--ok);font-weight:700">✓ got a bag ${esc(hm(x.given_at))}</small>` : ''}${t ? `<small style="color:#5b3d8a;font-weight:700">${t}</small>` : ''}</div>`;
+V.pairs = () => { const P = S.pairs; if (!P) return `${bar('One bag per person', 'loading…', 'back')}<div class="pad"><p class="empty">Loading…</p></div>`;
+  const open = P.filter(x => x.status === 'check'), done = P.filter(x => x.status !== 'check');
+  const one = x => `<div class="card" style="${x.status === 'check' ? 'border:2px solid #e0a800' : ''}">
+      <div style="display:flex;gap:10px;align-items:flex-start">${pSide(x.A, x.status === 'same' && x.A.removed ? 'joined → one line' : '')}<div style="flex:none;font-size:20px;color:var(--mute);padding-top:2px">⟷</div>${pSide(x.B, x.status === 'same' && x.B.removed ? 'joined → one line' : '')}</div>
+      <p class="note" style="margin:6px 0 0">Found: <b>${esc(x.why)}</b>${x.status !== 'check' ? ` · <b style="color:${x.status === 'same' ? '#5b3d8a' : 'var(--ok)'}">${x.status === 'same' ? 'Same person – one bag' : 'Different people – one bag each'}</b> · ${esc(x.by || '')}${x.at ? ' ' + esc(hm(x.at)) : ''}${x.note ? ' – ' + esc(x.note) : ''}` : ''}</p>
+      ${x.status === 'check' || S.pchg === x.a + x.b ? `<div class="two" style="margin-top:8px"><button class="mb ${x.status === 'same' ? 'on' : ''}" data-act="pairset" data-a="${x.a}" data-b="${x.b}" data-v="same">Same person – one bag</button><button class="mb ${x.status === 'diff' ? 'on' : ''}" data-act="pairset" data-a="${x.a}" data-b="${x.b}" data-v="diff">Different people</button></div>`
+        : `<button class="lnkb" data-act="pchg" data-k="${x.a + x.b}">Change</button>`}</div>`;
+  return `${bar('One bag per person', 'ఒక్కొక్కరికి ఒక్క సంచి', 'back')}<div class="pad">
+    <p class="note" style="margin-top:0">The same person on two lists (staff and social worker, or twice on a list) gets <b>one bag</b>. The app finds them by the same mobile number or the same name; you decide. A second bag is refused while one of them already got a bag and it is not checked.</p>
+    ${open.length ? `<h2 style="font-size:16px;margin:6px 0">⚠ To check · ${open.length}</h2>${open.map(one).join('')}` : '<p class="note">✓ Nothing to check now.</p>'}
+    ${done.length ? `<h2 style="font-size:16px;margin:14px 0 6px">Decided · ${done.length}</h2>${done.map(one).join('')}` : ''}</div>`; };
 
 // ----- who hands over (Sir) -----
 V.people = () => { const T = S.staff, P = (S.L && S.L.people) || [], roleOf = s => (P.find(x => x.kind === s.kind && x.id === s.id) || {}).role || '';
@@ -510,11 +534,11 @@ document.addEventListener('click', async ev => {
       case 'amode': S.add.mode = d.k; if (d.k === 'staff' && !S.staff) { render(true); S.staff = await rpc('rice_staff').catch(e => { toast(e.message); return []; }); } return render(true);
       case 'aall': S.add.groups = Object.fromEntries([...new Set((S.swl || []).filter(p => p.gid).map(p => p.gid))].map(g => [g, true])); return render(true);
       case 'anone': S.add.groups = {}; return render(true);
-      case 'addsw': { const A = S.add, sel = A.groups || {}, onList = new Set(items().filter(i => i.sw).map(i => i.sw));
+      case 'addsw': { const A = S.add, sel = A.groups || {}, onList = new Set([...items().filter(i => i.sw).map(i => i.sw), ...items().flatMap(i => (i.also || []).map(a => String(a.key || '').replace(/^sw:/, '')))]);
         const ppl = (S.swl || []).filter(p => !onList.has(p.id) && ((p.gid && sel[p.gid]) || (p.nog && sel.nog) || (p.wait && sel.wait)) && (!A.today || (S.met && S.met.has(p.id))));
         if (!ppl.length) { $('#aerr').textContent = 'Tick the groups (nobody new to add).'; return; } t.disabled = true;
         try { const r = await rpc('rice_add', {p_items: ppl.map(p => ({cat: 'Social Workers', sub: p.g ? `Group ${p.g} – ${p.area}` : p.wait ? 'Waiting list (TA/DA)' : 'Not in a group', name: p.name, sw: p.id}))});
-          await loadList(); back(); toast(`${r.added} added ✓${r.skipped ? ` · ${r.skipped} already there` : ''}`); } catch (e) { t.disabled = false; $('#aerr').textContent = e.message; } return; }
+          await loadList(); back(); toast(`${r.added} added ✓${r.skipped ? ` · ${r.skipped} already there` : ''}${r.checks ? ` · ⚠ ${r.checks} to check` : ''}`); } catch (e) { t.disabled = false; $('#aerr').textContent = e.message; } return; }
       case 'addstaff': { const sel = S.add.st || {}, L = (S.staff || []).filter(s => sel[s.id]); if (!L.length) { $('#aerr').textContent = 'Tick the staff.'; return; } t.disabled = true;
         try { const r = await rpc('rice_add', {p_items: L.map(s => ({cat: 'Staff', sub: s.grp, name: s.name, staff_kind: s.kind, staff_id: s.id}))});
           await loadList(); back(); toast(`${r.added} added ✓${r.skipped ? ` · ${r.skipped} already there` : ''}`); } catch (e) { t.disabled = false; $('#aerr').textContent = e.message; } return; }
@@ -522,12 +546,19 @@ document.addEventListener('click', async ev => {
         if (cat.length < 2) { er.textContent = 'Write the category (e.g. Hostels).'; return; } if (!names.length) { er.textContent = 'Write the names, one on each line.'; return; } t.disabled = true;
         try { const r = await rpc('rice_add', {p_items: names.map(n => ({cat, sub: (A.sub || '').trim() || null, name: n, bags: +A.bags || 1}))});
           await loadList(); S.open[cat] = true; back(); toast(`${r.added} added ✓${r.skipped ? ` · ${r.skipped} already there` : ''}`); } catch (e) { t.disabled = false; er.textContent = e.message; } return; }
+      case 'pairs': S.pairs = null; S.pchg = null; go('pairs'); S.pairs = await rpc('rice_pairs_list').catch(e => { toast(e.message); return []; }); return render(true);
+      case 'pchg': S.pchg = d.k; return render(true);
+      case 'pairset': t.disabled = true;
+        try { const r = await rpc('rice_pair_set', {p_a: d.a, p_b: d.b, p_status: d.v, p_note: null}); await loadList(); if (S.view === 'pairs') S.pairs = await rpc('rice_pairs_list');
+          if (S.view === 'cam' && S.cam && r && r.kept && r.kept !== S.cam.id) { S.cam.id = r.kept; }
+          S.pchg = null; render(true); toast(d.v === 'same' ? `✓ One bag – kept under ${r.cat}${r.sub ? ' › ' + r.sub : ''}` : '✓ Different people – one bag each'); }
+        catch (e) { t.disabled = false; toast(e.message); } return;
       case 'people': go('people'); if (!S.staff) { S.staff = await rpc('rice_staff').catch(e => { toast(e.message); return []; }); render(true); } return;
       case 'prole': t.disabled = true; try { await rpc('rice_people_set', {p_kind: d.k, p_id: d.id, p_role: d.v || null}); await loadList(); render(true); toast(d.v ? 'Saved ✓ – they can open the link now' : 'Removed'); } catch (e) { t.disabled = false; toast(e.message); } return;
       case 'setsave': t.disabled = true; try { await rpc('rice_settings_set', {p_title: $('#stn').value, p_total: +$('#stt').value}); await loadList(); render(true); toast('Saved ✓'); } catch (e) { t.disabled = false; toast(e.message); } return;
       case 'copylink': try { await navigator.clipboard.writeText('https://pvbharatgas.github.io/prs-one/rice/'); toast('Link copied ✓'); } catch (e) { toast('https://pvbharatgas.github.io/prs-one/rice/'); } return;
-      case 'csv': { const rows = [['Category', 'Sub-category', 'Name', 'Bags', 'Village', 'Takes it', 'Given', 'Time', 'Handed over by', 'Taken by', 'Note']];
-        items().forEach(i => rows.push([i.cat, i.sub || '', i.name, i.bags, i.village || '', i.via || '', i.given_at ? 'Yes' : 'No', i.given_at ? new Date(i.given_at).toLocaleString('en-IN', {timeZone: 'Asia/Kolkata'}) : '', i.given_by || '', i.taken_by || '', i.note || '']));
+      case 'csv': { const rows = [['Category', 'Sub-category', 'Name', 'Bags', 'Village', 'Also on (one bag)', 'Takes it', 'Given', 'Time', 'Handed over by', 'Taken by', 'Note']];
+        items().forEach(i => rows.push([i.cat, i.sub || '', i.name, i.bags, i.village || '', (i.also || []).map(a => a.cat + (a.sub ? ' › ' + a.sub : '')).join('; '), i.via || '', i.given_at ? 'Yes' : 'No', i.given_at ? new Date(i.given_at).toLocaleString('en-IN', {timeZone: 'Asia/Kolkata'}) : '', i.given_by || '', i.taken_by || '', i.note || '']));
         const csv = '\ufeff' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'})); a.download = `Rice bags ${istToday()}.csv`; document.body.appendChild(a); a.click(); a.remove(); return; }
     }
