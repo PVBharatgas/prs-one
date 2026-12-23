@@ -525,6 +525,13 @@ const balBox = () => { const f = S.f || {}, a = +f.amt > 0 ? +f.amt : 0, was = f
   return `<span>Main account now <b>${rs(S.bal)}</b></span><span>${a ? `after this <b class="${after < 0 ? 'mi' : ''}">${rs(after)}</b>` : ''}</span>`; };
 const nameList = () => { const f = S.f, q = (f.nameQ || '').trim(), X0 = f.sec && S.sec && S.sec.key === f.sec ? S.sec : null, X = X0 || formSec(), own = X && X.has_people, w = pWord(X && X.key);
   if (f.padd) return paddForm('form', q);
+  const sn = !q && f.kind !== 'in' && f.sub && f.sub !== '+' ? subNames(f.sub) : [];
+  let top = '';
+  if (sn.length) { const po = ohById(f.sub) || {}, ppl = X ? (X0 ? (X0.people || []) : secPeople(X).map(p => p.name)) : [], have = new Set(sn.map(n => n.name.toLowerCase())), more = ppl.filter(n => !have.has(n.toLowerCase()));
+    top = `<p class="note" style="margin:8px 0 0">${esc(po.sub || 'This purpose')} – tap a name · పేరు ఎంచుకోండి:</p><div class="chips">${sn.map(n => `<button class="chipb" data-act="namepick" data-id="${n.id}">${esc(n.name)}</button>`).join('')}</div>`;
+    if (!f.allN) return top + `<p class="note" style="margin:6px 0 0">Someone else? Type the name above.${more.length ? '' : ' Change this list in Heads &amp; names.'}</p>${more.length ? `<button class="lnkb" data-act="nameall">Show all ${esc(X.name)} names (${more.length}) ▾</button>` : ''}${own ? `<button class="lnkb" data-act="paddform">+ Add a ${w[0]} · ${w[1]}</button>` : ''}`; }
+  if (!q && top) { const ppl = X0 ? (X0.people || []) : secPeople(X).map(p => p.name), have = new Set(sn.map(n => n.name.toLowerCase())), more = ppl.filter(n => !have.has(n.toLowerCase()));
+    return top + `<p class="note" style="margin:8px 0 0">All ${esc(X.name)} names:</p><div class="chips">${more.map(n => `<button class="chipb" data-act="namenew" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>${own ? `<button class="lnkb" data-act="paddform">+ Add a ${w[0]} · ${w[1]}</button>` : ''}`; }
   if (!q) { const ppl = X0 ? (X0.people || []) : secPeople(X).map(p => p.name);
     return (ppl.length ? `<p class="note" style="margin:8px 0 0">${esc(X.name)}${own ? '' : ' staff'} – tap a name:</p><div class="chips">${ppl.map(n => `<button class="chipb" data-act="namenew" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : '')
       + (own ? `<button class="lnkb" data-act="paddform">+ Add a ${w[0]} · ${w[1]}</button>` : ''); }
@@ -955,9 +962,11 @@ V.heads = () => {
   const L = S.L, oh = outHeads();
   return bar('Heads & names', 'హెడ్‌లు, ఉద్దేశాలు, పేర్లు', 'home') + `<div class="pad">
     <div class="card"><h2>Payment heads → purposes <span class="te">చెల్లింపులు</span></h2>
-      <p class="note" style="margin-top:0">The same list as PVBG’s “For Sir”, so a payment is under the same head whoever pays it.</p>
-      ${oh.map(h => `<div class="grp"><b>${esc(h)}</b><small>${esc(L.out_heads.filter(x => x.head === h).map(x => x.sub).join(' · '))}</small>
-        ${S.hAdd === h ? `<div class="row2" style="margin-top:6px"><input id="hsub" maxlength="60" placeholder="New purpose under ${esc(h)}"><button data-act="hsubgo" data-h="${esc(h)}">Add</button></div>` : `<div><button class="lnkb" data-act="hadd" data-h="${esc(h)}" style="background:none;border:0;color:var(--hd);font:inherit;font-weight:700;padding:6px 0">+ Purpose</button></div>`}</div>`).join('')}
+      <p class="note" style="margin-top:0">The same list as PVBG’s “For Sir”, so a payment is under the same head whoever pays it. <b>Tap a purpose</b> to change its name or head, or to add its “To whom” names.</p>
+      ${oh.map(h => { const subs = L.out_heads.filter(x => x.head === h), fh = subs.some(x => x.fixed_head); return `<div class="grp"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${esc(h)}</b>${fh ? '<small>🔒 name used by the apps</small>' : `<button class="lnkb" data-act="hren" data-h="${esc(h)}" style="background:none;border:0;color:var(--hd);font:inherit;font-weight:700;padding:6px 0;white-space:nowrap">✏️ Rename</button>`}</div>
+        ${S.hRen === h ? `<div class="row2" style="margin-top:6px"><input id="hrn" maxlength="60" value="${esc(S.hRenV ?? h)}" aria-label="New name of ${esc(h)}"><button data-act="hrengo" data-h="${esc(h)}">${S.hRenSure ? 'Join' : 'Save'}</button></div><p class="note" style="margin:4px 0 0">${S.hRenSure ? `<b>“${esc(S.hRenSure)}” is already a head – tap Join and all purposes of ${esc(h)} go there.</b>` : 'Old payments show the new name too. The same name as another head → its purposes join that head.'}</p>` : ''}
+        <div class="chips">${subs.map(x => { const n = subNames(x.id).length; return `<button class="chipb" data-act="purp" data-id="${x.id}">${esc(x.sub)}${n ? ` <small style="color:var(--mute)">· ${n}</small>` : ''} ›</button>`; }).join('')}</div>
+        ${S.hAdd === h ? `<div class="row2" style="margin-top:6px"><input id="hsub" maxlength="60" placeholder="New purpose under ${esc(h)}"><button data-act="hsubgo" data-h="${esc(h)}">Add</button></div>` : `<div><button class="lnkb" data-act="hadd" data-h="${esc(h)}" style="background:none;border:0;color:var(--hd);font:inherit;font-weight:700;padding:6px 0">+ Purpose</button></div>`}</div>`; }).join('')}
       <label for="nh">New head</label><input id="nh" maxlength="60" placeholder="e.g. Church"><label for="nhs">Its first purpose</label><input id="nhs" maxlength="60" placeholder="e.g. Building work">
       <div id="herr" class="err"></div><button class="btn ghost" data-act="hnew">+ Add the head</button></div>
     <div class="card"><h2>Income heads <span class="te">ఆదాయ రకాలు</span></h2>
@@ -975,6 +984,46 @@ V.heads = () => {
       <button class="btn ghost" data-act="hsave" data-id="${h.staff_id}">Save · సేవ్</button></div>`).join('')}
     <p class="note">Send Claude your full list of heads, purposes and names any time – they will be loaded for you.</p></div>`;
 };
+
+/* Edit heads and purposes; “To whom” names of each purpose (Prem 23 Dec 6:40 am).
+   Saved PVBG lines keep the name they were saved with; PRs Account shows the new name for them. */
+const subNames = id => { const L = S.L || {}, ids = new Set((L.sub_names || []).filter(z => String(z.h) === String(id)).map(z => z.n)); return (L.names || []).filter(n => ids.has(n.id)); };
+const ohById = id => ((S.L && S.L.out_heads) || []).find(x => String(x.id) === String(id));
+const tidy = v => String(v || '').trim().replace(/\s+/g, ' ');
+const peTarget = () => { const P = S.pe, x = P && ohById(P.id); if (!x) return null; const h = tidy(P.h === '+' ? P.nh : (P.h || x.head)), s = tidy(P.s ?? x.sub);
+  const same = (S.L.out_heads || []).find(o => o.id !== x.id && o.head.toLowerCase() === h.toLowerCase() && o.sub.toLowerCase() === s.toLowerCase());
+  return {x, h, s, same, changed: h !== x.head || s !== x.sub}; };
+const peNote = () => { const T = peTarget(); if (!T || !T.changed) return ''; if (!T.h || !T.s) return '<span class="mi">Write the head and the purpose.</span>';
+  return T.same ? `<b>🔗 “${esc(T.same.head)} › ${esc(T.same.sub)}” is already there.</b> ${S.pe.sure ? 'Tap <b>Join</b> again – its payments and names go there.' : 'Saving joins the two: its payments and names go there.'}` : `It will be: <b>${esc(T.h)} › ${esc(T.s)}</b>. Old payments show the new name too.`; };
+const peHits = () => { const P = S.pe || {}, raw = P.q || '', q = raw.trim().toLowerCase(); if (!q) return '';
+  if (raw.includes(',')) { const many = raw.split(',').map(tidy).filter(Boolean); return `<button class="btn ghost" data-act="pnmany" style="margin-top:8px">+ Add these ${many.length} names</button>`; }
+  const have = new Set(subNames(P.id).map(n => n.id)), L = (S.L.names || []).filter(n => !have.has(n.id) && n.name.toLowerCase().includes(q)).slice(0, 8), exact = (S.L.names || []).find(n => n.name.toLowerCase() === q);
+  return `<div class="lst">${L.map(n => `<button data-act="pnpick" data-n="${esc(n.name)}">${esc(n.name)}</button>`).join('')}${exact ? (have.has(exact.id) ? `<button disabled style="color:var(--mute)">${esc(exact.name)} is already on the list</button>` : '') : `<button data-act="pnpick" data-n="${esc(tidy(raw))}" style="color:var(--hd);font-weight:700">+ Add “${esc(tidy(raw))}”</button>`}</div>`; };
+V.purp = () => { const P = S.pe, x = P && ohById(P.id); if (!x) return bar('Purpose', '', 'heads') + '<div class="pad"><p class="empty">Not found.</p></div>';
+  const nm = subNames(x.id), hv = P.h || x.head;
+  return bar(esc(x.sub), esc(x.head), 'heads') + `<div class="pad">
+    <div class="card"><h2>Name and head <span class="te">పేరు, హెడ్</span></h2>
+    ${x.fixed ? `<p class="note" style="margin-top:0">🔒 The apps use “${esc(x.head)} › ${esc(x.sub)}” by this name, so it stays. You can still add its names below.</p>` : `
+      <label for="pe_h" style="margin-top:0">Head · హెడ్</label><select id="pe_h">${outHeads().map(h => `<option ${hv === h ? 'selected' : ''}>${esc(h)}</option>`).join('')}<option value="+" ${hv === '+' ? 'selected' : ''}>+ New head…</option></select>
+      ${hv === '+' ? `<input id="pe_nh" maxlength="60" placeholder="Name of the new head" value="${esc(P.nh || '')}" style="margin-top:8px" aria-label="Name of the new head">` : ''}
+      <label for="pe_s">Purpose · ఉద్దేశం</label><input id="pe_s" maxlength="60" value="${esc(P.s ?? x.sub)}">
+      <div id="pe_note" class="note" style="margin-top:6px">${peNote()}</div>
+      <div id="puerr" class="err"></div><button class="btn" data-act="pusave">${P.sure ? 'Join · కలపండి' : 'Save · సేవ్'}</button>
+      <p class="note">Change the name, or choose another head to move it there. If that head already has a purpose with the same name, the two join.</p>`}</div>
+    <div class="card"><h2>To whom · ఎవరికి <span class="te">${nm.length ? nm.length + ' name' + (nm.length > 1 ? 's' : '') : ''}</span></h2>
+      <p class="note" style="margin-top:0">When you choose “${esc(x.sub)}” in a payment, “To whom” shows these names. A new name you pay under it is added here by itself.</p>
+      ${nm.length ? `<div class="chips">${nm.map(n => `<span class="chipb" style="display:inline-flex;align-items:center;gap:4px">${esc(n.name)}<button data-act="pndel" data-id="${n.id}" aria-label="Take ${esc(n.name)} off this list" style="border:0;background:none;color:var(--red);font-size:15px;padding:0 4px;min-height:28px">✕</button></span>`).join('')}</div>` : '<p class="note">No names yet.</p>'}
+      <label for="pe_n">Add names · పేర్లు చేర్చండి</label><input id="pe_n" autocomplete="off" maxlength="600" enterkeyhint="done" placeholder="Type a name – or several with commas" value="${esc(P.q || '')}"><div id="pe_hits">${peHits()}</div>
+    </div></div>`; };
+const peAdd = async (list, t) => { const P = S.pe; if (!P || !list.length) return; if (t) t.disabled = true; let k = 0;
+  try { for (const n of list) { await rpc('prs_sub_name_add', {p_head: +P.id, p_name: n}); k++; } } catch (e) { toast(e.message); }
+  try { await loadLists(); } catch (e) {} P.q = ''; render(true); if (k) toast(k === 1 ? `Added ✓ ${list[0]}` : `${k} names added ✓`); const i = $('#pe_n'); if (i) i.focus(); };
+document.addEventListener('input', ev => { const el = ev.target; if (S.view !== 'purp' || !S.pe) return;
+  if (el.id === 'pe_n') { S.pe.q = el.value; const h = $('#pe_hits'); if (h) h.innerHTML = peHits(); }
+  if (el.id === 'pe_s' || el.id === 'pe_nh') { S.pe[el.id === 'pe_s' ? 's' : 'nh'] = el.value; S.pe.sure = null; const n = $('#pe_note'); if (n) n.innerHTML = peNote(); const b = $('[data-act="pusave"]'); if (b) b.textContent = 'Save · సేవ్'; } });
+document.addEventListener('change', ev => { if (ev.target.id === 'pe_h' && S.view === 'purp' && S.pe) { S.pe.h = ev.target.value; S.pe.s = ($('#pe_s') || {}).value ?? S.pe.s; S.pe.sure = null; render(true); if (S.pe.h === '+') { const i = $('#pe_nh'); if (i) i.focus(); } } });
+document.addEventListener('keydown', ev => { if (ev.key !== 'Enter' || ev.target.id !== 'pe_n' || !S.pe) return; ev.preventDefault();
+  const raw = ev.target.value; if (raw.includes(',')) return peAdd(raw.split(',').map(tidy).filter(Boolean)); if (tidy(raw)) peAdd([tidy(raw)]); });
 
 V.open = () => {
   const o = (S.L && S.L.opening) || {};
@@ -1467,6 +1516,7 @@ document.addEventListener('click', async ev => {
     case 'etok': { const T = S.et; S.et = null; S.sndAsk = null; if (T && T.fromDet && S.det) { go('det', true); return detLoad(S.det.id).catch(() => {}); } return afterSave(T ? T.after : {}); }
     case 'detsend': { const H = S.detH; if (!H) return; t.disabled = true; const rc = await blobsOf(H.files), g = H.gift; if (g) H.mobile = H.mobile || g.mobile || '';
       S.et = {e: H, rc, lang: g && ['te', 'ta', 'en'].includes(g.lang) ? g.lang : 'te', fromDet: true}; S.sndAsk = null; return go('etell'); }
+    case 'nameall': keepForm(); S.f.allN = true; return render(true);
     case 'namepick': { keepForm(); const n = S.L.names.find(x => x.id === d.id); S.f.nameId = n.id; S.f.nameTxt = n.name; S.f.nameQ = ''; return render(true); }
     case 'nameclr': keepForm(); S.f.nameId = null; S.f.nameTxt = ''; render(true); { const n = $('#fn'); if (n) n.focus(); } return;
     case 'addpurp': { keepForm(); const nm = (S.f.newPurp || '').trim(); if (nm.length < 2) return err('Write the purpose.'); t.disabled = true;
@@ -1536,6 +1586,19 @@ document.addEventListener('click', async ev => {
         return await afterSave(after); }
       catch (e) { err(e.message); t.disabled = false; } return; }
     case 'hadd': S.hAdd = d.h; render(true); { const i = $('#hsub'); if (i) i.focus(); } return;
+    case 'hren': S.hRen = S.hRen === d.h ? null : d.h; S.hRenV = null; S.hRenSure = null; render(true); { const i = $('#hrn'); if (i) { i.focus(); i.select(); } } return;
+    case 'hrengo': { const v = tidy($('#hrn').value); S.hRenV = v; if (!v) return toast('Write the new name.'); if (v === d.h) { S.hRen = null; return render(true); }
+      const other = outHeads().find(h => h !== d.h && h.toLowerCase() === v.toLowerCase()); if (other && S.hRenSure !== other) { S.hRenSure = other; return render(true); }
+      t.disabled = true; try { const r = await rpc('prs_head_edit', {p_head: d.h, p_new: v}); await loadLists(); S.hRen = null; S.hRenV = null; S.hRenSure = null; render(true);
+        toast(r.joined ? `Joined ✓ – ${d.h} is now under ${r.head}` : `Renamed ✓ – ${r.head}`); } catch (e) { toast(e.message); t.disabled = false; } return; }
+    case 'purp': S.pe = {id: +d.id}; go('purp'); return;
+    case 'pusave': { const T = peTarget(), er = $('#puerr'); if (!T) return; if (!T.changed) return toast('Nothing changed.'); if (!T.h || !T.s) { er.textContent = 'Write the head and the purpose.'; return; }
+      if (T.same && !S.pe.sure) { S.pe.sure = true; S.pe.s = $('#pe_s').value; return render(true); }
+      t.disabled = true; try { const r = await rpc('prs_sub_edit', {p_id: +T.x.id, p_head: T.h, p_sub: T.s}); await loadLists(); S.pe = {id: +r.id}; render(true);
+        toast(r.joined ? `Joined ✓ – now ${r.head} › ${r.sub}` : `Saved ✓ – ${r.head} › ${r.sub}`); } catch (e) { er.textContent = e.message; t.disabled = false; } return; }
+    case 'pnpick': return peAdd([d.n], t);
+    case 'pnmany': return peAdd((S.pe.q || '').split(',').map(tidy).filter(Boolean), t);
+    case 'pndel': { t.disabled = true; try { await rpc('prs_sub_name_del', {p_head: +S.pe.id, p_name: d.id}); await loadLists(); render(true); toast('Taken off the list'); } catch (e) { toast(e.message); t.disabled = false; } return; }
     case 'hsubgo': { const s = ($('#hsub').value || '').trim(); if (!s) return toast('Write the purpose.'); t.disabled = true;
       try { await rpc('prs_head_add', {p_kind: 'out', p_head: d.h, p_sub: s}); await loadLists(); S.hAdd = null; render(true); toast('Purpose added ✓'); } catch (e) { toast(e.message); t.disabled = false; } return; }
     case 'hnew': { const h = ($('#nh').value || '').trim(), s = ($('#nhs').value || '').trim(); if (!h || !s) return err('Write the head and its first purpose.', '#herr'); t.disabled = true;
