@@ -618,6 +618,7 @@ V.hshops = () => { const R = S.hs, own = hsOwner();
   return bar('Shops & dues', 'దుకాణాలు, బాకీలు', hsBack()) + `<div class="pad">
     <div class="sum" style="grid-template-columns:repeat(3,1fr)"><div><b style="color:${due > 0 ? 'var(--red)' : 'inherit'}">${rsm(due)}</b><span>To pay · బాకీ</span></div><div><b>${rsm(R.today_bills)}</b><span>Bought today · ఈరోజు</span></div><div><b>${rsm(R.month_bills)}</b><span>This month · ఈ నెల</span></div></div>
     <div class="two"><button class="btn gold" data-go="hbuy" style="margin-top:0">🧾 Add purchase<br><small>కొనుగోలు</small></button><button class="btn ghost" data-act="hsnew" style="margin-top:0">＋ Add shop<br><small>దుకాణం చేర్చండి</small></button></div>
+    <button class="btn ghost" data-act="hbills" style="margin-top:8px">📋 All purchases · అన్ని కొనుగోళ్లు <small style="display:block;font-weight:500;font-size:12.5px">Date · Shop · For · Amount · Remarks · Bill no.</small></button>
     ${wait.length ? `<div class="card" style="border:2px solid #e0a800!important"><h2>⏳ Opening balance – ${own ? 'waiting for your OK' : 'waiting for Sir’s OK'}</h2>${wait.map(s => `<div style="border-top:1px solid #eee;padding:8px 0">
         <b>${esc(s.name)}</b> · ${rsm(s.opening)} <span class="note">as on ${esc(dmyT(s.opening_day))}</span>
         ${s.opening_note ? `<p class="err" style="margin:4px 0 0">Sent back: ${esc(s.opening_note)}${own ? '' : ' – open the shop › Edit to correct it.'}</p>` : ''}
@@ -631,7 +632,7 @@ V.hshops = () => { const R = S.hs, own = hsOwner();
 V.hsform = () => { const F = S.hsf || {}, back = S.hsfBack || 'hshops', own = hsOwner();
   return bar(F.id ? 'Edit shop' : 'Add shop', F.id ? 'దుకాణం మార్చండి' : 'దుకాణం చేర్చండి', back) + `<div class="pad"><div class="card">
     <label for="hs_n">Shop name · దుకాణం పేరు</label><input id="hs_n" maxlength="80" value="${esc(F.name || '')}" placeholder="e.g. Sri Lakshmi Kirana">
-    <label for="hs_k">Sells · ఏమి అమ్ముతారు</label><select id="hs_k">${Object.keys(SHOP_KIND).map(k => `<option value="${k}" ${(F.kind || 'provisions') === k ? 'selected' : ''}>${SHOP_KIND[k][0]} · ${SHOP_KIND[k][1]}</option>`).join('')}</select>
+    <label for="hs_k">Sells · ఏమి అమ్ముతారు</label><select id="hs_k">${F.kind ? '' : '<option value="">Choose · ఎంచుకోండి</option>'}${Object.keys(SHOP_KIND).map(k => `<option value="${k}" ${F.kind === k ? 'selected' : ''}>${SHOP_KIND[k][0]} · ${SHOP_KIND[k][1]}</option>`).join('')}</select>
     <label for="hs_m">Mobile (for the WhatsApp message) · మొబైల్</label><input id="hs_m" inputmode="numeric" maxlength="14" value="${esc(F.mobile || '')}" placeholder="10 digits">
     <label for="hs_note">Note (optional) · గమనిక</label><input id="hs_note" maxlength="200" value="${esc(F.note || '')}" placeholder="e.g. near the bus stand, owner Ramesh">
     <div style="border-top:1px solid #eee;margin-top:14px;padding-top:4px"><label for="hs_o">Opening balance – what we owe them (₹) · పాత బాకీ</label><input id="hs_o" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(F.opening != null ? String(+F.opening) : '')}" placeholder="0 if nothing is due">
@@ -640,31 +641,75 @@ V.hsform = () => { const F = S.hsf || {}, back = S.hsfBack || 'hshops', own = hs
     <div id="formerr" class="err"></div>
     <button class="btn big" data-act="hssave">Save · సేవ్</button></div></div>`; };
 
-V.hbuy = () => { const F = S.hb || {}, R = S.hs, L = R ? R.shops.filter(s => s.active) : [];
+// Add purchase (Prem 23 Dec 9:08 am): Date · Shop · For · Amount · Remarks · Bill no. – the amount as the total bill, or item by item
+const VEG = [['Tomato', 'టమాట'], ['Onion', 'ఉల్లిపాయ'], ['Potato', 'బంగాళాదుంప'], ['Brinjal', 'వంకాయ'], ['Ladies finger', 'బెండకాయ'], ['Beans', 'బీన్స్'], ['Carrot', 'క్యారెట్'], ['Cabbage', 'క్యాబేజీ'],
+  ['Cauliflower', 'కాలీఫ్లవర్'], ['Green chilli', 'పచ్చిమిర్చి'], ['Coriander', 'కొత్తిమీర'], ['Curry leaves', 'కరివేపాకు'], ['Ginger', 'అల్లం'], ['Garlic', 'వెల్లుల్లి'], ['Drumstick', 'మునగకాయ'],
+  ['Bottle gourd', 'సొరకాయ'], ['Ridge gourd', 'బీరకాయ'], ['Bitter gourd', 'కాకరకాయ'], ['Cucumber', 'దోసకాయ'], ['Tindora', 'దొండకాయ'], ['Pumpkin', 'గుమ్మడికాయ'], ['Raw banana', 'అరటికాయ'],
+  ['Beetroot', 'బీట్‌రూట్'], ['Radish', 'ముల్లంగి'], ['Capsicum', 'క్యాప్సికం'], ['Lemon', 'నిమ్మకాయ'], ['Greens', 'ఆకుకూరలు'], ['Mint', 'పుదీనా']];
+const UNITS = ['kg', 'g', 'no.', 'bunch', 'dozen', 'litre', 'packet', 'bag'];
+const hbShop = F => ((S.hs && S.hs.shops) || []).find(x => x.id === F.shop) || null;
+const hbMode = F => F.mode || (!(+F.amount > 0) && hbShop(F) && hbShop(F).kind === 'vegetables' ? 'items' : 'total');   // a vegetables shop starts item by item (not when a total is typed already)
+const hbSum = F => Math.round((F.items || []).reduce((a, x) => a + (+x.amount || 0), 0) * 100) / 100;
+const hbTot = F => { const L = (F.items || []).filter(x => (x.item || '').trim() || +x.amount); return `${L.length} item${L.length === 1 ? '' : 's'} · Total · మొత్తం <b style="font-size:20px">${rsm(hbSum(F))}</b>`; };
+V.hbuy = () => { const F = S.hb || {}, R = S.hs, L = R ? R.shops.filter(s => s.active) : [], mode = hbMode(F), sh = hbShop(F);
   const lb = 'display:block;text-align:center;cursor:pointer;margin:0';
+  if (mode === 'items' && !(F.items || []).length) F.items = [{item: '', qty: '', unit: 'kg', amount: ''}];
   return bar('Add purchase', 'కొనుగోలు – బిల్లు', S.hbBack || 'hshops') + `<div class="pad">
     ${S.hbOk ? `<div class="card" style="border:2px solid #1faa59!important"><b>✓ Saved · సేవ్ అయింది</b> – ${esc(S.hbOk.name)} · ${rsm(S.hbOk.amount)} · ${esc(dmyT(S.hbOk.day))}<button class="btn ghost" data-act="hsopen" data-id="${S.hbOk.shop}">Open ${esc(S.hbOk.name)}</button></div>` : ''}
     <div class="card">
-    <label for="hb_s">Shop · దుకాణం</label>${!R ? '<p class="note">Loading the shops…</p>' : `<select id="hb_s"><option value="">Choose the shop · ఎంచుకోండి</option>${L.map(s => `<option value="${s.id}" ${F.shop === s.id ? 'selected' : ''}>${esc(s.name)} · ${esc(hsKindT(s.kind))}</option>`).join('')}</select>`}
+    <label for="hb_d" style="margin-top:0">1 · Date · తేదీ</label><input id="hb_d" type="date" max="${todayISO()}" value="${esc(F.day || todayISO())}">
+    <label for="hb_s">2 · Shop name · దుకాణం</label>${!R ? '<p class="note">Loading the shops…</p>' : `<select id="hb_s"><option value="">Choose the shop · ఎంచుకోండి</option>${L.map(s => `<option value="${s.id}" ${F.shop === s.id ? 'selected' : ''}>${esc(s.name)} – ${esc(hsKindT(s.kind))}</option>`).join('')}</select>`}
     <button class="lnkb" data-act="hsnew" data-from="hbuy" style="margin-top:4px">＋ New shop · కొత్త దుకాణం</button>
-    <div class="two"><div><label for="hb_d">Date · తేదీ</label><input id="hb_d" type="date" max="${todayISO()}" value="${esc(F.day || todayISO())}"></div>
-      <div><label for="hb_a">Bill amount (₹) · మొత్తం</label><input id="hb_a" type="number" inputmode="decimal" min="1" step="0.01" value="${esc(F.amount || '')}"></div></div>
-    <label for="hb_dp">For · దేనికి</label><select id="hb_dp">${Object.keys(DEPT).map(k => `<option value="${k}" ${(F.dept || 'kitchen') === k ? 'selected' : ''}>${DEPT[k][0]} · ${DEPT[k][1]}</option>`).join('')}</select>
-    <label for="hb_no">Bill no. (optional) · బిల్లు నంబర్</label><input id="hb_no" maxlength="40" value="${esc(F.bill_no || '')}">
+    <label for="hb_dp">3 · For · దేనికి</label><select id="hb_dp">${Object.keys(DEPT).map(k => `<option value="${k}" ${(F.dept || 'kitchen') === k ? 'selected' : ''}>${DEPT[k][0]} · ${DEPT[k][1]}</option>`).join('')}</select>
+    <label>4 · Amount · మొత్తం</label>
+    <div class="seg" style="margin:0 0 8px">${[['total', 'Total bill · మొత్తం బిల్లు'], ['items', 'Item by item · ఒక్కొక్కటి']].map(([k, n]) => `<button data-act="hbmode" data-v="${k}" class="${mode === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+    ${mode === 'total' ? `<input id="hb_a" type="number" inputmode="decimal" min="1" step="0.01" value="${esc(F.amount || '')}" placeholder="Bill amount (₹)" aria-label="Bill amount">`
+      : `<div id="hbitems">${(F.items || []).map((x, i) => `<div style="border:1px solid #e6d3a3;border-radius:12px;padding:8px;margin:0 0 8px;background:#fff">
+          <div style="display:grid;grid-template-columns:26px 1fr 30px;gap:6px;align-items:center;margin:0 0 6px"><b style="color:#777;text-align:center">${i + 1}</b>
+          <input class="hbi" data-i="${i}" data-k="item" list="hbveg" value="${esc(x.item || '')}" placeholder="Item name · పేరు" aria-label="Item ${i + 1}" style="padding:10px 8px;margin:0">
+          <button data-act="hbirm" data-i="${i}" aria-label="Take out item ${i + 1}" style="border:0;background:none;color:var(--red);font-size:18px;padding:0">✕</button></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:6px;padding-left:32px">
+          <input class="hbi" data-i="${i}" data-k="qty" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(x.qty || '')}" placeholder="Qty · ఎంత" aria-label="Quantity" style="padding:10px 8px;margin:0">
+          <select class="hbi" data-i="${i}" data-k="unit" aria-label="Unit" style="padding:10px 6px;margin:0">${UNITS.map(u => `<option ${(x.unit || 'kg') === u ? 'selected' : ''}>${u}</option>`).join('')}</select>
+          <input class="hbi" data-i="${i}" data-k="amount" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(x.amount || '')}" placeholder="₹ Amount" aria-label="Amount" style="padding:10px 8px;margin:0"></div></div>`).join('')}</div>
+        <datalist id="hbveg">${VEG.map(v => `<option value="${esc(v[0] + ' · ' + v[1])}">`).join('')}</datalist>
+        <button class="lnkb" data-act="hbiadd">＋ Add item · ఇంకొకటి</button>
+        ${sh && sh.kind === 'vegetables' ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px">${VEG.map(v => `<button class="chipb" data-act="hbveg" data-v="${esc(v[0] + ' · ' + v[1])}" style="border:1.5px solid #e2ae3f;background:#fff;border-radius:16px;padding:5px 10px;font:inherit;font-size:13px">${esc(v[0])} <small style="color:#777">${esc(v[1])}</small></button>`).join('')}</div>` : ''}
+        <div id="hbtot" style="background:#e8f3ec;border:1.5px solid #9cc9ad;border-radius:12px;padding:10px 12px;margin-top:8px">${hbTot(F)}</div>`}
+    <label for="hb_note">5 · Remarks · గమనిక ${(F.files || []).length ? '(optional)' : '<span class="te">– write why, if there is no bill</span>'}</label><input id="hb_note" maxlength="300" value="${esc(F.note || '')}" placeholder="${mode === 'items' ? 'e.g. for Christmas lunch' : 'e.g. Rice 25 kg, dal 5 kg'}">
+    <label for="hb_no">6 · Bill no. (optional) · బిల్లు నంబర్</label><input id="hb_no" maxlength="40" value="${esc(F.bill_no || '')}">
     <label>Bill photo · బిల్లు ఫోటో</label>
     ${(F.files || []).length ? `<div class="srcg">${F.files.map((f, i) => `<span><img src="${f.url}" alt="Bill"><button data-act="hbrm" data-i="${i}" aria-label="Take it out">✕</button></span>`).join('')}</div>` : ''}
     <div class="two" style="margin-top:6px"><label class="btn ghost" style="${lb}">📷 Camera<br><small>కెమెరా</small><input class="hbin" type="file" accept="image/*" capture="environment" style="display:none"></label><label class="btn ghost" style="${lb}">🖼️ Gallery<br><small>గ్యాలరీ</small><input class="hbin" type="file" accept="image/*" multiple style="display:none"></label></div>
-    <label for="hb_note">Note · గమనిక ${(F.files || []).length ? '(optional)' : '<span class="te">– write why, if there is no bill</span>'}</label><input id="hb_note" maxlength="300" value="${esc(F.note || '')}" placeholder="e.g. Rice 25 kg, dal 5 kg">
     <div id="formerr" class="err"></div>
     <button class="btn big" data-act="hbsave">Save purchase · సేవ్</button></div></div>`; };
 const hbKeep = () => { const F = S.hb; if (!F) return; const g = id => { const e = document.getElementById(id); return e ? e.value : undefined; };
-  [['hb_s', 'shop'], ['hb_d', 'day'], ['hb_a', 'amount'], ['hb_dp', 'dept'], ['hb_no', 'bill_no'], ['hb_note', 'note']].forEach(([id, k]) => { const v = g(id); if (v !== undefined) F[k] = v; }); };
+  [['hb_s', 'shop'], ['hb_d', 'day'], ['hb_a', 'amount'], ['hb_dp', 'dept'], ['hb_no', 'bill_no'], ['hb_note', 'note']].forEach(([id, k]) => { const v = g(id); if (v !== undefined) F[k] = v; });
+  document.querySelectorAll('.hbi').forEach(e => { const it = (F.items || [])[+e.dataset.i]; if (it) it[e.dataset.k] = e.value; }); };
 
-const hsBillLine = (R, b) => `<div style="display:flex;gap:8px;align-items:flex-start;padding:6px 0 0">
-    <div style="flex:1"><b>${rsm(b.amount)}</b>${b.bill_no ? ' · bill ' + esc(b.bill_no) : ''} · ${esc((DEPT[b.dept] || [b.dept || ''])[0])}${+b.paid > 0 && +b.paid < +b.amount ? ` · <span class="note">paid ${rsm(b.paid)}</span>` : ''}
-      <small style="display:block;color:var(--mute,#777)">${b.note ? esc(b.note) + ' · ' : ''}by ${esc(b.by || '')}</small>
-      ${(b.photos || []).length ? `<div style="display:flex;gap:6px;margin-top:4px">${b.photos.map(p => `<button class="hbph" data-act="hbview" data-p="${esc(p)}" style="padding:0;border:1px solid #ddd;border-radius:8px;width:56px;height:56px;overflow:hidden;background:#f4f4f4"><img data-hbimg="${esc(p)}" alt="Bill" style="width:100%;height:100%;object-fit:cover"></button>`).join('')}</div>` : ''}</div>
-    ${+b.paid === 0 && (R.owner || b.mine_today) ? `<button class="lnkb" data-act="hcx" data-k="bill" data-id="${b.id}">Cancel</button>` : ''}</div>`;
+// one purchase, always in this order (Prem 23 Dec 9:08 am): Date · Shop · For · Amount · Remarks · Bill no. (+ the items, the photos)
+const hbItems = b => (b.items || []).length ? `<table style="width:100%;border-collapse:collapse;font-size:13.5px;margin:4px 0 2px">${b.items.map(x => `<tr><td style="padding:2px 0">${esc(x.item)}</td><td style="padding:2px 6px;text-align:right;color:#666;white-space:nowrap">${x.qty != null ? esc(String(+x.qty)) + ' ' + esc(x.unit || '') : ''}</td><td style="padding:2px 0;text-align:right;white-space:nowrap">${rsm(x.amount)}</td></tr>`).join('')}</table>` : '';
+const hbKV = (k, v, bold) => v ? `<div style="display:flex;gap:10px;padding:3px 0"><span style="flex:none;width:104px;color:#777;font-size:13px">${k}</span><span style="flex:1;${bold ? 'font-weight:800;font-size:16px' : ''}">${v}</span></div>` : '';
+const hbBlock = (b, withShop) => `${hbKV('Date · తేదీ', esc(dmyT(b.day)))}${withShop ? hbKV('Shop · దుకాణం', `<b>${esc(b.shop)}</b> <small style="color:#777">${esc(hsKindT(b.kind))}</small>`) : ''}${hbKV('For · దేనికి', esc((DEPT[b.dept] || [b.dept || ''])[0]))}
+  ${hbKV('Amount · మొత్తం', rsm(b.amount) + ((b.items || []).length ? ` <small style="color:#777;font-weight:400">· ${b.items.length} items</small>` : ''), true)}${(b.items || []).length ? `<div style="margin-left:96px">${hbItems(b)}</div>` : ''}
+  ${hbKV('Remarks · గమనిక', b.note ? esc(b.note) : '<span style="color:#aaa">–</span>')}${hbKV('Bill no. · నంబర్', b.bill_no ? esc(b.bill_no) : '<span style="color:#aaa">–</span>')}
+  ${(b.photos || []).length ? `<div style="display:flex;gap:6px;margin:4px 0 0 96px">${b.photos.map(p => `<button class="hbph" data-act="hbview" data-p="${esc(p)}" style="padding:0;border:1px solid #ddd;border-radius:8px;width:56px;height:56px;overflow:hidden;background:#f4f4f4"><img data-hbimg="${esc(p)}" alt="Bill" style="width:100%;height:100%;object-fit:cover"></button>`).join('')}</div>` : ''}`;
+const hsBillLine = (R, b) => `<div style="background:#fff;border:1px solid #eee;border-radius:12px;padding:8px 10px;margin:8px 0 0">
+    ${hbBlock(Object.assign({day: b.day}, b), false)}
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><small style="color:var(--mute,#777)">by ${esc(b.by || '')}${+b.paid > 0 && +b.paid < +b.amount ? ` · paid ${rsm(b.paid)}` : ''}</small>
+    ${+b.paid === 0 && (R.owner || b.mine_today) ? `<button class="lnkb" data-act="hcx" data-k="bill" data-id="${b.id}">Cancel</button>` : ''}</div></div>`;
+// all purchases of the Home: newest first, this month / last month
+V.hbills = () => { const P = S.hbl, mon = S.hblM || 0;
+  const head = bar('Purchases', 'కొనుగోళ్లు – అన్నీ', 'hshops') + `<div class="pad"><div class="seg">${[[0, 'This month'], [1, 'Last month'], [2, 'Last 3 months']].map(([k, n]) => `<button data-act="hblm" data-v="${k}" class="${mon === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  if (!P) return head + '<div class="card note">Loading… · లోడ్ అవుతోంది…</div></div>';
+  const tot = P.bills.reduce((a, b) => a + +b.amount, 0), by = {}; P.bills.forEach(b => { const k = (DEPT[b.dept] || [b.dept || 'Other'])[0]; by[k] = (by[k] || 0) + +b.amount; });
+  return head + `<div class="sum" style="grid-template-columns:repeat(2,1fr)"><div><b>${rsm(tot)}</b><span>${P.bills.length} purchases</span></div><div><b>${esc(dmyT(P.from))}</b><span>to ${esc(dmyT(P.to))}</span></div></div>
+    ${Object.keys(by).length > 1 ? `<div class="card" style="padding:8px 12px">${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><b>${rsm(v)}</b></div>`).join('')}</div>` : ''}
+    ${P.bills.map(b => `<div class="card" style="padding:8px 12px">${hbBlock(b, true)}<small style="display:block;color:#888;margin-top:2px">by ${esc(b.by || '')}</small></div>`).join('') || '<div class="card note">No purchases in these days.</div>'}</div>`; };
+async function hblLoad() { const m = S.hblM || 0, t = new Date(todayISO() + 'T00:00:00Z'), f = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() - (m === 2 ? 2 : m), 1));
+  const to = m === 1 ? new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), 0)) : t, iso = d => d.toISOString().slice(0, 10);
+  S.hbl = await rpc('home_bills_list', {p_place: PLACE, p_from: iso(f), p_to: iso(to)}).catch(e => { toast(e.message); return {from: iso(f), to: iso(to), bills: []}; }); if (S.view === 'hbills') render(true); }
+
 const hsPayLine = (R, p) => `<div style="border-top:1px solid #eee;padding:8px 0;${p.cancelled ? 'opacity:.55' : ''}">
     <div style="display:flex;justify-content:space-between;gap:8px"><b>${p.cancelled ? '<s>' : ''}${rsm(p.amount)}${p.cancelled ? '</s>' : ''} · ${esc(HOW3[p.how] || p.how)}</b><span class="note">${esc(dmyT(p.day))}</span></div>
     <small style="display:block;color:var(--mute,#777)">${p.lines.map(l => (l.k === 'opening' ? 'Opening' : esc(shortDay(l.day))) + ' ' + rsm(l.a)).join(' · ')}${p.ref ? ' · ref ' + esc(p.ref) : ''}${p.cancelled ? ' · cancelled: ' + esc(p.cancel_reason || '') : ''}</small>
@@ -3345,7 +3390,7 @@ window.addEventListener('popstate', () => { if (S.dview) { S.dview = null; retur
   if (S.view === 'pday' && S.me) { S.view = 'home'; render(); loadMe().then(() => S.view === 'home' && render(true)).catch(() => {}); return; }
   if (S.me && ['hsick', 'hgirls', 'hgirl', 'hep', 'hnew', 'hcheck', 'hcks', 'hclinic', 'hcnew', 'hmeds'].includes(S.view)) { stopCam(); const t = {hmeds: S.mdBack || 'home', hclinic: S.cnBack || 'home', hcnew: S.cnNewBack || 'hclinic', hcheck: S.ckBack || 'home', hcks: 'hcheck', hsick: 'home', hgirls: S.hhGirlsBack || 'hsick', hgirl: S.hhGirlBack || 'hgirls', hep: S.hhEpBack || 'hsick', hnew: S.hhNewBack || 'hsick'}[S.view];
     if (t === 'home' || t === 'office') { S.view = t; render(); loadMe().then(() => S.view === t && render(true)).catch(() => {}); } else hOpen(t, true); return; }
-  if (S.me && ['hshops', 'hshop', 'hpay', 'hpaid', 'hbuy', 'hsform'].includes(S.view)) { const t = {hshop: 'hshops', hpay: 'hshop', hpaid: 'hshop', hsform: S.hsfBack || 'hshops', hbuy: S.hbBack || 'hshops', hshops: hsBack()}[S.view];
+  if (S.me && ['hshops', 'hshop', 'hpay', 'hpaid', 'hbuy', 'hsform', 'hbills'].includes(S.view)) { const t = {hshop: 'hshops', hpay: 'hshop', hpaid: 'hshop', hsform: S.hsfBack || 'hshops', hbuy: S.hbBack || 'hshops', hshops: hsBack(), hbills: 'hshops'}[S.view];
     S.view = t; render(); if (['hshops', 'hshop'].includes(t)) hsGo(t, true); else if (t === 'home' || t === 'office') loadMe().then(() => S.view === t && render(true)).catch(() => {}); return; }
   if (S.me && S.view === 'msheet') { S.view = 'marks'; render(); loadBoard().then(() => S.view === 'marks' && render(true)).catch(() => {}); return; }
   if (S.me && S.view === 'schi') { S.view = 'schl'; S.docF = null; render(); loadSch().then(() => S.view === 'schl' && render(true)).catch(() => {}); return; }
@@ -3355,7 +3400,14 @@ function wire() {
     for (const f of fs) { if (S.hb.files.length >= 6) { toast('At most 6 photos.'); break; } try { const r = await docShrink(f); S.hb.files.push({blob: r.blob, url: URL.createObjectURL(r.blob)}); } catch (e) { toast('Could not read the photo. Please take it again.'); } }
     toast('Bill photo added ✓'); render(true); }; });
   document.querySelectorAll('img[data-hbimg]').forEach(async im => { if (im.dataset.ld) return; im.dataset.ld = 1; const u = await photoUrl(im.dataset.hbimg, 'home-bills').catch(() => null); if (u) im.src = u; });
-  ['hb_s', 'hb_dp'].forEach(id => { const e = document.getElementById(id); if (e) e.onchange = () => hbKeep(); });
+  { const e = document.getElementById('hb_dp'); if (e) e.onchange = () => hbKeep(); }
+  { const e = document.getElementById('hb_s'); if (e) e.onchange = () => { hbKeep(); render(true); }; }
+  document.querySelectorAll('.hbi').forEach(e => { e.oninput = () => { const F = S.hb, it = F && (F.items || [])[+e.dataset.i]; if (!it) return; it[e.dataset.k] = e.value; const t = document.getElementById('hbtot'); if (t) t.innerHTML = hbTot(F); };
+    if (e.tagName === 'SELECT') e.onchange = e.oninput; });
+  { const n = document.getElementById('hs_n'), k = document.getElementById('hs_k'); if (n && k && !(S.hsf && S.hsf.id)) { n.oninput = () => { if (k.dataset.touched) return;
+      const v = n.value.toLowerCase(), g = [[/veg|కూర|kura|koora|sabji|sabzi/, 'vegetables'], [/milk|dairy|పాల/, 'milk'], [/chicken|meat|mutton|egg|fish|మాంస|గుడ్/, 'meat'], [/medic|pharma|drug|మందు/, 'medical'],
+        [/stationer|book|xerox/, 'stationery'], [/cloth|textile|garment|dress|బట్ట/, 'clothes'], [/hardware|electric|paint|plumb/, 'hardware'], [/gas|lpg/, 'gas'], [/kirana|provision|store|mart|traders|general|కిరాణ/, 'provisions']].find(([re]) => re.test(v));
+      if (g) k.value = g[1]; }; k.onchange = () => { k.dataset.touched = '1'; }; } }
   document.querySelectorAll('input.wkin').forEach(i => { i.onchange = async () => { const fs = [...(i.files || [])]; i.value = ''; if (!fs.length || !S.wkF) return; wkKeep(); const w = (S.myWorks || []).find(x => x.id === S.wkId) || {};
     for (const f of fs) { if (S.wkF.list.length + (w.files || []).length >= 12) { toast('At most 12 photos.'); break; } try { const r = await docShrink(f); S.wkF.list.push({k: i.dataset.k, blob: r.blob, url: URL.createObjectURL(r.blob)}); } catch (e) { toast('Could not read the photo. Please choose it again.'); } }
     toast(i.dataset.k === 'bill' ? 'Bill added ✓' : 'Photo added ✓'); render(true); }; });
@@ -3695,6 +3747,7 @@ document.addEventListener('click', async ev => {
     case 'hsnew': hbKeep(); S.hsf = {}; S.hsfBack = d.from || (S.view === 'hbuy' ? 'hbuy' : 'hshops'); return hsGo('hsform');
     case 'hsedit': { const R = S.hsp; if (!R) return; S.hsf = {...R}; S.hsfBack = 'hshop'; return hsGo('hsform'); }
     case 'hssave': { const F = S.hsf || {}, g = id => (document.getElementById(id) || {}).value || '';
+      if (!g('hs_k')) return err('Choose what the shop sells (Vegetables, Provisions, Milk…).', '#formerr');
       t.disabled = true;
       try { const id = await rpc('home_shop_save', {p_place: PLACE, p_id: F.id || null, p_name: g('hs_n'), p_mobile: g('hs_m'), p_kind: g('hs_k'), p_note: g('hs_note'), p_opening: g('hs_o') === '' ? 0 : +g('hs_o'), p_opening_day: g('hs_o') && +g('hs_o') > 0 ? g('hs_d') : null});
         toast('Shop saved ✓'); S.hs = await rpc('home_shops_list', {p_place: PLACE}).catch(() => S.hs);
@@ -3706,12 +3759,23 @@ document.addEventListener('click', async ev => {
       try { await rpc('home_shop_opening_ok', {p_id: d.id, p_ok: ok, p_note: note}); toast(ok ? 'Opening balance OK ✓' : 'Sent back'); S.hsBk = null; return hsGo('hshops', true); } catch (e) { t.disabled = false; toast(e.message); } return; }
     case 'hsbk': S.hsBk = d.id || null; return render(true);
     case 'hbrm': hbKeep(); S.hb.files.splice(+d.i, 1); return render(true);
-    case 'hbsave': { hbKeep(); const F = S.hb; if (!F.shop) return err('Choose the shop.', '#formerr'); if (!(+F.amount > 0)) return err('Enter the bill amount.', '#formerr');
+    case 'hbmode': hbKeep(); S.hb.mode = d.v; if (d.v === 'items' && !(S.hb.items || []).length && +S.hb.amount > 0) S.hb.items = []; return render(true);
+    case 'hbiadd': hbKeep(); S.hb.items = [...(S.hb.items || []), {item: '', qty: '', unit: 'kg', amount: ''}]; render(true); { const L = document.querySelectorAll('.hbi[data-k="item"]'); if (L.length) L[L.length - 1].focus(); } return;
+    case 'hbirm': hbKeep(); S.hb.items.splice(+d.i, 1); return render(true);
+    case 'hbveg': { hbKeep(); const L = S.hb.items || (S.hb.items = []); const empty = L.find(x => !(x.item || '').trim()); if (empty) empty.item = d.v; else L.push({item: d.v, qty: '', unit: 'kg', amount: ''}); render(true);
+      const i = L.findIndex(x => x.item === d.v), q = document.querySelector(`.hbi[data-i="${i}"][data-k="qty"]`); if (q) q.focus(); return; }
+    case 'hbills': S.hbl = null; go('hbills'); return hblLoad();
+    case 'hblm': S.hblM = +d.v; S.hbl = null; render(true); return hblLoad();
+    case 'hbsave': { hbKeep(); const F = S.hb; if (!F.shop) return err('Choose the shop.', '#formerr');
+      const md = hbMode(F), IT = md === 'items' ? (F.items || []).filter(x => (x.item || '').trim() || +x.amount) : null;
+      if (md === 'items') { if (!IT.length) return err('Write the items – or tap “Total bill”.', '#formerr'); const bad = IT.find(x => !(x.item || '').trim() || !(+x.amount > 0)); if (bad) return err(`${(bad.item || '').trim() || 'An item'}: write the item and its amount.`, '#formerr'); F.amount = String(hbSum(F)); }
+      if (!(+F.amount > 0)) return err('Enter the bill amount.', '#formerr');
       if (!F.files.length && (F.note || '').trim().length < 3) return err('Add the bill photo – or write in Note why there is no bill.', '#formerr');
       t.disabled = true; t.textContent = 'Saving… · సేవ్ అవుతోంది…';
       try { const paths = [];
         for (const f of F.files) { if (!f.path) { f.path = `${session.uid}/${PLACE}/${F.day}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`; await upload(f.path, f.blob, 'home-bills'); } paths.push(f.path); }
-        await rpc('home_bill_add', {p_place: PLACE, p_shop: F.shop, p_day: F.day, p_amount: +F.amount, p_bill_no: F.bill_no || null, p_dept: F.dept || 'kitchen', p_note: F.note || null, p_photos: paths});
+        await rpc('home_bill_add2', {p_place: PLACE, p_shop: F.shop, p_day: F.day, p_amount: +F.amount, p_bill_no: F.bill_no || null, p_dept: F.dept || 'kitchen', p_note: F.note || null, p_photos: paths,
+          p_items: IT ? IT.map(x => ({item: x.item.trim(), qty: x.qty === '' ? null : String(+x.qty), unit: x.unit || null, amount: +x.amount})) : null});
         const sh = (S.hs && S.hs.shops.find(x => x.id === F.shop)) || {}; S.hbOk = {shop: F.shop, name: sh.name || '', amount: +F.amount, day: F.day};
         S.hb = {day: F.day, dept: F.dept, files: [], shop: ''}; toast('Purchase saved ✓');
         S.hs = await rpc('home_shops_list', {p_place: PLACE}).catch(() => S.hs); render(true); window.scrollTo(0, 0);
