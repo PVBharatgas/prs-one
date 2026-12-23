@@ -302,7 +302,7 @@ const CFG = HOME ? {name: 'PV Girls Home', tag: 'బాలికల గృహం
 const HOME_WORDS = [['School location & times', 'Home location & times'], ['పాఠశాల లొకేషన్, సమయాలు', 'హోమ్ లొకేషన్, సమయాలు'], ['School location', 'Home location'], ['school point', 'home point'],
   ['School on Google Maps', 'Home on Google Maps'], ['School time', 'Duty time'], ['set by the school', 'set by the main office'], ['PV Schools', 'PV Girls Home'],
   ['Head Master', 'In-charge'], ['ప్రధానోపాధ్యాయులు', 'ఇన్‌చార్జ్'], ['the HM', 'the in-charge'], ['The HM', 'The in-charge']];
-const LOCK_MIN = 15;
+const LOCK_MIN = 15; const lockMs = () => { let m = 15; try { m = +localStorage.getItem('pvbg_lock_min') || 15; } catch (e) {} return Math.min(Math.max(m, 1), 15) * 60000; };  // Prem 23 Dec: lock time chosen on this phone (PRs One › 🔒 Lock)
 const INCHARGE_ON = false; // Prem, 8 Dec: "teacher in charge while the HM is away" is hidden for now – set true to bring it back
 const PRS_URL = '../';
 
@@ -3602,7 +3602,7 @@ async function enter() {
 async function start() {
   if (S.viewing) exitView();
   const last = store.get('pvbg_active', 0);
-  if (session && Date.now() - last < LOCK_MIN * 60000) { try { return await enter(); } catch (e) { if (/staff/.test(e.message)) { toast(e.message); } session = null; store.del('pvbg_session'); } }
+  if (session && Date.now() - last < lockMs()) { try { return await enter(); } catch (e) { if (/staff/.test(e.message)) { toast(e.message); } session = null; store.del('pvbg_session'); } }
   if (session) { const p = store.get('pvbg_people', [])[0]; session = null; store.del('pvbg_session'); if (p) { S.form = {mobile: p.mobile}; return go('pin', true); } }
   go(store.get('pvbg_people', []).length ? 'pick' : 'mobile', true);
 }
@@ -4564,7 +4564,7 @@ document.addEventListener('click', async ev => {
   }
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && S.camStream) { stopCam(); if (['mark', 'gnew', 'gexitv', 'passnew', 'passone'].includes(S.view)) { if (S.gp) S.gp.live = false; render(true); } } });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && session && Date.now() - store.get('pvbg_active', 0) > LOCK_MIN * 60000 && S.view !== 'mark') start(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && session && Date.now() - store.get('pvbg_active', 0) > lockMs() && S.view !== 'mark') start(); });
 window.addEventListener('online', () => ['home'].includes(S.view) && render());
 window.addEventListener('offline', () => ['home'].includes(S.view) && render());
 

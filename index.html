@@ -127,7 +127,7 @@ img.shot{width:100%;max-height:60vh;object-fit:contain;border-radius:12px;backgr
    the same session, the same 15-minute lock and the same "who is using the app" list. */
 const SB = 'https://fxbbiftwuzvjwhtiaroa.supabase.co';
 const KEY = 'sb_publishable_tnODMV5rlcZYrTuYSqb0mg_J4DUVDeg';
-const LOCK_MIN = 15;
+const LOCK_MIN = 15; const lockMs = () => { let m = 15; try { m = +localStorage.getItem('pvbg_lock_min') || 15; } catch (e) {} return Math.min(Math.max(m, 1), 15) * 60000; };  // Prem 23 Dec: lock time chosen on this phone (PRs One › 🔒 Lock)
 const PVBG_URL = '../pvbg-app/';
 const SCHOOL_URL = './school/', HOME_URL = './home/', ACCOUNT_URL = './account/';
 
@@ -284,10 +284,17 @@ V.home = () => {
   return `${vaBar()}<div class="hero hw"><div class="hrow"><div class="hl"><img src="prs-192.png" alt=""></div>
       <div class="hn"><b>PRs <em>One</em></b><span class="tag">One Life – Many Ways</span></div>
       <div class="hg"><span>Welcome,</span><b style="--nf:${nf}">${esc(first)}!</b></div></div>
-    <div class="hfoot"><small>${esc(todayText())}</small>${S.va ? '' : '<button data-act="switch">Switch user</button>'}</div></div>${offline()}
-    <div class="pad">${swCard()}${myDay()}<div class="sec sec-green"><h3>${proj ? 'My Projects <span class="te">నా ప్రాజెక్టులు</span>' : 'My Departments <span class="te">నా విభాగాలు</span>'}</h3><div class="sgrid ${mine.length > 3 ? 'four' : ''}">${mine.join('')}</div></div>${later}
+    <div class="hfoot"><small>${esc(todayText())}</small>${S.va ? '' : '<button data-act="lockm" aria-expanded="' + (S.lk ? 'true' : 'false') + '">🔒 Lock</button><button data-act="switch">Switch user</button>'}</div></div>${offline()}
+    <div class="pad">${S.lk && !S.va ? lockCard() : ''}${swCard()}${myDay()}<div class="sec sec-green"><h3>${proj ? 'My Projects <span class="te">నా ప్రాజెక్టులు</span>' : 'My Departments <span class="te">నా విభాగాలు</span>'}</h3><div class="sgrid ${mine.length > 3 ? 'four' : ''}">${mine.join('')}</div></div>${later}
     <p class="note" style="text-align:center">Tap a tile to open it · తెరవడానికి నొక్కండి</p></div>`;
 };
+// 🔒 Lock (Prem 23 Dec 7:04 am): lock now, and how long the apps on this phone stay open without use
+const lockMin = () => Math.round(lockMs() / 60000);
+const lockCard = () => `<div class="card" style="border:2px solid var(--hd)"><h3 style="margin:0 0 4px">🔒 Lock · తాళం</h3>
+  <button class="btn" data-act="locknow" style="margin-top:8px">🔒 Lock now · ఇప్పుడే లాక్ చేయండి</button>
+  <p style="margin:14px 0 6px;font-weight:700">Ask for the PIN when not used for · ఇంతసేపు వాడకపోతే పిన్ అడగాలి</p>
+  <div style="display:flex;gap:8px">${[1, 5, 15].map(m => `<button data-act="lockmin" data-v="${m}" style="flex:1;min-height:48px;border-radius:12px;font:inherit;font-weight:700;border:1.5px solid var(--hd);background:${lockMin() === m ? 'var(--hd)' : '#fff'};color:${lockMin() === m ? '#fff' : 'var(--hd)'}">${m} min</button>`).join('')}</div>
+  <p class="note" style="margin:8px 0 0">For this phone: PRs One, PRs Account, PVBG, PV Schools, Girls Home and the department pages. Going to another app (PhonePe, WhatsApp) for longer than this asks for the PIN when you come back.</p></div>`;
 const vaBar = () => S.va ? `<div class="vabar"><span>👁 Viewing ${esc(S.va.name)}'s app – view only<small>This is what ${esc(S.va.name)} sees. Nothing can be saved here.</small></span><button data-act="vaexit">Exit</button></div>` : '';
 // Sir's home: under Medical Camps Team / Head Office, who is in today
 const attSub = k => { const c = S.ac && S.ac[k]; if (!c || !c.staff) return '';
@@ -659,7 +666,7 @@ async function loadCounts() {
 }
 async function start() {
   const last = store.get('pvbg_active', 0);
-  if (session && Date.now() - last < LOCK_MIN * 60000) { try { return await enter(); } catch (e) { session = null; store.del('pvbg_session'); } }
+  if (session && Date.now() - last < lockMs()) { try { return await enter(); } catch (e) { session = null; store.del('pvbg_session'); } }
   if (session) { const p = store.get('pvbg_people', [])[0]; session = null; store.del('pvbg_session'); if (p) { S.form = {mobile: p.mobile}; return go('pin', true); } }
   go(store.get('pvbg_people', []).length ? 'pick' : 'mobile', true);
 }
@@ -699,6 +706,9 @@ document.addEventListener('click', async ev => {
       try { await authCall('password', {email: `pvbharatgas+${S.form.mobile}@gmail.com`, password: 'pvbg' + p}); S.pinTyped = p; touch(); await enter(); }
       catch (e) { err(e.message); const pi = $('#pin'); if (pi) { pi.value = ''; pi.focus(); } try { navigator.vibrate && navigator.vibrate(200); } catch (x) {} }
       finally { t.disabled = false; } return; }
+    case 'lockm': S.lk = !S.lk; return render(true);
+    case 'lockmin': { try { localStorage.setItem('pvbg_lock_min', String(+d.v)); } catch (e) {} toast(`🔒 The PIN is asked after ${d.v} minute${d.v === '1' ? '' : 's'} without use`); return render(true); }
+    case 'locknow': S.lk = false; store.set('pvbg_active', 0); toast('🔒 Locked'); return start();
     case 'switch': { try { await fetch(`${SB}/auth/v1/logout`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + (session && session.access_token)}}); } catch (e) {}
       session = null; store.del('pvbg_session'); S.me = null; S.pinTyped = null; S.va = null; S.att0 = null; S.prj = []; return go('pick', true); }
     case 'vaexit': S.va = null; S.prj = []; S.att0 = null; try { history.replaceState(null, '', location.pathname); } catch (e) {} go('home', true); return loadCounts();
@@ -730,7 +740,7 @@ document.addEventListener('click', async ev => {
       catch (e) { t.disabled = false; fail(e.message); } return; }
   }
 });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (session && Date.now() - store.get('pvbg_active', 0) > LOCK_MIN * 60000) return start(); if (S.view === 'home' && isOwner() && !S.va) loadCounts();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (session && Date.now() - store.get('pvbg_active', 0) > lockMs()) return start(); if (S.view === 'home' && isOwner() && !S.va) loadCounts();
   if (S.view === 'home' && S.att0 && !S.va) Promise.all([rpc('my_att_today').then(a => { if (a && a.dept) S.att0 = a; }).catch(() => {}), loadMyWorks().catch(() => {})]).then(() => { if (S.view === 'home') render(true); }); });
 window.addEventListener('pageshow', e => { if (e.persisted && S.view === 'home' && isOwner()) loadCounts(); });
 window.addEventListener('online', () => S.view === 'home' && render());

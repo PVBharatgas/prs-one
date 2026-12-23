@@ -102,7 +102,7 @@ table.attm{width:100%;border-collapse:collapse;font-size:14px}.attm th,.attm td{
 /* ---------- settings: same site and same login as PRs One / PVBG ---------- */
 const SB = 'https://fxbbiftwuzvjwhtiaroa.supabase.co';
 const KEY = 'sb_publishable_tnODMV5rlcZYrTuYSqb0mg_J4DUVDeg';
-const LOCK_MIN = 15;
+const LOCK_MIN = 15; const lockMs = () => { let m = 15; try { m = +localStorage.getItem('pvbg_lock_min') || 15; } catch (e) {} return Math.min(Math.max(m, 1), 15) * 60000; };  // Prem 23 Dec: lock time chosen on this phone (PRs One › 🔒 Lock)
 const HOME = '../', ACCOUNT_URL = '../account/';
 const REPORTS_JS = '../lib/reports.js?v=6';
 
@@ -962,7 +962,7 @@ async function start() {
   if (!DEP) { S.view = 'bad'; return render(); }
   document.title = DEP.name + ' – PRs One';
   const last = store.get('pvbg_active', 0);
-  if (!session || Date.now() - last > LOCK_MIN * 60000) return lockOut();
+  if (!session || Date.now() - last > lockMs()) return lockOut();
   try { await token(); }
   catch (e) { return lockOut(); }
   try { await reload(); touch(); S.back = [];
@@ -979,7 +979,7 @@ async function start() {
       try { S.mine = await rpc('dept_my', {p_dept: DK}); touch(); S.back = []; S.view = 'mine'; return render(); } catch (e2) { S.view = 'no'; return render(); } }
     if (/log in/i.test(e.message)) return lockOut(); toast(e.message); }
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - store.get('pvbg_active', 0) > LOCK_MIN * 60000) lockOut(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - store.get('pvbg_active', 0) > lockMs()) lockOut(); });
 window.addEventListener('online', () => S.G && render(true));
 window.addEventListener('offline', () => S.G && render(true));
 start();

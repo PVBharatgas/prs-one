@@ -160,7 +160,7 @@ label.kp{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px;
 /* ---------- settings: same site and same login as PRs One / PVBG / Girls Home ---------- */
 const SB = 'https://fxbbiftwuzvjwhtiaroa.supabase.co';
 const KEY = 'sb_publishable_tnODMV5rlcZYrTuYSqb0mg_J4DUVDeg';
-const LOCK_MIN = 15;
+const LOCK_MIN = 15; const lockMs = () => { let m = 15; try { m = +localStorage.getItem('pvbg_lock_min') || 15; } catch (e) {} return Math.min(Math.max(m, 1), 15) * 60000; };  // Prem 23 Dec: lock time chosen on this phone (PRs One › 🔒 Lock)
 const Q = new URLSearchParams(location.search);
 const FROM_HOME = Q.get('from') === 'home';
 const OUT_URL = FROM_HOME ? '../home/' : '../', OUT_NAME = FROM_HOME ? 'Girls Home' : 'PRs One';
@@ -749,6 +749,8 @@ document.addEventListener('click', async ev => {
   } catch (e) { t.disabled = false; toast(e.message); }
 });
 
+// the lock (15 min, or the time chosen on this phone) also when coming back to the page
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && session && S.view !== 'login' && Date.now() - store.get('pvbg_active', 0) > lockMs()) { if (S.view === 'gpay') gpKeep(); location.reload(); } });
 // others' marks show here too: refresh the meeting list every 15 seconds
 setInterval(async () => { if (S.view !== 'meet' || !S.M || document.hidden || S.busy) return; S.busy = true;
   try { await loadMeet(S.mid); updMeet(); } catch (e) {} S.busy = false; }, 15000);
@@ -756,7 +758,7 @@ setInterval(async () => { if (S.view !== 'meet' || !S.M || document.hidden || S.
 /* ---------- start ---------- */
 (async () => {
   const last = store.get('pvbg_active', 0);
-  if (!session || Date.now() - last > LOCK_MIN * 60000) { S.view = 'login'; render(); return; }
+  if (!session || Date.now() - last > lockMs()) { S.view = 'login'; render(); return; }
   try {
     S.me = await rpc('sw_me');
     if (!role()) { S.view = 'none'; return render(); }

@@ -117,7 +117,7 @@ label.kp{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px;
 /* ---------- settings: same site and same login as PRs One / PVBG ---------- */
 const SB = 'https://fxbbiftwuzvjwhtiaroa.supabase.co';
 const KEY = 'sb_publishable_tnODMV5rlcZYrTuYSqb0mg_J4DUVDeg';
-const LOCK_MIN = 15;
+const LOCK_MIN = 15; const lockMs = () => { let m = 15; try { m = +localStorage.getItem('pvbg_lock_min') || 15; } catch (e) {} return Math.min(Math.max(m, 1), 15) * 60000; };  // Prem 23 Dec: lock time chosen on this phone (PRs One › 🔒 Lock)
 const HOME = '../';
 const REPORTS_JS = '../lib/reports.js?v=6';
 
@@ -240,14 +240,28 @@ const loading = () => '<div class="card note">Loading… · లోడ్ అవ�
 const pv = v => -num(v);
 const oweTxt = v => pv(v) < 0 ? ['You owe PVBG', rs(pv(v)), 'neg'] : pv(v) > 0 ? ['PVBG owes you', rs(pv(v), true), ''] : ['PVBG account', '₹0 – even', ''];
 
+/* Hide a head or a purpose (Prem 23 Dec 7:04 am): its payments read “Private” in the app and in the PDF / Excel
+   (date and amount stay, so the balances still add up). 🔒 Private in the Statement shows them in full, with their own download. */
+const privRows = () => ((S.L && S.L.out_heads) || []).filter(h => h.private);
+const privHit = x => { if (!x || x.kind === 'in' || !S.L) return null; const R = privRows(); if (!R.length) return null;
+  const r = x.head && x.sub ? R.find(h => h.head === x.head && h.sub === x.sub) : R.find(h => String(x.particulars || '').includes(h.head + ' › ' + h.sub)); if (!r) return null;
+  return {head: r.head, whole: !(S.L.out_heads || []).some(h => h.head === r.head && !h.private)}; };
+const isPriv = x => !!privHit(x);
+const privOpen = () => S.showPriv || (S.view === 'stmt' && S.stF === 'priv');
+const hidePriv = x => !privOpen() && isPriv(x);
+const privTxt = x => { const h = privHit(x); return h.whole ? 'Private payment · ప్రైవేట్' : h.head + ' · Private'; };
+const ptxt = x => hidePriv(x) ? privTxt(x) : x.particulars;
+const psub = x => hidePriv(x) ? '' : x.sub;
+const privBar = list => { const n = (list || []).filter(isPriv).length; if (!n) return '';
+  return `<div class="hint" style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 0 10px;box-sizing:border-box;max-width:100%"><span style="flex:1;min-width:0">🔒 ${n} private line${n > 1 ? 's' : ''} ${S.showPriv ? '<b>shown now</b> – also in the PDF / Excel' : 'show as “Private” – here and in the PDF / Excel'}</span><button class="lnkb" data-act="privshow" style="flex:none;white-space:nowrap;background:none;border:0;color:var(--hd);font:inherit;font-weight:700;padding:4px 0">${S.showPriv ? '🙈 Hide' : '👁 Show'}</button></div>`; };
 const lineRow = (x, bal) => {
   const isBg = x.src === 'bg', isApp = x.src === 'app', pair = x.kind === 'pair', amt = pair ? `<span class="zero">${rs(x.in)}</span><small>in & out</small>`
     : num(x.in) ? `<span class="pl">${rs(x.in, 1)}</span>` : `<span class="mi">${rs(-num(x.out || x.amount))}</span>`;
-  const how = x.how ? HOW[x.how] : '';
-  const sub = [isBg ? null : how, x.sub].filter(Boolean).join(' · ');
-  return `<button class="ln ${x.cancelled ? 'x' : ''}" ${isBg ? `data-act="bginfo" data-id="${esc(x.id)}"` : isApp ? 'data-act="appinfo"' : `data-act="det" data-id="${esc(x.id)}"`}>
+  const how = x.how ? HOW[x.how] : '', hp = hidePriv(x);
+  const sub = [isBg ? null : how, psub(x)].filter(Boolean).join(' · ');
+  return `<button class="ln ${x.cancelled ? 'x' : ''}" ${hp ? 'data-act="privline"' : isBg ? `data-act="bginfo" data-id="${esc(x.id)}"` : isApp ? 'data-act="appinfo"' : `data-act="det" data-id="${esc(x.id)}"`}>
     <div class="d"><b>${esc(D(x.day).getUTCDate())}</b>${esc(D(x.day).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short'}))}</div>
-    <div class="p"><b>${isBg ? '<span class="tag bg">PVBG</span>' : isApp ? '<span class="tag app">App</span>' : ''}${esc(x.particulars)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${x.cancelled ? `<small style="color:var(--red)">Cancelled – ${esc(x.reason || '')}</small>` : ''}</div>
+    <div class="p"><b>${hp ? '🔒 ' : ''}${isBg ? '<span class="tag bg">PVBG</span>' : isApp ? '<span class="tag app">App</span>' : ''}${esc(ptxt(x))}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${x.cancelled ? `<small style="color:var(--red)">Cancelled – ${esc(x.reason || '')}</small>` : ''}</div>
     <div class="a">${x.cancelled ? `<span>${rs(x.amount)}</span>` : amt}${bal && !x.cancelled ? `<small>Bal ${rs(x.bal)}</small>` : ''}</div></button>`; };
 
 V.home = () => {
@@ -270,22 +284,23 @@ V.home = () => {
       <button class="sb" data-go="heads"><i>${IC('list')}</i><span>Heads & names</span><small>హెడ్‌లు, పేర్లు</small></button>
       <button class="sb" data-go="open"><i>${IC('flag')}</i><span>Opening balance</span><small>${esc(dmy(startDay()))}</small></button>
       <button class="sb" data-go="olds"><i>${IC('book')}</i><span>Old entries</span><small>పాత నమోదులు · record only</small></button>
-      <button class="sb" data-go="works"><i style="font-style:normal;font-size:24px">💰</i><span>Works</span><small>${S.WK ? (S.WK.filter(w => w.status === 'done').length ? S.WK.filter(w => w.status === 'done').length + ' to check' : S.WK.filter(w => w.status === 'sent' || w.status === 'again').length + ' waiting') : 'పనులు · proof'}</small></button></div></div>
+      <button class="sb" data-go="works"><i style="font-style:normal;font-size:24px">💰</i><span>Works</span><small>${S.WK ? (S.WK.filter(w => w.status === 'done').length ? S.WK.filter(w => w.status === 'done').length + ' to check' : S.WK.filter(w => w.status === 'sent' || w.status === 'again').length + ' waiting') : 'పనులు · proof'}</small></button>
+      <button class="sb" data-act="locknow"><i style="font-style:normal;font-size:24px">🔒</i><span>Lock now</span><small>లాక్ · PIN again</small></button></div></div>
     <div class="card"><h2>${esc(monTxt(H.to))} <span class="te">ఈ నెల</span></h2>
       <div class="kv"><span>Income · ఆదాయం</span><b class="pl">${rs(H.total_in)}</b></div><div class="kv"><span>Payments · చెల్లింపులు</span><b class="mi">${rs(H.total_out)}</b></div>
-      <p class="note" style="margin:8px 0 0">Latest · తాజా</p>${recent.length ? recent.map(x => lineRow(x)).join('') : '<div class="empty">Nothing this month yet.</div>'}
+      <p class="note" style="margin:8px 0 0">Latest · తాజా</p>${recent.some(isPriv) ? privBar(recent) : ''}${recent.length ? recent.map(x => lineRow(x)).join('') : '<div class="empty">Nothing this month yet.</div>'}
       ${H.lines.length > 6 ? '<button class="btn ghost" data-go="stmt">See the full statement</button>' : ''}</div></div>`;
 };
 
 const secIcon = x => String(x.icon || '').startsWith('img:') ? `<i class="pic"><img src="../${esc(x.icon.slice(4))}" alt=""></i>` : `<i>${IC(x.icon)}</i>`;
 const balStrip = () => S.bal == null ? '' : `Main account ${rs(S.bal)}`;
 const secLine = x => {
-  const isBg = x.src === 'bg', isApp = x.src === 'app', what = (x.sub || x.in_head || '') + (x.purpose ? ' › ' + x.purpose : '') + (x.who ? ' – ' + x.who : '');
+  const hp = hidePriv(x), isBg = x.src === 'bg', isApp = x.src === 'app', what = hp ? '🔒 ' + privTxt(x) : (x.sub || x.in_head || '') + (x.purpose ? ' › ' + x.purpose : '') + (x.who ? ' – ' + x.who : '');
   const sub = [x.old && x.day < startDay() ? dmy(x.day) : '', isBg ? 'Paid by PVBG' + (x.branch ? ' – ' + x.branch : '') : isApp ? 'Paid in the ' + x.branch + ' app' : '', x.how ? HOW[x.how] : '', x.note, x.part === 'principal' ? 'loan repaid' : '',
-    num(x.adv_cut) ? `advance cut ${rs(x.adv_cut)} · salary ${rs(num(x.amount) + num(x.adv_cut))}` : '', x.by ? 'entered by ' + x.by : ''].filter(Boolean).join(' · ');
+    num(x.adv_cut) ? `advance cut ${rs(x.adv_cut)} · salary ${rs(num(x.amount) + num(x.adv_cut))}` : '', x.by ? 'entered by ' + x.by : ''].filter(Boolean).filter(z => !hp || z === (x.how ? HOW[x.how] : '')).join(' · ');
   const amt = x.old ? `<span class="zero">${rs(x.amount)}</span><small>record only</small>`
     : num(x.out) || (x.cancelled && x.kind !== 'in') ? `<span class="mi">${rs(-num(x.cancelled ? x.amount : x.out))}</span>` : `<span class="pl">${rs(x.cancelled ? x.amount : x.in, 1)}</span>`;
-  return `<button class="ln ${x.cancelled ? 'x' : ''}" ${isBg ? `data-act="bginfo" data-id="${esc(x.id)}"` : isApp ? 'data-act="appinfo"' : `data-act="det" data-id="${esc(x.id)}"`}>
+  return `<button class="ln ${x.cancelled ? 'x' : ''}" ${hp ? 'data-act="privline"' : isBg ? `data-act="bginfo" data-id="${esc(x.id)}"` : isApp ? 'data-act="appinfo"' : `data-act="det" data-id="${esc(x.id)}"`}>
     <div class="d"><b>${esc(D(x.day).getUTCDate())}</b>${esc(D(x.day).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short'}))}</div>
     <div class="p"><b>${isBg ? '<span class="tag bg">PVBG</span>' : isApp ? `<span class="tag app">${esc(x.branch || '')} app</span>` : ''}${x.old ? '<span class="tag old">Old</span>' : ''}${x.adv ? '<span class="tag adv">Advance</span>' : ''}${esc(what)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${x.cancelled ? `<small style="color:var(--red)">Cancelled – ${esc(x.reason || '')}</small>` : ''}</div>
     <div class="a">${amt}</div></button>`; };
@@ -325,7 +340,7 @@ V.sec = () => {
       ${S.secSub ? `<div class="row2" style="margin:4px 6px 10px"><input id="secsub" maxlength="60" placeholder="New purpose in ${esc(X.name)}"><button data-act="secsubgo">Add</button></div>` : ''}</div>
     ${inc ? `<div class="sec"><h3>Received · వచ్చినవి</h3><div class="pgrid">${X.incomes.map(h => `<button class="pc inc" data-act="secin" data-h="${h.id}"><b>${esc(h.name)}</b>${num(h.received) ? `<em>${rs(h.received)}</em>` : '<small>–</small>'}</button>`).join('')}</div></div>` : ''}
     ${peopleCard(X)}
-    <div class="card" style="padding:4px 12px"><h2 style="margin:10px 0 2px">${esc(monTxt(X.month))} <span class="te">entries</span></h2>${X.lines.map(secLine).join('') || '<div class="empty">Nothing in this month yet.</div>'}</div>
+    <div class="card" style="padding:4px 12px"><h2 style="margin:10px 0 2px">${esc(monTxt(X.month))} <span class="te">entries</span></h2>${privBar(X.lines)}${X.lines.map(secLine).join('') || '<div class="empty">Nothing in this month yet.</div>'}</div>
     ${oldCard(X)}
     ${X.key !== 'loans' ? `<button class="btn ghost" data-act="secpay" data-old="1">+ Old entry · పాత నమోదు <span class="te">(record only)</span></button>` : ''}
     <p class="note"><span class="tag bg">PVBG</span>lines were paid by PVBG for you (“For Sir” in the PVBG app); they come here by themselves.</p></div>`;
@@ -398,7 +413,8 @@ V.swpaid = () => { const r = S.swr; if (!r) return V.home(); const mob = (r.to.m
 
 /* Statement search (Prem 22 Dec 6:44 pm): any word, head, name, how paid, amount from / to */
 const stQ = () => S.sq = S.sq || {q: '', head: '', name: '', how: '', a1: '', a2: '', more: false};
-const lineMeta = x => { if (x._m) return x._m; const p = x.particulars || ''; let head = '', name = '';
+const lineMeta = x => { const hp = hidePriv(x); if (x._m && x._mh === hp) return x._m; x._mh = hp; if (hp) { const h = privHit(x); return x._m = {head: h.whole ? 'Private' : h.head, name: ''}; }
+  const p = x.particulars || ''; let head = '', name = '';
   if (x.src === 'bg' && x.kind !== 'pair') head = 'PVBG';
   else { const heads = x.src === 'prs' && x.kind === 'in' ? (S.L && S.L.in_heads || []).map(h => h.name) : S.L ? outHeads() : [];
     head = heads.filter(h => p === h || p.startsWith(h + ' ')).sort((a, b) => b.length - a.length)[0] || p.split(' › ')[0].split(' – ')[0].trim();
@@ -411,20 +427,20 @@ const stMatch = x => { const q = stQ(), m = lineMeta(x), amt = num(x.amount) || 
   if (q.head && m.head !== q.head) return false; if (q.name && m.name !== q.name) return false; if (q.how && (x.how || '') !== q.how) return false;
   if (q.a1 !== '' && amt < +q.a1) return false; if (q.a2 !== '' && amt > +q.a2) return false;
   const s = q.q.trim().toLowerCase(); if (!s) return true;
-  const hay = [x.particulars, x.sub, x.note, x.reason, m.head, m.name, x.how ? HOW[x.how] : '', dmy(x.day)].filter(Boolean).join(' ').toLowerCase();
+  const hay = (hidePriv(x) ? [ptxt(x), x.how ? HOW[x.how] : '', dmy(x.day)] : [x.particulars, x.sub, x.note, x.reason, m.head, m.name, x.how ? HOW[x.how] : '', dmy(x.day)]).filter(Boolean).join(' ').toLowerCase();
   const dg = s.replace(/[₹,\s]/g, ''); if (/^\d+(\.\d+)?$/.test(dg) && (amt === +dg || hay.includes(dg))) return true;
   return s.split(/\s+/).every(w => hay.includes(w)); };
 const stDesc = () => { const q = stQ(); return [q.q.trim() ? `“${q.q.trim()}”` : '', q.head ? 'Head: ' + q.head : '', q.name ? 'Name: ' + q.name : '', q.how ? HOW[q.how] : '',
   q.a1 !== '' || q.a2 !== '' ? 'Amount ' + (q.a1 !== '' ? rs(q.a1) : '₹0') + ' – ' + (q.a2 !== '' ? rs(q.a2) : 'any') : ''].filter(Boolean).join(' · '); };
-const stKeep = x => { const F = S.stF; return F === 'all' || (F === 'in' && num(x.in) && x.kind !== 'pair') || (F === 'out' && (num(x.out) && x.kind !== 'pair')) || (F === 'bg' && x.src === 'bg') || (F === 'pair' && x.kind === 'pair'); };
+const stKeep = x => { const F = S.stF; if (F === 'priv') return isPriv(x); return F === 'all' || (F === 'in' && num(x.in) && x.kind !== 'pair') || (F === 'out' && (num(x.out) && x.kind !== 'pair')) || (F === 'bg' && x.src === 'bg') || (F === 'pair' && x.kind === 'pair'); };
 const stRows = () => S.st.lines.filter(stKeep).filter(x => !stOn() || stMatch(x));
 function stRes() { const T = S.st, F = S.stF, on = stOn(), rows = stRows();
-  if (on) { const live = rows.filter(x => !x.cancelled), ti = live.reduce((a, x) => a + num(x.in), 0), to = live.reduce((a, x) => a + num(x.out), 0);
-    return `<p class="fsum">🔍 ${esc(stDesc())} – ${rows.length} of ${T.lines.length} lines</p>
+  if (on || F === 'priv') { const live = rows.filter(x => !x.cancelled), ti = live.reduce((a, x) => a + num(x.in), 0), to = live.reduce((a, x) => a + num(x.out), 0);
+    return `${F === 'priv' ? `<p class="fsum">🔒 Private lines in full – only you see them${on ? ' · 🔍 ' + esc(stDesc()) : ''}</p>` : `<p class="fsum">🔍 ${esc(stDesc())} – ${rows.length} of ${T.lines.length} lines</p>`}
       <div class="tot"><div><small>Income</small><b class="pl">${rs(ti)}</b></div><div><small>Payments</small><b class="mi">${rs(to)}</b></div><div><small>Lines</small><b>${rows.length}</b></div></div>
       ${dlBar('stmt')}<div class="card" style="padding:4px 12px">${rows.map(x => lineRow(x, false)).join('') || '<div class="empty">Nothing found. Try other words, or Clear.</div>'}</div>`; }
   return `<div class="tot"><div><small>Income</small><b class="pl">${rs(T.total_in)}</b></div><div><small>Payments</small><b class="mi">${rs(T.total_out)}</b></div><div><small>Closing</small><b>${rs(T.closing)}</b></div></div>
-    ${dlBar('stmt')}
+    ${privBar(T.lines)}${dlBar('stmt')}
     <div class="card" style="padding:4px 12px">
       <div class="ln" style="cursor:default"><div class="d"><b>${esc(D(T.from).getUTCDate())}</b>${esc(D(T.from).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short'}))}</div><div class="p"><b>${T.from === startDay() ? 'Opening balance' : 'Balance brought forward'}</b><small>${esc(dayTxt(T.from, 1))}</small></div><div class="a">${rs(T.before)}</div></div>
       ${rows.map(x => lineRow(x, F === 'all')).join('') || '<div class="empty">No lines in these days.</div>'}
@@ -443,7 +459,8 @@ V.stmt = () => {
   const T = S.st, F = S.stF;
   const head = bar('Statement · స్టేట్‌మెంట్', 'PRs Account', 'home') + `<div class="pad">${periodSeg(S.stP, 'stp')}`;
   if (!T) return head + loading() + '</div>';
-  return head + `<div class="seg">${[['all', 'All'], ['in', 'Income'], ['out', 'Payments'], ['bg', 'PVBG lines']].map(([k, t]) => `<button data-act="stf" data-v="${k}" class="${F === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+  if (S.stF === 'priv' && !privRows().length) S.stF = 'all';
+  return head + `<div class="seg">${[['all', 'All'], ['in', 'Income'], ['out', 'Payments'], ['bg', 'PVBG lines'], ...(privRows().length ? [['priv', '🔒 Private']] : [])].map(([k, t]) => `<button data-act="stf" data-v="${k}" class="${F === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     ${stSearch()}<div id="stres">${stRes()}</div>
     <p class="note"><span class="tag bg">PVBG</span>lines come from the PVBG app by themselves (PhonePe and cash into ICICI, For Sir payments, BPCL payments, money you gave PVBG). “In & out” = PVBG paid it for you: it comes in from PVBG and goes out for that purpose.</p></div>`;
 };
@@ -454,11 +471,11 @@ V.bg = () => {
   const ow = oweTxt(B.closing);
   return head + `<div class="card" style="text-align:center"><div class="note">${esc(ow[0])} · ${esc(dayTxt(B.to, 1))}</div><div style="font-size:28px;font-weight:800" class="${ow[2] ? 'mi' : ''}">${ow[1]}</div></div>
     <div class="tot"><div><small>BG → PR</small><b>${rs(B.total_bg_to_pr)}</b></div><div><small>PR → BG</small><b>${rs(B.total_pr_to_bg)}</b></div><div><small>Balance</small><b class="${pv(B.closing) < 0 ? 'mi' : ''}">${rs(pv(B.closing), true)}</b></div></div>
-    ${dlBar('bg')}
+    ${privBar(B.lines)}${dlBar('bg')}
     <div class="card" style="padding:4px 12px">
       <div class="ln" style="cursor:default"><div class="d"><b>${esc(D(B.from).getUTCDate())}</b>${esc(D(B.from).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short'}))}</div><div class="p"><b>Balance brought forward</b><small>Minus (red) = you owe PVBG</small></div><div class="a ${pv(B.before) < 0 ? 'mi' : ''}">${rs(pv(B.before))}</div></div>
       ${B.lines.map(x => `<div class="ln"><div class="d"><b>${esc(D(x.day).getUTCDate())}</b>${esc(D(x.day).toLocaleDateString('en-IN', {timeZone: 'UTC', month: 'short'}))}</div>
-        <div class="p"><b>${esc(x.particulars)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</div>
+        <div class="p"><b>${hidePriv(x) ? '🔒 ' : ''}${esc(ptxt(x))}</b>${psub(x) ? `<small>${esc(psub(x))}</small>` : ''}</div>
         <div class="a">${num(x.bg_to_pr) ? `<span>${rs(x.bg_to_pr)}</span><small>BG → PR</small>` : `<span>${rs(x.pr_to_bg)}</span><small>PR → BG</small>`}<small class="${pv(x.bal) < 0 ? 'mi' : ''}">Bal ${rs(pv(x.bal))}</small></div></div>`).join('') || '<div class="empty">No lines in these days.</div>'}
     </div>
     <p class="note">BG → PR: money from PVBG to you (PhonePe and cash into ICICI, customers who paid you, For Sir payments). PR → BG: your money to PVBG (BPCL payments from ICICI, Money from Sir). To change a line, change it in the PVBG app.</p></div>`;
@@ -965,7 +982,8 @@ V.heads = () => {
       <p class="note" style="margin-top:0">The same list as PVBG’s “For Sir”, so a payment is under the same head whoever pays it. <b>Tap a purpose</b> to change its name or head, or to add its “To whom” names.</p>
       ${oh.map(h => { const subs = L.out_heads.filter(x => x.head === h), fh = subs.some(x => x.fixed_head); return `<div class="grp"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${esc(h)}</b>${fh ? '<small>🔒 name used by the apps</small>' : `<button class="lnkb" data-act="hren" data-h="${esc(h)}" style="background:none;border:0;color:var(--hd);font:inherit;font-weight:700;padding:6px 0;white-space:nowrap">✏️ Rename</button>`}</div>
         ${S.hRen === h ? `<div class="row2" style="margin-top:6px"><input id="hrn" maxlength="60" value="${esc(S.hRenV ?? h)}" aria-label="New name of ${esc(h)}"><button data-act="hrengo" data-h="${esc(h)}">${S.hRenSure ? 'Join' : 'Save'}</button></div><p class="note" style="margin:4px 0 0">${S.hRenSure ? `<b>“${esc(S.hRenSure)}” is already a head – tap Join and all purposes of ${esc(h)} go there.</b>` : 'Old payments show the new name too. The same name as another head → its purposes join that head.'}</p>` : ''}
-        <div class="chips">${subs.map(x => { const n = subNames(x.id).length; return `<button class="chipb" data-act="purp" data-id="${x.id}">${esc(x.sub)}${n ? ` <small style="color:var(--mute)">· ${n}</small>` : ''} ›</button>`; }).join('')}</div>
+        <div class="chips">${subs.map(x => { const n = subNames(x.id).length; return `<button class="chipb" data-act="purp" data-id="${x.id}" ${x.private ? 'style="background:#f3e9ff;border-color:#b79be0"' : ''}>${x.private ? '🔒 ' : ''}${esc(x.sub)}${n ? ` <small style="color:var(--mute)">· ${n}</small>` : ''} ›</button>`; }).join('')}</div>
+        ${(() => { const np = subs.filter(x => x.private).length; return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px"><small>${np === subs.length ? '🔒 <b>Hidden</b> – “Private” in the statement and downloads' : np ? `🔒 ${np} of ${subs.length} purposes hidden` : ''}</small><button class="lnkb" data-act="hhide" data-h="${esc(h)}" data-v="${np === subs.length ? 0 : 1}" style="background:none;border:0;color:var(--hd);font:inherit;font-weight:700;padding:6px 0;white-space:nowrap">${np === subs.length ? '👁 Show' : '🙈 Hide'}</button></div>`; })()}
         ${S.hAdd === h ? `<div class="row2" style="margin-top:6px"><input id="hsub" maxlength="60" placeholder="New purpose under ${esc(h)}"><button data-act="hsubgo" data-h="${esc(h)}">Add</button></div>` : `<div><button class="lnkb" data-act="hadd" data-h="${esc(h)}" style="background:none;border:0;color:var(--hd);font:inherit;font-weight:700;padding:6px 0">+ Purpose</button></div>`}</div>`; }).join('')}
       <label for="nh">New head</label><input id="nh" maxlength="60" placeholder="e.g. Church"><label for="nhs">Its first purpose</label><input id="nhs" maxlength="60" placeholder="e.g. Building work">
       <div id="herr" class="err"></div><button class="btn ghost" data-act="hnew">+ Add the head</button></div>
@@ -1010,6 +1028,9 @@ V.purp = () => { const P = S.pe, x = P && ohById(P.id); if (!x) return bar('Purp
       <div id="pe_note" class="note" style="margin-top:6px">${peNote()}</div>
       <div id="puerr" class="err"></div><button class="btn" data-act="pusave">${P.sure ? 'Join · కలపండి' : 'Save · సేవ్'}</button>
       <p class="note">Change the name, or choose another head to move it there. If that head already has a purpose with the same name, the two join.</p>`}</div>
+    <div class="card"><h2>${x.private ? '🔒 Hidden' : 'In the statement'} <span class="te">${x.private ? 'దాచబడింది' : ''}</span></h2>
+      <p class="note" style="margin-top:0">${x.private ? 'Its payments read “Private” in the app, the statement and the PDF / Excel (date and amount stay). See them in full in Statement › 🔒 Private.' : 'Hide it, and its payments read “Private” in the app, the statement and the PDF / Excel. You can still see them in Statement › 🔒 Private.'}</p>
+      <button class="btn ${x.private ? '' : 'ghost'}" data-act="phide" data-v="${x.private ? 0 : 1}">${x.private ? '👁 Show it again' : '🙈 Hide this purpose'}</button></div>
     <div class="card"><h2>To whom · ఎవరికి <span class="te">${nm.length ? nm.length + ' name' + (nm.length > 1 ? 's' : '') : ''}</span></h2>
       <p class="note" style="margin-top:0">When you choose “${esc(x.sub)}” in a payment, “To whom” shows these names. A new name you pay under it is added here by itself.</p>
       ${nm.length ? `<div class="chips">${nm.map(n => `<span class="chipb" style="display:inline-flex;align-items:center;gap:4px">${esc(n.name)}<button data-act="pndel" data-id="${n.id}" aria-label="Take ${esc(n.name)} off this list" style="border:0;background:none;color:var(--red);font-size:15px;padding:0 4px;min-height:28px">✕</button></span>`).join('')}</div>` : '<p class="note">No names yet.</p>'}
@@ -1186,13 +1207,14 @@ V.hadd = () => { const f = S.f, H = S.HH, sec = H.sections.find(x => x.key === f
 function report(which, fmt) {
   const money = v => fmt === 'pdf' ? (num(v) ? plain(v) : '') : (num(v) ? Math.round(num(v) * 100) / 100 : '');
   const balv = v => fmt === 'pdf' ? plain(v) : Math.round(num(v) * 100) / 100;
-  if (which === 'stmt' && stOn()) { const T = S.st, live = stRows().filter(x => !x.cancelled), ti = live.reduce((a, x) => a + num(x.in), 0), to = live.reduce((a, x) => a + num(x.out), 0);
-    const rows = live.map(x => [dmy(x.day), (x.src === 'bg' ? '[PVBG] ' : '') + x.particulars + (x.sub ? ' – ' + x.sub : '') + (x.how && x.src !== 'bg' ? ' (' + HOW[x.how] + ')' : ''), money(x.in), money(x.out)]);
-    return {title: 'PRs Account – Statement (search)', sub: `${dmy(T.from)} to ${dmy(T.to)} · ${stDesc()} · ${live.length} lines · Income ${rs(ti)} · Payments ${rs(to)}`, file: `PRs Account search ${T.from} to ${T.to}`, sheet: 'Search',
+  const ptx = x => (x.src === 'bg' ? '[PVBG] ' : '') + ptxt(x) + (psub(x) ? ' – ' + psub(x) : '') + (x.how && x.src !== 'bg' ? ' (' + HOW[x.how] + ')' : '');
+  if (which === 'stmt' && (stOn() || S.stF === 'priv')) { const T = S.st, PV = S.stF === 'priv', live = stRows().filter(x => !x.cancelled), ti = live.reduce((a, x) => a + num(x.in), 0), to = live.reduce((a, x) => a + num(x.out), 0);
+    const rows = live.map(x => [dmy(x.day), ptx(x), money(x.in), money(x.out)]);
+    return {title: PV ? 'PRs Account – Private lines' : 'PRs Account – Statement (search)', sub: `${dmy(T.from)} to ${dmy(T.to)} · ${PV ? 'private lines' + (stOn() ? ' · ' + stDesc() : '') : stDesc()} · ${live.length} lines · Income ${rs(ti)} · Payments ${rs(to)}`, file: `PRs Account ${PV ? 'private' : 'search'} ${T.from} to ${T.to}`, sheet: PV ? 'Private' : 'Search',
       sections: [{cols: [{h: 'Date', w: 22}, {h: 'Particulars', w: 110}, {h: 'Income', w: 26, a: 'r'}, {h: 'Debit', w: 26, a: 'r'}], rows, foot: ['', 'Total', money(ti), money(to)]}],
       notes: ['Only the lines found by the search are shown.', '[PVBG] lines come from the PVBG app (Sir’s account).', 'Cancelled entries are left out.']}; }
   if (which === 'stmt') { const T = S.st, rows = [[dmy(T.from), T.from === startDay() ? 'Opening balance' : 'Balance brought forward', '', '', balv(T.before)]];
-    T.lines.filter(x => !x.cancelled).forEach(x => rows.push([dmy(x.day), (x.src === 'bg' ? '[PVBG] ' : '') + x.particulars + (x.sub ? ' – ' + x.sub : '') + (x.how && x.src !== 'bg' ? ' (' + HOW[x.how] + ')' : ''), money(x.in), money(x.out), balv(x.bal)]));
+    T.lines.filter(x => !x.cancelled).forEach(x => rows.push([dmy(x.day), ptx(x), money(x.in), money(x.out), balv(x.bal)]));
     rows.push([dmy(T.to), 'Closing balance', '', '', balv(T.closing)]);
     return {title: 'PRs Account – Statement', sub: `${dmy(T.from)} to ${dmy(T.to)} · Income ${rs(T.total_in)} · Payments ${rs(T.total_out)} · Closing ${rs(T.closing)}`, file: `PRs Account statement ${T.from} to ${T.to}`, sheet: 'Statement',
       sections: [{cols: [{h: 'Date', w: 22}, {h: 'Particulars', w: 92}, {h: 'Income', w: 24, a: 'r'}, {h: 'Debit', w: 24, a: 'r'}, {h: 'Balance', w: 26, a: 'r'}], rows, bold: [0, rows.length - 1],
@@ -1216,7 +1238,7 @@ function report(which, fmt) {
       sections: [{cols: [{h: 'Date', w: 24}, {h: 'Account', w: 32}, {h: 'Purpose – person', w: 70}, {h: 'Note', w: 40}, {h: 'Amount', w: 26, a: 'r'}], rows, foot: ['', '', 'Total', '', money(O.total)]}]}; }
   const B = S.bg, rb = v => { const n = pv(v); return fmt === 'pdf' ? {v: (n < 0 ? '−' : '') + plain(Math.abs(n)), c: n < 0 ? 'red' : undefined} : {v: Math.round(n * 100) / 100, c: n < 0 ? 'red' : undefined}; };
   const rows = [[dmy(B.from), 'Balance brought forward', '', '', rb(B.before)]];
-  B.lines.forEach(x => rows.push([dmy(x.day), x.particulars + (x.sub ? ' – ' + x.sub : ''), money(x.bg_to_pr), money(x.pr_to_bg), rb(x.bal)]));
+  B.lines.forEach(x => rows.push([dmy(x.day), ptxt(x) + (psub(x) ? ' – ' + psub(x) : ''), money(x.bg_to_pr), money(x.pr_to_bg), rb(x.bal)]));
   rows.push([dmy(B.to), 'Balance (minus = Sir owes PVBG)', '', '', rb(B.closing)]);
   return {title: 'Bharatgas Account – PR ↔ BG', sub: `${dmy(B.from)} to ${dmy(B.to)} · ${oweTxt(B.closing).join(' ')}`, file: `Bharatgas Account ${B.from} to ${B.to}`, sheet: 'Bharatgas Account',
     sections: [{cols: [{h: 'Date', w: 22}, {h: 'Particulars', w: 92}, {h: 'BG → PR', w: 24, a: 'r'}, {h: 'PR → BG', w: 24, a: 'r'}, {h: 'Balance', w: 26, a: 'r'}], rows, bold: [0, rows.length - 1],
@@ -1592,6 +1614,12 @@ document.addEventListener('click', async ev => {
       t.disabled = true; try { const r = await rpc('prs_head_edit', {p_head: d.h, p_new: v}); await loadLists(); S.hRen = null; S.hRenV = null; S.hRenSure = null; render(true);
         toast(r.joined ? `Joined ✓ – ${d.h} is now under ${r.head}` : `Renamed ✓ – ${r.head}`); } catch (e) { toast(e.message); t.disabled = false; } return; }
     case 'purp': S.pe = {id: +d.id}; go('purp'); return;
+    case 'hhide': case 'phide': { t.disabled = true; const on = d.v === '1';
+      try { await rpc('prs_private_set', d.act === 'hhide' ? {p_head: d.h, p_id: null, p_on: on} : {p_head: null, p_id: +S.pe.id, p_on: on}); await loadLists(); render(true);
+        toast(on ? '🔒 Hidden – shows as “Private” in the statement' : '👁 Shown again'); } catch (e) { toast(e.message); t.disabled = false; } return; }
+    case 'locknow': store.set('pvbg_active', 0); return location.replace(HOME + '?next=account');
+    case 'privshow': S.showPriv = !S.showPriv; return render(true);
+    case 'privline': return toast('🔒 Private – tap 👁 Show, or see it in Statement › 🔒 Private.');
     case 'pusave': { const T = peTarget(), er = $('#puerr'); if (!T) return; if (!T.changed) return toast('Nothing changed.'); if (!T.h || !T.s) { er.textContent = 'Write the head and the purpose.'; return; }
       if (T.same && !S.pe.sure) { S.pe.sure = true; S.pe.s = $('#pe_s').value; return render(true); }
       t.disabled = true; try { const r = await rpc('prs_sub_edit', {p_id: +T.x.id, p_head: T.h, p_sub: T.s}); await loadLists(); S.pe = {id: +r.id}; render(true);
@@ -1624,7 +1652,7 @@ const PER_Q = (q => /^[0-9a-f-]{36}$/.test(q || '') ? q : null)(new URLSearchPar
 const SWPAY_Q = (q => /^([0-9a-f-]{36}|none)$/.test(q || '') ? q : null)(new URLSearchParams(location.search).get('swpay'));
 async function start() {
   const last = store.get('pvbg_active', 0);
-  if (!session || Date.now() - last > LOCK_MIN * 60000) { location.replace(HOME + '?next=account' + (SEC_Q ? '&sec=' + SEC_Q : '') + (SEC_Q && PER_Q ? '&per=' + PER_Q : '') + (SWPAY_Q ? '&swpay=' + SWPAY_Q : '')); return; }
+  if (!session || Date.now() - last > lockMs()) { location.replace(HOME + '?next=account' + (SEC_Q ? '&sec=' + SEC_Q : '') + (SEC_Q && PER_Q ? '&per=' + PER_Q : '') + (SWPAY_Q ? '&swpay=' + SWPAY_Q : '')); return; }
   try {
     await token();
     const w = await rpc('prs_whoami');
@@ -1640,7 +1668,7 @@ async function start() {
     return go('no', true);
   } catch (e) { location.replace(HOME + '?next=account'); }
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - store.get('pvbg_active', 0) > LOCK_MIN * 60000) location.replace(HOME + '?next=account'); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - store.get('pvbg_active', 0) > lockMs()) location.replace(HOME + '?next=account'); });
 window.addEventListener('online', () => render(true));
 window.addEventListener('offline', () => render(true));
 start();
