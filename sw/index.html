@@ -102,6 +102,10 @@ table.attm{width:100%;border-collapse:collapse;font-size:14px}.attm th,.attm td{
 .pr{display:flex;gap:10px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--rowl)}.pr:last-child{border-bottom:0}
 .pr.dup{background:#fff4d6;border-radius:10px;border-bottom-color:#f0d48a}
 .pr.here{background:#e7f6ec}.pr.here.dup{background:linear-gradient(90deg,#e7f6ec 70%,#fff4d6)}
+.sth{flex:none;position:relative;width:60px;height:60px;padding:0;border:0;border-radius:14px;background:#dde3ea;overflow:visible;cursor:pointer}
+.sth img{display:block;width:60px;height:60px;border-radius:14px;object-fit:cover;background:#dde3ea}
+.sth img.o2{position:absolute;right:-6px;bottom:-6px;width:30px;height:30px;border-radius:9px;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sth.np{display:flex;align-items:center;justify-content:center;font-size:11px;color:#6b7280;line-height:1.15;text-align:center;cursor:default}
 .pr .p{flex:1;min-width:0}.pr .p b{display:block;font-size:15.5px;line-height:1.25}.pr .p small{display:block;color:var(--mute);font-size:12.5px;line-height:1.4}
 .pr .p .tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:0 6px;margin-right:4px;background:#eceff4;color:#3b4456}
 .pr .p .tag.w{background:#fde8e6;color:var(--red)}.pr .p .tag.d{background:#ffe9a8;color:#7a5200}
@@ -257,13 +261,29 @@ async function upload(path, blob) {
   const r = await fetch(`${SB}/storage/v1/object/sw-photos/${path}`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'image/jpeg', 'x-upsert': 'false'}, body: blob});
   if (!r.ok) throw new Error('The photo did not upload. Check the internet and try again. · ఫోటో అప్‌లోడ్ కాలేదు.');
 }
-const PH = {};
+const PH = {}, PHT = {}, PH_MS = 50 * 60000;   // signed links last 1 hour; signed again after 50 min
+const phOk = path => PH[path] && Date.now() - PHT[path] < PH_MS;
 async function photoUrl(path) {
-  if (PH[path]) return PH[path];
+  if (phOk(path)) return PH[path];
   const t = await token();
-  const r = await fetch(`${SB}/storage/v1/object/sign/sw-photos/${path}`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'}, body: JSON.stringify({expiresIn: 900})});
+  const r = await fetch(`${SB}/storage/v1/object/sign/sw-photos/${path}`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'}, body: JSON.stringify({expiresIn: 3600})});
   const j = await r.json().catch(() => null); if (!r.ok || !j || !j.signedURL) return null;
-  return PH[path] = SB + '/storage/v1' + j.signedURL;
+  PHT[path] = Date.now(); return PH[path] = SB + '/storage/v1' + j.signedURL;
+}
+// Prem 23 Dec 10:00 am: each person's check-in photo on the row (like the staff attendance), signed 100 at a time
+let phBusy = false;
+async function photoThumbs() {
+  if (phBusy) return; const ims = [...document.querySelectorAll('img[data-ph]')], need = [...new Set(ims.filter(im => !phOk(im.dataset.ph)).map(im => im.dataset.ph))];
+  ims.forEach(im => { if (phOk(im.dataset.ph) && im.getAttribute('src') !== PH[im.dataset.ph]) im.src = PH[im.dataset.ph]; });
+  if (!need.length) return; phBusy = true;
+  try { const t = await token();
+    for (let i = 0; i < need.length; i += 100) {
+      const r = await fetch(`${SB}/storage/v1/object/sign/sw-photos`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'}, body: JSON.stringify({expiresIn: 3600, paths: need.slice(i, i + 100)})});
+      const j = await r.json().catch(() => null); if (!r.ok || !Array.isArray(j)) continue;
+      j.forEach(x => { if (x && x.path && x.signedURL) { PH[x.path] = SB + '/storage/v1' + x.signedURL; PHT[x.path] = Date.now(); } });
+    }
+  } catch (e) {} finally { phBusy = false; }
+  document.querySelectorAll('img[data-ph]').forEach(im => { const u = PH[im.dataset.ph]; if (u && im.getAttribute('src') !== u) { im.style.visibility = ''; im.src = u; } else if (!u && im.closest('.phv')) im.alt = 'The photo could not open.'; });
 }
 const CAM_BLOCKED = 'The camera is blocked for this app. In Chrome tap 🔒 next to the address › Permissions › Camera › Allow – or use the phone camera below. · కెమెరా అనుమతి ఇవ్వండి.';
 let stream = null;
@@ -556,7 +576,9 @@ function meetList() {
   const canUndo = a => isOwner() || (!a.out && a.mine && Date.now() - new Date(a.at).getTime() < 30 * 60000);
   const canUndoOut = a => isOwner() || (a.out_mine && Date.now() - new Date(a.out).getTime() < 30 * 60000);
   return list.length ? list.slice(0, 220).map(p => { const a = att[p.id], d = dup.has(p.id);
-    return `<div class="pr ${a ? (a.out ? 'gone' : 'here') : ''} ${d ? 'dup' : ''}"><div class="p"><b>${esc(p.name)}</b>
+    const th = !a ? '' : a.photo ? `<button class="sth" data-act="photos" data-id="${p.id}" aria-label="Photos of ${esc(p.name)}"><img data-ph="${esc(a.photo)}" src="${phOk(a.photo) ? PH[a.photo] : ''}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${a.out_photo ? `<img class="o2" data-ph="${esc(a.out_photo)}" src="${phOk(a.out_photo) ? PH[a.out_photo] : ''}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}</button>`
+      : `<div class="sth np">no<br>photo</div>`;
+    return `<div class="pr ${a ? (a.out ? 'gone' : 'here') : ''} ${d ? 'dup' : ''}">${th}<div class="p"><b>${esc(p.name)}</b>
       <small>${esc(p.village || '')} · ${p.kind === 'tada' ? '<span class="tag w">TA/DA</span>' : ''}${esc(where(p))}</small>
       <small>${p.mobile ? '📞 ' + esc(p.mobile) : 'No number'}${p.mobile2 ? ' · ' + esc(p.mobile2) : ''}${d ? ' <span class="tag d">check</span>' : ''}</small>
       <button class="fix" data-act="fixp" data-id="${p.id}">${isFull() ? 'Details · pay' : 'Correct details'}</button></div>
@@ -634,11 +656,11 @@ const barH = () => { const b = document.querySelector('.bar'); if (b) document.d
 window.addEventListener('resize', barH);
 function render(keep) { const y = window.scrollY; $('#app').innerHTML = V[S.view](); barH(); window.scrollTo(0, keep ? y : 0);
   if (S.view === 'cam' && stream) { const v = $('#vid'); if (v) { v.srcObject = stream; v.play().catch(() => {}); } }
-  if (S.view === 'photos') document.querySelectorAll('img[data-ph]').forEach(im => { if (!im.getAttribute('src')) photoUrl(im.dataset.ph).then(u => { if (u) im.src = u; else im.alt = 'The photo could not open.'; }); }); }
+  if (document.querySelector('img[data-ph]')) photoThumbs(); }
 function go(view, set) { S.back.push({view: S.view}); Object.assign(S, set || {}); S.view = view; render(); try { history.pushState({n: S.back.length}, ''); } catch (e) {} }
 function back() { if (S.view === 'cam') { camStop(); S.cam = null; } if (S.view === 'gpay') gpDrop(); const b = S.back.pop(); if (!b) { location.href = OUT_URL; return; } if (['home', 'group', 'list'].includes(b.view)) S.M = null; S.view = b.view; render(); }
 window.addEventListener('popstate', () => { if (S.back.length) back(); });
-function updMeet() { if (S.view !== 'meet' || !S.M) return; const l = $('#mlist'), c = $('#mcount'), g = $('#msug'); if (l) l.innerHTML = meetList(); if (c) c.innerHTML = meetCounts(); if (g) g.innerHTML = meetSug(); }
+function updMeet() { if (S.view !== 'meet' || !S.M) return; const l = $('#mlist'), c = $('#mcount'), g = $('#msug'); if (l) l.innerHTML = meetList(); if (c) c.innerHTML = meetCounts(); if (g) g.innerHTML = meetSug(); photoThumbs(); }
 async function loadList() { S.L = await rpc('sw_list'); }
 async function loadMeet(id) { S.M = await rpc('sw_meeting', {p_id: id || null}); }
 
