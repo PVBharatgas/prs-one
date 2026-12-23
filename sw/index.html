@@ -126,7 +126,8 @@ label.lnkc{display:block;text-align:center;color:var(--hd);font-weight:700;paddi
 .phv img{display:block;width:100%;border-radius:12px;margin:6px 0 4px;background:#eee;min-height:120px}
 .mtimes{display:flex;gap:6px;align-items:flex-end;margin-top:6px}.mtimes div{flex:1}.mtimes label{font-size:12px;margin:0}.mtimes input{min-height:40px;padding:6px}
 .fix{background:none;border:0;color:var(--hd);font:inherit;font-size:12.5px;font-weight:700;padding:2px 0;text-decoration:underline}
-.sticky{position:sticky;top:64px;z-index:4;background:#fff;padding:8px 0 6px}
+.sticky{position:sticky;top:var(--barh,64px);z-index:4;background:#fff;padding:8px 0 6px}
+.msug{background:#fff;border:2px solid var(--ok);border-radius:12px;margin-top:6px;overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,.12)}.msug .sg{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--rowl)}.msug .sg:last-child{border-bottom:0}.msug .sg .p{flex:1;min-width:0}.msug .sg b{display:block;font-size:15.5px}.msug .sg b mark{background:#fff2a8;color:inherit;border-radius:3px;padding:0 1px}.msug .sg small{display:block;color:var(--mute);font-size:12.5px}.msug .sg .st{font-size:12px;font-weight:700}.msug .more{padding:7px 10px;font-size:13px;color:var(--mute);background:#f7f8fa}.msug .pbtn{min-height:42px;min-width:86px;padding:6px 10px}
 .big{font-size:28px;font-weight:800;line-height:1.1}
 .mcard{background:var(--hd);color:#fff;border-radius:16px;padding:16px;margin:0 0 12px;display:block;text-decoration:none;border:0;width:100%;text-align:left;font:inherit}
 .mcard b{display:block;font-size:19px}.mcard small{display:block;opacity:.9;font-size:13.5px;margin-top:4px}
@@ -521,9 +522,32 @@ V.person = () => { const p = findP(S.pid); if (!p) return `${bar('Person', '', '
 
 // ----- the meeting: everyone chosen by Sir, on the meeting day -----
 const ATT = () => { const m = {}; for (const a of (S.M ? S.M.att : [])) m[a.p] = a; return m; };
+/* Search while typing (Prem 23 Dec 8:02 am): a few letters of the name or village, or 3+ digits of the mobile, or the group no.
+   The best matches show right under the search box, each with Check in / Check out. */
+const normW = s => String(s || '').toLowerCase().replace(/[^a-z0-9\u0C00-\u0C7F]+/g, ' ').trim();
+const qWords = () => normW(S.q).split(' ').filter(Boolean);
+const pScore = (p, W, qd) => { if (!W.length && !qd) return 1;
+  if (/^\d{1,2}$/.test(S.q.trim())) return String(p.g) === S.q.trim() ? 2 : 0;
+  if (qd.length >= 3 && /^[\d\s+()-]+$/.test(S.q.trim())) return (digits(p.mobile).includes(qd) || digits(p.mobile2).includes(qd)) ? 3 : 0;
+  const nw = normW(p.name).split(' '), vw = normW(p.village + ' ' + (p.church || '')).split(' '), all = normW(p.name + ' ' + p.village + ' ' + (p.church || ''));
+  let sc = 0;
+  for (const w of W) { const hit = nw.some(x => x.startsWith(w)) ? 3 : vw.some(x => x.startsWith(w)) ? 2 : (w.length >= 3 && all.includes(w)) ? 1 : 0; if (!hit) return 0; sc += hit; }
+  if (normW(p.name).startsWith(W.join(' '))) sc += 2;
+  return sc; };
+const hiName = (name, W) => { let h = esc(name); if (!W.length) return h; const re = new RegExp('\\b(' + W.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi'); return h.replace(re, '<mark>$1</mark>'); };
+function meetSug() { const M = S.M; if (!M) return ''; const q = S.q.trim(), W = qWords(), qd = digits(S.q);
+  if (!q || (!/^\d{1,2}$/.test(q) && W.join('').length < 2 && qd.length < 3)) return '';
+  const att = ATT(), hits = M.people.map(p => [p, pScore(p, W, qd)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1] || a[0].name.localeCompare(b[0].name));
+  if (!hits.length) return `<div class="msug"><div class="more">Nobody with “${esc(q)}”. Not on the list? Tap “＋ New person”.</div></div>`;
+  return `<div class="msug">${hits.slice(0, 6).map(([p]) => { const a = att[p.id];
+      return `<div class="sg"><div class="p"><b>${hiName(p.name, W)}</b><small>${esc(p.village || '')} · ${esc(where(p))}${p.mobile ? ' · 📞 ' + esc(p.mobile) : ''}</small>
+        ${a ? `<span class="st" style="color:${a.out ? 'var(--mute)' : 'var(--ok)'}">${a.out ? 'Out ' + esc(hm(a.out)) : '✓ In ' + esc(hm(a.at))}${a.late > 0 ? ' · late' : ''}</span>` : ''}</div>
+        ${!a ? `<button class="pbtn" data-act="cin" data-id="${p.id}" data-sug="1">Check in</button>` : !a.out ? `<button class="pbtn out" data-act="cout" data-id="${p.id}" data-sug="1">Check out</button>` : ''}</div>`; }).join('')}
+    ${hits.length > 6 ? `<div class="more">+ ${hits.length - 6} more in the list below ↓ – type more letters</div>` : ''}</div>`; }
 function meetList() {
   const M = S.M, att = ATT(), dup = dupSet(M.people), q = S.q.trim().toLowerCase(), qd = digits(S.q), f = S.f, gs = S.gsel;
-  let list = M.people.filter(p => (!q || (p.name + ' ' + (p.village || '')).toLowerCase().includes(q) || (qd.length >= 3 && ((p.mobile || '').includes(qd) || (p.mobile2 || '').includes(qd))) || (/^\d{1,2}$/.test(q) && String(p.g) === q))
+  const W = qWords();
+  let list = M.people.filter(p => (!q || pScore(p, W, qd) > 0)
     && (f === 'all' || (f === 'not' && !att[p.id]) || (f === 'here' && att[p.id] && !att[p.id].out) || (f === 'late' && att[p.id] && att[p.id].late > 0)
         || (f === 'out' && att[p.id] && att[p.id].out) || (f === 'wait' && p.kind === 'tada'))
     && (!gs || (gs === 'none' ? !p.g : p.group === gs)));
@@ -561,7 +585,8 @@ V.meet = () => { const M = S.M; if (!M) return `${bar('Meeting', 'loading…', r
       <small style="display:block;color:var(--mute)">సమావేశం ${esc(ampm(M.meeting.start))}కి మొదలవుతుంది – ఆ తర్వాత వస్తే ఆలస్యం (Late) గా నమోదు అవుతుంది.</small></p>
     ${S.locOff ? '<div class="card ask"><p style="margin:0">📍 Location is off. Turn it on and allow it for this app, so the marks show they were made at the Girls Home.</p></div>' : ''}
     <div id="mcount">${meetCounts()}</div>
-    <div class="sticky"><input id="mq" type="search" placeholder="Name, village, number or group no. · పేరు / ఊరు" value="${esc(S.q)}" autocomplete="off">
+    <div class="sticky"><input id="mq" type="search" enterkeyhint="search" placeholder="Type a name, village or mobile · పేరు / ఊరు / నంబర్" value="${esc(S.q)}" autocomplete="off" autocorrect="off" spellcheck="false">
+      <div id="msug">${meetSug()}</div>
       <div class="seg f" style="margin-top:8px">${[['all', 'All'], ['not', 'Not yet'], ['here', 'Inside'], ['late', 'Late'], ['out', 'Out'], ['wait', 'TA/DA']].map(([k, n]) => `<button class="${S.f === k ? 'on' : ''}" data-act="mf" data-k="${k}">${n}</button>`).join('')}</div>
       <select id="mg" style="margin-top:8px;min-height:42px;padding:8px"><option value="">All groups</option>${G.map(g => `<option value="${g.id}" ${S.gsel === g.id ? 'selected' : ''}>Group ${g.no} – ${esc(g.area)}</option>`).join('')}<option value="none" ${S.gsel === 'none' ? 'selected' : ''}>No group / TA/DA</option></select></div>
     <button class="add" data-act="addp" style="margin-top:6px">＋ New person (not on the list) · కొత్త వ్యక్తి</button>
@@ -605,13 +630,15 @@ V.add = () => { const a = S.add || {}, d = S.dupHit;
     <div id="aerr" class="err"></div><button class="btn" data-act="addsave">Add, check in and take the photo ›</button></div></div>`; };
 
 /* ---------- render / navigation ---------- */
-function render(keep) { const y = window.scrollY; $('#app').innerHTML = V[S.view](); window.scrollTo(0, keep ? y : 0);
+const barH = () => { const b = document.querySelector('.bar'); if (b) document.documentElement.style.setProperty('--barh', b.offsetHeight + 'px'); };
+window.addEventListener('resize', barH);
+function render(keep) { const y = window.scrollY; $('#app').innerHTML = V[S.view](); barH(); window.scrollTo(0, keep ? y : 0);
   if (S.view === 'cam' && stream) { const v = $('#vid'); if (v) { v.srcObject = stream; v.play().catch(() => {}); } }
   if (S.view === 'photos') document.querySelectorAll('img[data-ph]').forEach(im => { if (!im.getAttribute('src')) photoUrl(im.dataset.ph).then(u => { if (u) im.src = u; else im.alt = 'The photo could not open.'; }); }); }
 function go(view, set) { S.back.push({view: S.view}); Object.assign(S, set || {}); S.view = view; render(); try { history.pushState({n: S.back.length}, ''); } catch (e) {} }
 function back() { if (S.view === 'cam') { camStop(); S.cam = null; } if (S.view === 'gpay') gpDrop(); const b = S.back.pop(); if (!b) { location.href = OUT_URL; return; } if (['home', 'group', 'list'].includes(b.view)) S.M = null; S.view = b.view; render(); }
 window.addEventListener('popstate', () => { if (S.back.length) back(); });
-function updMeet() { if (S.view !== 'meet' || !S.M) return; const l = $('#mlist'), c = $('#mcount'); if (l) l.innerHTML = meetList(); if (c) c.innerHTML = meetCounts(); }
+function updMeet() { if (S.view !== 'meet' || !S.M) return; const l = $('#mlist'), c = $('#mcount'), g = $('#msug'); if (l) l.innerHTML = meetList(); if (c) c.innerHTML = meetCounts(); if (g) g.innerHTML = meetSug(); }
 async function loadList() { S.L = await rpc('sw_list'); }
 async function loadMeet(id) { S.M = await rpc('sw_meeting', {p_id: id || null}); }
 
@@ -685,6 +712,7 @@ document.addEventListener('click', async ev => {
       case 'mf': S.f = d.k; document.querySelectorAll('[data-act="mf"]').forEach(b => b.classList.toggle('on', b.dataset.k === d.k)); return updMeet();
       case 'cin': case 'cout': {
         if (S.view === 'add') { S.back.pop(); S.view = 'meet'; S.add = null; S.dupHit = null; }
+        if (d.sug) S.q = '';
         S.pid = d.id; go('cam', {cam: {pid: d.id, kind: d.act === 'cin' ? 'in' : 'out', face: 'environment'}}); getPos().then(() => { const l = $('#locline'); if (l) l.textContent = locLine(); }); return camStart(); }
       case 'camgo': return camStart();
       case 'snap': return snap();
