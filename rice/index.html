@@ -48,6 +48,11 @@ textarea{min-height:76px}
 input:focus,select:focus,button:focus-visible,a:focus-visible,textarea:focus{outline:3px solid #7aa2ff;outline-offset:1px}
 .err{color:var(--red);font-weight:600;min-height:1.2em;margin-top:8px}
 .hintx{color:var(--mute);font-size:13px;margin-top:4px}
+.lrow{display:flex;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--rowl);cursor:pointer}.lrow:last-child{border-bottom:0}
+.lrow input{width:24px;height:24px;flex:none;accent-color:var(--hd)}.lrow .p{flex:1;min-width:0}.lrow .p b{display:block;font-size:15px}.lrow .p small{display:block;color:var(--mute);font-size:12.5px}
+.lrow.on{background:#e7f6ec;border-radius:10px}
+.lbar{position:sticky;bottom:0;background:#fffdf7;padding:10px 0 12px;border-top:1px solid #ead9b0;margin-top:10px;z-index:3}
+.late{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:0 6px;background:#fff1cc;color:#7a5200}
 .upib{background:#fff8e6;border:1.5px solid var(--g, #e0b13a);border-radius:12px;padding:10px 12px;margin:10px 0 0}.upib h3{margin:0 0 4px;font-size:15.5px;color:var(--hd)}.upib label{margin-top:4px}.upib .paybox{margin-top:8px}
 .seg{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
 .seg button{flex:1 1 auto;border:1.5px solid var(--gl);background:#fff;color:var(--ink);border-radius:20px;padding:8px 10px;font:inherit;font-size:14px;font-weight:600;min-height:40px}
@@ -327,7 +332,10 @@ const hiName = (name, W) => { const h = esc(name); if (!W.length) return h; cons
 const alsoTxt = i => (i.also || []).length ? `<small style="color:#5b3d8a;font-weight:600">also: ${esc(i.also.map(a => a.cat + (a.sub ? ' › ' + a.sub : '')).join(', '))} – one bag</small>` : '';
 const chkTxt = i => (i.checks || []).length ? `<small style="color:var(--amb);font-weight:700">⚠ Same person as ${esc(i.checks.map(c => c.name + ' (' + c.cat + (c.sub ? ' › ' + c.sub : '') + ')').join(', '))}? – check</small>` : '';
 const giveBtn = i => i.given_at ? '' : `<button class="pbtn" data-act="give" data-id="${i.id}">📷 Give</button>`;
-const status = i => i.given_at ? `<small class="ok">✓ Given ${esc(hm(i.given_at))} · ${esc(i.given_by || '')}${i.taken_by && i.taken_by !== i.name ? ' · to ' + esc(i.taken_by) : ''}</small>` : '';
+const lateTxt = i => i.late_day ? `${esc(dShort(i.late_day))} <span class="late">recorded later</span>${i.photo ? '' : ' · no photo'}` : esc(hm(i.given_at));
+const status = i => i.given_at ? `<small class="ok">✓ Given ${lateTxt(i)} · ${esc(i.given_by || '')}${i.taken_by && i.taken_by !== i.name ? ' · to ' + esc(i.taken_by) : ''}</small>` : '';
+const dShort = s => D(s).toLocaleDateString('en-GB', {timeZone: 'UTC', day: 'numeric', month: 'short'});
+const canLate = () => !!((S.L && S.L.late) || (S.me && S.me.late));
 const row = (i, W) => `<div class="pr ${i.given_at ? 'here' : ''}"><div class="p"><b>${hiName(i.name, W || [])}${num(i.bags) > 1 ? ` <span class="tag">${i.bags} bags</span>` : ''}</b>
     <small>${esc([i.village, i.group ? 'Group ' + i.group : ''].filter(Boolean).join(' · '))}${i.via ? `${i.village || i.group ? ' · ' : ''}takes it: <b style="display:inline;font-size:12.5px">${esc(i.via)}</b>` : ''}${i.note ? ' · ' + esc(i.note) : ''}</small>
     ${alsoTxt(i)}${chkTxt(i)}${status(i)}${isFull() || i.given_mine ? `<button class="phb" style="margin:0" data-act="item" data-id="${i.id}">${i.given_at ? '📷 Photo · details' : isFull() ? 'Details · who takes it' : ''}</button>` : ''}</div>
@@ -336,7 +344,7 @@ function sugBox() { const q = S.q.trim(), W = qWords(); if (!q || W.join('').len
   const hits = items().map(i => [i, iScore(i, W)]).filter(x => x[1] > 0).sort((a, b) => (!!a[0].given_at - !!b[0].given_at) || b[1] - a[1] || a[0].name.localeCompare(b[0].name));
   if (!hits.length) return `<div class="msug"><div class="more">Nobody with “${esc(q)}” on the list.${isFull() ? ' Add the name with “＋ Add names”.' : ' Ask Sir or Agastian to add the name.'}</div></div>`;
   return `<div class="msug">${hits.slice(0, 6).map(([i]) => `<div class="sg"><div class="p"><b>${hiName(i.name, W)}${num(i.bags) > 1 ? ` · ${i.bags} bags` : ''}</b><small>${esc(i.cat)}${i.sub ? ' › ' + esc(i.sub) : ''}${i.via ? ' · takes it: ' + esc(i.via) : ''}</small>${alsoTxt(i)}${chkTxt(i)}
-      ${i.given_at ? `<span class="st" style="color:var(--ok)">✓ Given ${esc(hm(i.given_at))} · ${esc(i.given_by || '')}</span>` : ''}</div>${giveBtn(i)}</div>`).join('')}
+      ${i.given_at ? `<span class="st" style="color:var(--ok)">✓ Given ${lateTxt(i)} · ${esc(i.given_by || '')}</span>` : ''}</div>${giveBtn(i)}</div>`).join('')}
     ${hits.length > 6 ? `<div class="more">+ ${hits.length - 6} more – type more letters</div>` : ''}</div>`; }
 const counts = () => { const L = S.L, all = items(), T = num(L.total), P = sumB(all), G = sumB(given(all));
   return `<div class="sum"><div><small>Bags · సంచులు</small><b class="big" style="font-size:24px">${T}</b></div><div><small>Given · ఇచ్చినవి</small><b class="big" style="font-size:24px;color:var(--ok)">${G}</b></div><div><small>Left · మిగిలినవి</small><b class="big" style="font-size:24px;color:${T - G < 0 ? 'var(--red)' : 'inherit'}">${T - G}</b></div></div>
@@ -359,10 +367,11 @@ V.home = () => { const L = S.L; if (!L) return V.boot();
       <div class="seg f" style="margin-top:8px">${[['todo', 'To give · ఇవ్వాల్సినవి'], ['done', 'Given ✓'], ['all', 'All']].map(([k, n]) => `<button class="${S.f === k ? 'on' : ''}" data-act="rf" data-k="${k}">${n}</button>`).join('')}</div></div>
     ${isFull() && num(S.L.checks) ? `<button class="btn" data-act="pairs" style="background:#8a5a00;margin:10px 0 0">⚠ ${S.L.checks} to check – same person? · ఒకరేనా?</button>` : ''}
     ${isFull() ? `<div class="two" style="margin:10px 0 12px"><button class="add" style="margin:0" data-act="addopen">＋ Add names</button><button class="add" style="margin:0" data-act="csv">⬇ Excel list</button></div>` : '<div style="height:10px"></div>'}
+    ${canLate() ? `<button class="btn" data-act="lateopen" style="background:#7a5200;margin:0 0 12px">📝 Record bags given earlier · ముందు ఇచ్చినవి నమోదు<small style="display:block;font-weight:400;font-size:13px">e.g. yesterday – tick each person who got a bag</small></button>` : ''}
     <div id="rlist">${listHtml()}</div>
     ${isFull() ? `<button class="btn ghost" data-act="pairs">👥 One bag per person – the doubles · రెండుసార్లు ఉన్నవారు</button>` : ''}
     ${isOwner() ? `<button class="btn ghost" data-act="people">👥 Who hands over the bags · ఎవరు ఇస్తారు</button>` : ''}
-    <p class="hintx">Every bag: tap <b>📷 Give</b>, take the photo of the person holding the bag, then Save. Without the photo it cannot be saved. It shows in everyone's list at once.</p></div>`; };
+    <p class="hintx">Every bag: tap <b>📷 Give</b>, take the photo of the person holding the bag, then Save. Without the photo it cannot be saved. It shows in everyone's list at once.${canLate() ? ' Bags given on an earlier day: <b>📝 Record bags given earlier</b>.' : ''}</p></div>`; };
 function updList() { if (S.view !== 'home') return; const a = $('#rlist'), b = $('#rsug'), c = $('#rcount'); if (a) a.innerHTML = listHtml(); if (b) b.innerHTML = sugBox(); if (c) c.innerHTML = counts(); }
 
 // ----- give: the photo of the person with the bag, then Save -----
@@ -389,15 +398,17 @@ V.cam = () => { const c = S.cam, i = c && findI(c.id); if (!c || !i) return `${b
 
 // ----- one name: details, who takes it, the photo, take back -----
 V.item = () => { const i = findI(S.it); if (!i) return `${bar('Details', '', 'back')}<div class="pad"><p class="empty">Not found.</p></div>`;
-  const E = S.ed || {}, canUndo = isOwner() || (i.given_mine && Date.now() - new Date(i.given_at).getTime() < 30 * 60000);
+  const E = S.ed || {}, canUndo = isOwner() || (i.given_mine && (Date.now() - new Date(i.given_at).getTime() < 30 * 60000 || (i.late_at && Date.now() - new Date(i.late_at).getTime() < 86400000)));
   const swHits = (() => { const q = normW(E.via ?? ''); if (!isFull() || !S.swl || q.length < 2) return ''; const W = q.split(' ');
     const L = S.swl.filter(p => W.every(w => normW(p.name + ' ' + p.village).split(' ').some(x => x.startsWith(w)))).slice(0, 5);
     return L.length ? `<div class="lst">${L.map(p => `<button data-act="viapick" data-v="${esc(p.name + (p.g ? ' (Group ' + p.g + ')' : ''))}">${esc(p.name)} <small class="note">· ${esc(p.village || '')}${p.g ? ' · Group ' + p.g : ''}</small></button>`).join('')}</div>` : ''; })();
   return `${bar(i.name, `${i.cat}${i.sub ? ' › ' + i.sub : ''}`, 'back')}<div class="pad">
     ${i.given_at ? `<div class="card" style="border-color:var(--ok)"><h2>✓ Given · ఇచ్చాము</h2>
-        <div class="kv"><span>When</span><b>${esc(dmy(new Date(i.given_at).toLocaleDateString('en-CA', {timeZone: 'Asia/Kolkata'})))} · ${esc(hm(i.given_at))}</b></div>
+        <div class="kv"><span>When</span><b>${i.late_day ? `${esc(dmy(i.late_day))} <span class="late">recorded later</span>` : `${esc(dmy(new Date(i.given_at).toLocaleDateString('en-CA', {timeZone: 'Asia/Kolkata'})))} · ${esc(hm(i.given_at))}`}</b></div>
+        ${i.late_day ? `<div class="kv"><span>Recorded</span><b>${esc(dShort(new Date(i.late_at).toLocaleDateString('en-CA', {timeZone: 'Asia/Kolkata'})))} · ${esc(hm(i.late_at))}${i.late_note ? ' · ' + esc(i.late_note) : ''}</b></div>` : ''}
         <div class="kv"><span>Handed over by</span><b>${esc(i.given_by || '')}</b></div><div class="kv"><span>Taken by</span><b>${esc(i.taken_by || i.name)}</b></div>
-        ${i.photo ? `<img class="shot" data-ph="${esc(i.photo)}" alt="photo of the hand-over">` : ''}
+        ${i.photo ? `<img class="shot" data-ph="${esc(i.photo)}" alt="photo of the hand-over">` : i.late_day && canLate() ? `<p class="note" style="margin:10px 0 6px">No photo yet. If the hand-over photo is on the phone, add it here:</p>
+          <label class="btn ghost" style="display:block;text-align:center">${S.lph ? 'Saving the photo…' : '🖼 Add the photo from the phone · ఫోటో జతచేయండి'}<input id="latefile" type="file" accept="image/*" hidden ${S.lph ? 'disabled' : ''}></label>` : ''}
         ${canUndo ? (S.ux ? `<label for="ux">Why take it back?</label><input id="ux" maxlength="150" placeholder="e.g. wrong person"><div id="uerr" class="err"></div><button class="btn red" data-act="undo">Take back the hand-over</button>`
           : `<button class="lnkb" data-act="uxask" style="color:var(--red)">Wrong? Take back the hand-over</button>`) : ''}</div>` : ''}
     ${isFull() ? `<div class="card"><h2>Who takes it · ఎవరు తీసుకెళ్తారు</h2>
@@ -454,12 +465,49 @@ V.pairs = () => { const P = S.pairs; if (!P) return `${bar('One bag per person',
     ${open.length ? `<h2 style="font-size:16px;margin:6px 0">⚠ To check · ${open.length}</h2>${open.map(one).join('')}` : '<p class="note">✓ Nothing to check now.</p>'}
     ${done.length ? `<h2 style="font-size:16px;margin:14px 0 6px">Decided · ${done.length}</h2>${done.map(one).join('')}` : ''}</div>`; };
 
+// ----- bags given earlier (Prem 24 Dec 9:03 am): Agastian ticks who got a bag yesterday; saved as "recorded later" with his name -----
+const lateDays = () => { const t = D(istToday()), out = []; for (let k = 0; k <= 7; k++) { const x = new Date(t.getTime() - k * 86400000).toISOString().slice(0, 10); out.push(x); } return out; };
+function lateList() { const A = S.late, W = normW(A.q).split(' ').filter(Boolean), all = items().filter(i => !i.given_at);
+  if (!all.length) return '<p class="empty">Every name on the list is already given ✓</p>';
+  const vis = all.filter(i => !W.length || iScore(i, W) > 0); if (!vis.length) return `<p class="empty">Nobody with “${esc(A.q)}” still to give.</p>`;
+  const cats = [...new Set(vis.map(i => i.cat))].sort((a, b) => (CATS.indexOf(a) + 1 || 99) - (CATS.indexOf(b) + 1 || 99) || a.localeCompare(b));
+  return cats.map(c => { const ci = vis.filter(i => i.cat === c), subs = [...new Set(ci.map(i => i.sub || ''))].sort();
+    return `<div class="card" style="padding:6px 10px"><h2 style="margin:6px 2px">${esc(c)}</h2>${subs.map(sb => { const si = ci.filter(i => (i.sub || '') === sb), on = si.filter(i => A.sel[i.id]).length;
+      return `<div style="display:flex;justify-content:space-between;align-items:center;margin:10px 2px 4px;font-weight:700;color:var(--hd)"><span>${esc(sb || c)} <small style="color:var(--mute);font-weight:600">${si.length}</small></span>
+          <button class="mb" style="min-height:34px;padding:4px 10px;font-size:13px" data-act="lall" data-c="${esc(c)}" data-s="${esc(sb)}" data-v="${on === si.length ? 0 : 1}">${on === si.length ? 'Untick all' : 'Tick all'}</button></div>
+        ${si.map(i => `<label class="lrow ${A.sel[i.id] ? 'on' : ''}"><input type="checkbox" data-lid="${i.id}" ${A.sel[i.id] ? 'checked' : ''}><span class="p"><b>${hiName(i.name, W)}${num(i.bags) > 1 ? ` · ${i.bags} bags` : ''}</b>
+          <small>${esc([i.village, i.group ? 'Group ' + i.group : ''].filter(Boolean).join(' · '))}${i.via ? ' · takes it: ' + esc(i.via) : ''}</small>${alsoTxt(i)}${chkTxt(i)}</span></label>`).join('')}`; }).join('')}</div>`; }).join(''); }
+const lateN = () => { const A = S.late; return items().filter(i => !i.given_at && A.sel[i.id]).reduce((n, i) => n + (num(i.bags) || 1), 0); };
+const lateBtn = () => { const A = S.late, n = Object.keys(A.sel).filter(k => A.sel[k] && findI(k) && !findI(k).given_at).length;
+  return `<button class="btn big" data-act="latesave" ${n && !A.saving ? '' : 'disabled'} style="font-size:17px">${A.saving ? 'Saving…' : n ? `✓ Save ${n} ${n === 1 ? 'name' : 'names'} (${lateN()} bags) as given on ${esc(dShort(A.day))}` : 'Tick the names that got a bag'}</button>`; };
+V.late = () => { const A = S.late; if (!A) return V.boot();
+  return `${bar('Bags given earlier', 'ముందు ఇచ్చిన సంచులు', 'back')}<div class="pad">
+    ${A.res ? `<div class="card" style="border-color:var(--ok)"><h2 style="color:var(--ok)">✓ ${A.res.done} saved as given on ${esc(dmy(A.res.day))}</h2>
+        ${(A.res.skipped || []).length ? `<p class="note" style="margin:6px 0 4px"><b>Not saved (${A.res.skipped.length}):</b></p>${A.res.skipped.map(x => `<small style="display:block;color:var(--red)">• ${esc(x.name)} – ${esc(x.why)}</small>`).join('')}` : ''}
+        <p class="note" style="margin:8px 0 0">Took photos on the phone? Open the name (Given ✓ list) › 🖼 Add the photo from the phone.</p></div>` : ''}
+    <div class="card"><label for="lday" style="margin-top:0">Day the bags were given · ఇచ్చిన రోజు</label>
+      <select id="lday">${lateDays().map(x => `<option value="${x}" ${x === A.day ? 'selected' : ''}>${esc(dmy(x))}${x === istToday() ? ' – today' : ''}</option>`).join('')}</select>
+      <p class="note" style="margin:8px 0 0">Tick each person who got a bag that day. They are saved with your name and marked <span class="late">recorded later</span>. One bag per person – a double is stopped as usual.</p>
+      <label for="lnote">Note <span class="te">(optional)</span></label><input id="lnote" maxlength="150" placeholder="e.g. given at the meeting, photos with Govind" value="${esc(A.note || '')}"></div>
+    <input id="lq" type="search" placeholder="Type a name, village or group · పేరు / ఊరు" value="${esc(A.q || '')}" autocomplete="off" autocorrect="off" spellcheck="false" style="margin:0 0 10px">
+    <div id="llist">${lateList()}</div>
+    <div class="lbar"><div id="lerr" class="err"></div><div id="lbtn">${lateBtn()}</div></div></div>`; };
+const lateUpd = () => { const l = $('#llist'), b = $('#lbtn'); if (l) l.innerHTML = lateList(); if (b) b.innerHTML = lateBtn(); };
+async function shrink(file) { const img = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(file); });
+  const k = Math.min(1, 960 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+  c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.75)); }
+async function latePhoto(file) { const i = findI(S.it); if (!i || S.lph) return; S.lph = true; render(true);
+  try { const blob = await shrink(file), path = `${myUid()}/rice-${Date.now()}.jpg`; await upload(path, blob); await rpc('rice_photo_add', {p_id: i.id, p_photo: path}); await loadList(); toast('Photo added ✓'); }
+  catch (e) { toast(e.message || 'Could not add the photo.'); } S.lph = false; render(true); }
+
 // ----- who hands over (Sir) -----
-V.people = () => { const T = S.staff, P = (S.L && S.L.people) || [], roleOf = s => (P.find(x => x.kind === s.kind && x.id === s.id) || {}).role || '';
+V.people = () => { const T = S.staff, P = (S.L && S.L.people) || [], roleOf = s => (P.find(x => x.kind === s.kind && x.id === s.id) || {}).role || '', lateOf = s => !!(P.find(x => x.kind === s.kind && x.id === s.id) || {}).late;
   return `${bar('Who hands over', 'ఎవరు ఇస్తారు · Sir only', 'back')}<div class="pad"><div class="card">
     <p class="note" style="margin-top:0"><b>Hands over</b> = can search, take the photo and mark Given. <b>Sees all</b> = also adds names and fills “who takes it” (like Agastian). Change it any time on the spot.</p>
     ${!T ? '<p class="note">Loading…</p>' : [...new Set(T.filter(s => s.login).map(s => s.grp))].map(g => `<h2 style="margin:12px 0 4px;font-size:15px">${esc(g)}</h2>${T.filter(s => s.grp === g && s.login).map(s => { const r = roleOf(s);
-        return `<div class="pr" style="padding:8px 2px"><div class="p"><b>${esc(s.name)}</b></div><div class="seg f" style="flex:none;gap:4px">${[['', '—'], ['hand', 'Hands over'], ['full', 'Sees all']].map(([k, t]) => `<button data-act="prole" data-k="${s.kind}" data-id="${s.id}" data-v="${k}" class="${r === k ? 'on' : ''}" style="flex:none;padding:6px 10px;min-height:38px;font-size:13px">${t}</button>`).join('')}</div></div>`; }).join('')}`).join('')}
+        return `<div class="pr" style="padding:8px 2px;flex-wrap:wrap"><div class="p"><b>${esc(s.name)}</b></div><div class="seg f" style="flex:none;gap:4px">${[['', '—'], ['hand', 'Hands over'], ['full', 'Sees all']].map(([k, t]) => `<button data-act="prole" data-k="${s.kind}" data-id="${s.id}" data-v="${k}" class="${r === k ? 'on' : ''}" style="flex:none;padding:6px 10px;min-height:38px;font-size:13px">${t}</button>`).join('')}</div>
+          ${r ? `<button class="lnkb" data-act="plate" data-k="${s.kind}" data-id="${s.id}" data-v="${lateOf(s) ? 0 : 1}" style="flex-basis:100%;text-align:left;margin:4px 0 0;color:${lateOf(s) ? 'var(--ok)' : 'var(--mute)'}">📝 Can record bags given earlier: <b>${lateOf(s) ? 'Yes' : 'No'}</b> – tap to ${lateOf(s) ? 'stop' : 'allow'}</button>` : ''}</div>`; }).join('')}`).join('')}
     </div>
     <div class="card"><h2>Bags</h2><div class="row2"><div><label for="stt" style="margin-top:0">Total bags</label><input id="stt" type="number" min="1" inputmode="numeric" value="${esc(S.L.total)}"></div>
       <div><label for="stn" style="margin-top:0">Title</label><input id="stn" maxlength="60" value="${esc(S.L.title || '')}"></div></div><button class="btn ghost" data-act="setsave">Save</button></div>
@@ -484,12 +532,17 @@ async function loadMet() { try { const M = await rpc('sw_meeting', {p_id: null})
 /* ---------- typing ---------- */
 document.addEventListener('input', ev => { const el = ev.target;
   if (el.id === 'rq') { S.q = el.value; updList(); }
+  if (el.id === 'lq' && S.late) { S.late.q = el.value; const l = $('#llist'); if (l) l.innerHTML = lateList(); }
+  if (el.id === 'lnote' && S.late) S.late.note = el.value;
   if (el.id === 'tk' && S.cam) S.cam.taken = el.value;
   if (S.view === 'item' && ['ev', 'en', 'ec', 'es', 'eb', 'eo'].includes(el.id)) { S.ed = S.ed || {}; S.ed[{ev: 'via', en: 'name', ec: 'cat', es: 'sub', eb: 'bags', eo: 'note'}[el.id]] = el.value;
     if (el.id === 'ev') { const h = $('#evh'); if (h) { const y = window.scrollY; const tmp = document.createElement('div'); tmp.innerHTML = V.item(); const n = tmp.querySelector('#evh'); h.innerHTML = n ? n.innerHTML : ''; window.scrollTo(0, y); } } }
   if (S.view === 'add' && S.add && ['ac', 'as', 'an', 'ab'].includes(el.id)) S.add[{ac: 'cat', as: 'sub', an: 'names', ab: 'bags'}[el.id]] = el.value; });
 document.addEventListener('change', ev => { const el = ev.target;
   if (el.id === 'camfile' && el.files && el.files[0]) fromFile(el.files[0]);
+  if (el.id === 'latefile' && el.files && el.files[0]) latePhoto(el.files[0]);
+  if (el.id === 'lday' && S.late) { S.late.day = el.value; const b = $('#lbtn'); if (b) b.innerHTML = lateBtn(); }
+  if (el.dataset && el.dataset.lid && S.late) { S.late.sel[el.dataset.lid] = el.checked; const r = el.closest('.lrow'); if (r) r.classList.toggle('on', el.checked); const b = $('#lbtn'); if (b) b.innerHTML = lateBtn(); }
   if (S.view === 'add' && S.add) { if (el.dataset.ag) { S.add.groups = S.add.groups || {}; S.add.groups[el.dataset.ag] = el.checked; }
     if (el.dataset.as) { S.add.st = S.add.st || {}; S.add.st[el.dataset.as] = el.checked; }
     if (el.id === 'atoday') { S.add.today = el.checked; if (el.checked && !S.met) loadMet().then(() => render(true)); else render(true); } } });
@@ -553,12 +606,20 @@ document.addEventListener('click', async ev => {
           if (S.view === 'cam' && S.cam && r && r.kept && r.kept !== S.cam.id) { S.cam.id = r.kept; }
           S.pchg = null; render(true); toast(d.v === 'same' ? `✓ One bag – kept under ${r.cat}${r.sub ? ' › ' + r.sub : ''}` : '✓ Different people – one bag each'); }
         catch (e) { t.disabled = false; toast(e.message); } return;
+      case 'lateopen': { const y = lateDays()[1]; S.late = {day: y, sel: {}, q: '', note: '', res: null}; go('late'); return; }
+      case 'lall': { const A = S.late, W = normW(A.q).split(' ').filter(Boolean); items().filter(i => !i.given_at && i.cat === d.c && (i.sub || '') === d.s && (!W.length || iScore(i, W) > 0)).forEach(i => { A.sel[i.id] = d.v === '1'; }); return lateUpd(); }
+      case 'latesave': { const A = S.late, ids = Object.keys(A.sel).filter(k => A.sel[k] && findI(k) && !findI(k).given_at), er = $('#lerr'); if (!ids.length) return;
+        A.saving = true; lateUpd();
+        try { const r = await rpc('rice_give_late', {p_ids: ids, p_day: A.day, p_taken_by: null, p_note: (A.note || '').trim() || null}); await loadList();
+          A.sel = {}; A.res = r; A.saving = false; render(); toast(`✓ ${r.done} saved`); }
+        catch (e) { A.saving = false; lateUpd(); const e2 = $('#lerr'); if (e2) e2.textContent = e.message; } return; }
+      case 'plate': t.disabled = true; try { await rpc('rice_people_late', {p_kind: d.k, p_id: d.id, p_on: d.v === '1'}); await loadList(); render(true); toast(d.v === '1' ? 'Allowed ✓' : 'Stopped'); } catch (e) { t.disabled = false; toast(e.message); } return;
       case 'people': go('people'); if (!S.staff) { S.staff = await rpc('rice_staff').catch(e => { toast(e.message); return []; }); render(true); } return;
       case 'prole': t.disabled = true; try { await rpc('rice_people_set', {p_kind: d.k, p_id: d.id, p_role: d.v || null}); await loadList(); render(true); toast(d.v ? 'Saved ✓ – they can open the link now' : 'Removed'); } catch (e) { t.disabled = false; toast(e.message); } return;
       case 'setsave': t.disabled = true; try { await rpc('rice_settings_set', {p_title: $('#stn').value, p_total: +$('#stt').value}); await loadList(); render(true); toast('Saved ✓'); } catch (e) { t.disabled = false; toast(e.message); } return;
       case 'copylink': try { await navigator.clipboard.writeText('https://pvbharatgas.github.io/prs-one/rice/'); toast('Link copied ✓'); } catch (e) { toast('https://pvbharatgas.github.io/prs-one/rice/'); } return;
       case 'csv': { const rows = [['Category', 'Sub-category', 'Name', 'Bags', 'Village', 'Also on (one bag)', 'Takes it', 'Given', 'Time', 'Handed over by', 'Taken by', 'Note']];
-        items().forEach(i => rows.push([i.cat, i.sub || '', i.name, i.bags, i.village || '', (i.also || []).map(a => a.cat + (a.sub ? ' › ' + a.sub : '')).join('; '), i.via || '', i.given_at ? 'Yes' : 'No', i.given_at ? new Date(i.given_at).toLocaleString('en-IN', {timeZone: 'Asia/Kolkata'}) : '', i.given_by || '', i.taken_by || '', i.note || '']));
+        items().forEach(i => rows.push([i.cat, i.sub || '', i.name, i.bags, i.village || '', (i.also || []).map(a => a.cat + (a.sub ? ' › ' + a.sub : '')).join('; '), i.via || '', i.given_at ? (i.late_day ? 'Yes (recorded later' + (i.photo ? '' : ', no photo') + ')' : 'Yes') : 'No', i.given_at ? (i.late_day ? dmy(i.late_day) : new Date(i.given_at).toLocaleString('en-IN', {timeZone: 'Asia/Kolkata'})) : '', i.given_by || '', i.taken_by || '', i.note || '']));
         const csv = '\ufeff' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'})); a.download = `Rice bags ${istToday()}.csv`; document.body.appendChild(a); a.click(); a.remove(); return; }
     }

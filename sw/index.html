@@ -425,6 +425,7 @@ const advCard = p => { const A = S.adv && S.adv.pid === p.id ? S.adv : null, due
           <div><label for="pc1" style="margin-top:0">Advance cut (of ${rs(due)})</label><input id="pc1" class="payin" type="number" inputmode="decimal" min="0" max="${due}" value="${esc(f.cut ?? Math.min(due, num(p.amount)))}" ${due > 0 ? '' : 'disabled'}></div></div>
         <div class="duebox" id="pnet" style="background:#e8f3ec;border-color:#9cc9ad">Give him now: <b style="color:var(--hd)">${rs(Math.max(sal - Math.min(cut, due, sal), 0))}</b></div><div class="inw" id="w-aa">${wordsHtml(Math.max(sal - Math.min(cut, due, sal), 0))}</div>`
         : `<label for="aa" style="margin-top:0">${amtLbl}</label><input id="aa" type="number" inputmode="decimal" min="1" step="1" value="${esc(f.amt ?? (k === 'tada' ? TADA : ''))}" placeholder="e.g. 1000"><div class="inw" id="w-aa">${wordsHtml(f.amt ?? (k === 'tada' ? TADA : ''))}</div>`}
+      ${payDayBox()}
       <label>How · ఎలా</label><div class="seg" style="margin:0">${[['cash', 'Cash'], ['upi', 'UPI / PhonePe'], ['bank', 'Bank']].map(([v, t]) => `<button data-act="advhow" data-v="${v}" class="${(f.how || 'cash') === v ? 'on' : ''}">${t}</button>`).join('')}</div>
       ${f.how === 'upi' ? `<div class="upib"><h3>1 · Pay ${esc(p.name)} now · ముందు చెల్లించండి</h3>
         <label for="pupi">His UPI ID (if you know it)</label><input id="pupi" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="like 98xxxxxxxx@ybl" value="${esc(f.upi || '')}">
@@ -470,6 +471,13 @@ const gpKeep = () => { const G = S.GP; if (!G) return; G.note = ($('#gpnote') ||
 const gpDrop = () => { try { localStorage.removeItem(GPK); } catch (e) {} };
 const gpDraft = () => { try { const D = JSON.parse(localStorage.getItem(GPK) || 'null'); if (D && Date.now() - D.at < 90 * 60000) return D; } catch (e) {} gpDrop(); return null; };
 document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('.gpgo') && S.view === 'gpay') gpKeep(); }, true);
+// Paid on (Prem 24 Dec 9:03 am): Suresh records yesterday's payments today – the day chosen stays while the app is open
+const PDK = 'sw_payday';
+const payDays = () => { const t = new Date(istToday() + 'T00:00:00Z'), out = []; for (let k = 0; k <= 7; k++) out.push(new Date(t.getTime() - k * 86400000).toISOString().slice(0, 10)); return out; };
+const payDay = () => { let v = null; try { v = sessionStorage.getItem(PDK); } catch (e) {} return v && payDays().includes(v) ? v : istToday(); };
+const payDayBox = () => { const v = payDay(), td = istToday(), ys = payDays()[1];
+  return `<div id="pdbox"><label for="pday">Paid on · ఇచ్చిన రోజు</label><select id="pday" style="${v !== td ? 'border-color:#b7791f;background:#fff8e6;font-weight:700' : ''}">${payDays().map(x => `<option value="${x}" ${x === v ? 'selected' : ''}>${x === td ? 'Today' : x === ys ? 'Yesterday' : ''}${x === td || x === ys ? ' – ' : ''}${new Date(x + 'T00:00:00Z').toLocaleDateString('en-GB', {timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short'})}</option>`).join('')}</select>
+    ${v !== td ? `<p class="note" style="margin:4px 0 0;color:#8a5a00">Saved as paid on <b>${new Date(v + 'T00:00:00Z').toLocaleDateString('en-GB', {timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short'})}</b> – not today.</p>` : ''}</div>`; };
 V.gpay = () => { const G = S.GP; if (!G) return `${bar('Pay the group', '', 'back')}<div class="pad"><p class="empty">Loading…</p></div>`; const g = G.g, rows = gpRows();
   G.to = G.to || g.leader || (rows[0] && rows[0].p.id);
   return `${bar(g.no ? 'Pay Group ' + g.no : 'Pay – not in a group', `${g.area} · ${monthName()}`, 'back')}<div class="pad"><div class="card">
@@ -481,6 +489,7 @@ V.gpay = () => { const G = S.GP; if (!G) return `${bar('Pay the group', '', 'bac
     ${isOwner() ? `<label class="kp"><input type="checkbox" id="gpkeep" ${G.keep ? 'checked' : ''}> Also make changed salaries their salary from now on</label>` : '<p class="hintx">A changed salary is for this month only – Sir changes the monthly salary.</p>'}
     <label for="gpto">Who takes the money today · ఈ రోజు ఎవరికి ఇస్తున్నారు</label><select id="gpto">${rows.map(x => `<option value="${x.p.id}" ${G.to === x.p.id ? 'selected' : ''}>${esc(x.p.name)} – ${esc(x.p.village || '')}${x.p.id === g.leader ? ' (usual)' : ''}</option>`).join('')}</select>
     <div class="swsum" id="gpsum">${gpSum()}</div>
+    ${payDayBox()}
     <label>How · ఎలా</label><div class="seg" style="margin:0">${[['cash', 'Cash'], ['upi', 'UPI / PhonePe'], ['bank', 'Bank']].map(([v, t]) => `<button data-act="gphow" data-v="${v}" class="${(G.how || 'cash') === v ? 'on' : ''}">${t}</button>`).join('')}</div>
     ${G.how === 'upi' ? (w => `<div class="upib"><h3>1 · Pay ${esc(w ? w.name : '')} now · ముందు చెల్లించండి</h3>
       <label for="gpupi">${esc(w ? w.name : '')}'s UPI ID${G.g.id && G.to === G.g.leader && G.g.upi ? '' : ' (if you know it)'}</label><input id="gpupi" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="like 98xxxxxxxx@ybl" value="${esc(gpUpi())}">
@@ -677,6 +686,7 @@ document.addEventListener('input', ev => { const el = ev.target;
     gpRows().forEach(x => { const e = $('#gpn-' + x.p.id); if (e) e.textContent = rs(x.net); }); const sm = $('#gpsum'); if (sm) sm.innerHTML = gpSum(); gpUpd(); }
   if (el.id === 'gpupi' && S.GP) { S.GP.upi = el.value; gpUpd(); } });
 document.addEventListener('change', ev => { if (ev.target.id === 'mg') { S.gsel = ev.target.value; updMeet(); }
+  if (ev.target.id === 'pday') { try { sessionStorage.setItem(PDK, ev.target.value); } catch (e) {} const b = $('#pdbox'); if (b) { b.outerHTML = payDayBox(); const n = $('#pday'); if (n) n.focus(); } }
   if (ev.target.classList && ev.target.classList.contains('gpck') && S.GP) { const r = S.GP.rows[ev.target.dataset.id]; if (r) r.on = ev.target.checked; S.GP.to = ($('#gpto') || {}).value || S.GP.to; S.GP.note = ($('#gpnote') || {}).value || ''; render(true); }
   if (ev.target.id === 'gpto' && S.GP) { S.GP.to = ev.target.value; S.GP.upi = null; if (S.GP.how === 'upi') { S.GP.note = ($('#gpnote') || {}).value || ''; render(true); } }
   if (ev.target.id === 'gpkeep' && S.GP) S.GP.keep = ev.target.checked;
@@ -699,14 +709,14 @@ document.addEventListener('click', async ev => {
           f.sal = $('#ps1').value; f.cut = $('#pc1') ? $('#pc1').value : 0;
           if (!(sal > 0)) { er.textContent = 'Write the salary.'; return; } if (cut < 0 || cut > due) { er.textContent = 'Advance to cut: from ₹0 to ' + rs(due) + '.'; return; } if (cut > sal) { er.textContent = 'The advance cut is more than the salary.'; return; }
           t.disabled = true;
-          try { const heads = (S.L && S.L.heads) || {}, r = await rpc('sw_pay_save', {p_group: p.group || null, p_day: istToday(), p_month: null, p_to: p.id, p_how: f.how || 'cash', p_note: note || null, p_head: heads.salary || (S.L && S.L.pay_head), p_lines: [{p: p.id, salary: sal, cut}], p_keep: false});
+          try { const heads = (S.L && S.L.heads) || {}, r = await rpc('sw_pay_save', {p_group: p.group || null, p_day: payDay(), p_month: null, p_to: p.id, p_how: f.how || 'cash', p_note: note || null, p_head: heads.salary || (S.L && S.L.pay_head), p_lines: [{p: p.id, salary: sal, cut}], p_keep: false});
             S.advf = null; toast(`✓ Salary – ${rs(r.paid)} to ${p.name}${num(r.cut) > 0 ? ' (advance cut ' + rs(r.cut) + ')' : ''}`); await advLoad(S.pid); if (S.L) await loadList(); return render(true); }
           catch (e) { t.disabled = false; er.textContent = e.message; return; } }
         const amt = +$('#aa').value; f.amt = $('#aa').value;
         if (!(amt > 0)) { er.textContent = 'Write the amount in rupees.'; return; } if (k === 'other' && !note) { er.textContent = 'Write what the help was for.'; return; }
         t.disabled = true;
-        try { const r = k === 'advance' ? await rpc('sw_adv_add', {p_person: S.pid, p_amount: amt, p_how: f.how || 'cash', p_note: note || null})
-              : await rpc('sw_give_add', {p_person: S.pid, p_kind: k, p_amount: amt, p_how: f.how || 'cash', p_note: note || null});
+        try { const r = k === 'advance' ? await rpc('sw_adv_add', {p_person: S.pid, p_amount: amt, p_how: f.how || 'cash', p_note: note || null, p_day: payDay()})
+              : await rpc('sw_give_add', {p_person: S.pid, p_kind: k, p_amount: amt, p_how: f.how || 'cash', p_note: note || null, p_day: payDay()});
           S.advf = null; toast(k === 'advance' ? `✓ Advance ${rs(amt)} to ${r.name} – ${rs(r.due)} to cut from his salary` : `✓ ${KL[k]} ${rs(amt)} to ${r.name}`); await advLoad(S.pid); if (S.L) { await loadList(); } return render(true); }
         catch (e) { t.disabled = false; er.textContent = e.message; return; } }
       case 'advxask': S.advx = d.id; render(true); { const i = $('#axr'); if (i) i.focus(); } return;
@@ -721,7 +731,7 @@ document.addEventListener('click', async ev => {
         const upi = G.how === 'upi' ? (G.upi != null ? G.upi : gpUpi()).trim() : ''; if (upi && !UPI_RE.test(upi)) { er.textContent = 'The UPI ID looks wrong (like name@ybl).'; return; }
         for (const x of rows) { if (x.r.salary === '' || !(+x.r.salary >= 0)) { er.textContent = `Write ${x.p.name}'s salary.`; return; } if (+x.r.cut > x.due) { er.textContent = `${x.p.name}: advance to cut can be up to ${rs(x.due)}.`; return; } if (+x.r.cut > +x.r.salary) { er.textContent = `${x.p.name}: the advance cut is more than the salary.`; return; } }
         t.disabled = true;
-        try { const heads = (S.L && S.L.heads) || {}, r = await rpc('sw_pay_save', {p_group: G.g.id, p_day: istToday(), p_month: null, p_to: G.to, p_how: G.how || 'cash', p_note: (G.note || '').trim() || null,
+        try { const heads = (S.L && S.L.heads) || {}, r = await rpc('sw_pay_save', {p_group: G.g.id, p_day: payDay(), p_month: null, p_to: G.to, p_how: G.how || 'cash', p_note: (G.note || '').trim() || null,
               p_head: heads.salary || (S.L && S.L.pay_head), p_lines: rows.map(x => ({p: x.p.id, salary: x.sal, cut: x.cut})), p_keep: isOwner() && !!G.keep});
           gpDrop(); if (isOwner() && G.g.id && (!G.g.leader || G.to === G.g.leader) && (!G.g.leader || (upi && upi !== (G.g.upi || '')))) {
             try { await rpc('sw_group_save', {p_id: G.g.id, p: Object.assign(G.g.leader ? {} : {leader: G.to}, upi ? {upi} : {})}); } catch (e) {} }
